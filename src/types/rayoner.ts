@@ -60,6 +60,12 @@ export interface Project {
   assignedToIds?: string[];
   assignedUserIds?: string[];
   assignedUserEmails?: string[];
+  /** UID del creador del servicio (ej. Supervisor, Gerente o Socio) */
+  createdBy?: string;
+  /** Designación operativa "Encargado" por servicio (puede asumirla un Colaborador o Supervisor) */
+  serviceLeadIds?: string[];
+  /** Mapa { [colaboradorUid]: encargadoUid } para definir qué Encargado revisa a cada colaborador */
+  supervisedByMap?: Record<string, string>;
   templateId?: string;
   templateName?: string;
   isFromTemplate?: boolean;
@@ -225,6 +231,8 @@ export interface TeamMember {
   currentRank?: 'bronce' | 'plata' | 'oro' | 'diamante';
   monthlyPoints?: number;
   rankSeason?: string;
+  /** Costo interno por hora (MXN) — Confidencial: exclusivo Socio, Gerente y TI Root */
+  hourlyCost?: number;
   // Referencias jerárquicas
   supervisor_id?: string | null;
   supervisorId?: string | null;

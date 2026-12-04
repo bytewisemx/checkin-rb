@@ -170,14 +170,14 @@ export const DEFAULT_PERMISSIONS_BY_ROLE: Record<CanonicalRole, UserGranularPerm
     canManageSystemRBAC: false,
   },
 
-  // 2. Supervisor: Todo lo de Colaborador + supervisar avances y ajustar tiempos de su equipo
+  // 2. Supervisor: Todo lo de Colaborador + crear servicios, asignar equipo operativo y supervisar avances
   Supervisor: {
     canCheckIn: true,
     canAccessMyTasks: true,
     canCreateTasks: true,
     canAdjustTeamTimes: true,
-    canManageClientsAndProjects: false,
-    canAssignProjectMembers: false,
+    canManageClientsAndProjects: true,
+    canAssignProjectMembers: true,
     canViewFinancials: false,
     canExportReports: false,
     canInviteUsers: false,
@@ -337,6 +337,24 @@ export function getEffectiveModules(user?: {
     reports: perms.canExportReports || legacyDefaults.reports,
     clients: perms.canManageClientsAndProjects || legacyDefaults.clients,
   };
+}
+
+/**
+ * Roles autorizados para capturar/editar el Costo por Hora interno (hourlyCost):
+ * Exclusivamente Socio, Gerente y TI Root. Colaborador, Supervisor y RH bloqueados.
+ */
+export function canEditHourlyCost(role?: LegacyOrCurrentRole | null): boolean {
+  const norm = normalizeRole(role ?? undefined);
+  return norm === 'Socio' || norm === 'Gerente' || norm === 'TI';
+}
+
+/**
+ * Roles autorizados para visualizar cruces de horas vs. costo interno en informes ejecutivos:
+ * Exclusivamente Socio y Gerente. Colaborador, Supervisor y RH nunca ven costos.
+ */
+export function canViewExecutiveInternalCosts(role?: LegacyOrCurrentRole | null): boolean {
+  const norm = normalizeRole(role ?? undefined);
+  return norm === 'Socio' || norm === 'Gerente';
 }
 
 /**

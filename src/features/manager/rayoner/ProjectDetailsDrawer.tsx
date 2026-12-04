@@ -279,6 +279,14 @@ export function ProjectDetailsDrawer({
               <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/80 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-850 overflow-hidden">
                 {assignedMembers.map((m) => {
                   const medalTier = (m.currentRank || 'bronce') as RankTier;
+                  const isServiceLead =
+                    (Array.isArray(project.serviceLeadIds) && project.serviceLeadIds.includes(m.id)) ||
+                    project.leadUserId === m.id;
+                  const supervisorUid = project.supervisedByMap?.[m.id];
+                  const supervisorObj = supervisorUid
+                    ? teamMembers.find((tm) => tm.id === supervisorUid)
+                    : null;
+
                   return (
                     <div
                       key={m.id}
@@ -297,11 +305,19 @@ export function ProjectDetailsDrawer({
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                            {m.name}
-                          </p>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                              {m.name}
+                            </p>
+                            {isServiceLead && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-700 text-white">
+                                Encargado
+                              </span>
+                            )}
+                          </div>
                           <span className="text-[10px] text-slate-400 truncate block">
                             {m.role || 'Colaborador'} {m.team ? `• ${m.team}` : ''}
+                            {supervisorObj ? ` • Revisado por ${supervisorObj.name}` : ''}
                           </span>
                         </div>
                       </div>

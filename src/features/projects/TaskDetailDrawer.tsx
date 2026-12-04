@@ -9,9 +9,11 @@ import {
   ChevronDown,
   ChevronUp,
   Info,
-  CheckCircle2
+  CheckCircle2,
+  RotateCcw,
+  UserCheck,
 } from 'lucide-react';
-import type { TaskNode, TaskNote } from '../../types/rayoner';
+import type { TaskNode, TaskNote, TeamMember } from '../../types/rayoner';
 import { CompanyLogoBadge } from '../../components/common/CompanyLogoBadge';
 import { formatMinutesSexagesimal } from '../../services/attendanceService';
 import { useCheckinStore } from '../../store/useCheckinStore';
@@ -32,6 +34,9 @@ interface TaskDetailDrawerProps {
   onAdjustTime?: (newMinutes: number, reason: string) => Promise<void> | void;
   canReview?: boolean;
   onFinalizeReview?: () => void;
+  onReturnReview?: (reason: string) => Promise<void> | void;
+  serviceMembers?: TeamMember[];
+  onReassignLead?: (newLeadId: string) => void;
 }
 
 export function TaskDetailDrawer({
@@ -50,6 +55,9 @@ export function TaskDetailDrawer({
   onAdjustTime,
   canReview,
   onFinalizeReview,
+  onReturnReview,
+  serviceMembers,
+  onReassignLead,
 }: TaskDetailDrawerProps) {
   const activeCheckin = useCheckinStore((state) => state.activeCheckin);
   const addToast = useCheckinStore((state) => state.addToast);
@@ -65,6 +73,11 @@ export function TaskDetailDrawer({
   const [editReason, setEditReason] = useState('');
   const [isSavingAdjustment, setIsSavingAdjustment] = useState(false);
   const [showAdjustmentDetails, setShowAdjustmentDetails] = useState(false);
+
+  // Estados para devolver avance con observaciones (Encargado / Supervisor / Gerente / Socio)
+  const [isReturningReview, setIsReturningReview] = useState(false);
+  const [returnReason, setReturnReason] = useState('');
+  const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
   if (!isOpen || !task) return null;
 
@@ -500,11 +513,87 @@ export function TaskDetailDrawer({
           </div>
         )}
 
-        {/* Alerta de Retorno por el Supervisor */}
-        {task.status === 'review' && task.supervisorReviewNote && (
+        {/* Panel de Reasignación de Responsable dentro del Servicio (Encargado / Supervisor / Gerente / Socio) */}
+        {canReview && serviceMembers && serviceMembers.length > 0 && onReassignLead && (
+          <div className="mb-3 p-3 rounded-lg bg-slate-50 dark:bg-[#0D1320] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-semibold">
+              <UserCheck className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400 shrink-0" />
+              <span>Responsable de la actividad:</span>
+            </div>
+            <select
+              value={task.leadUserId || task.assignedToId || task.assigned_to || ''}
+              onChange={(e) => {
+                if (e.target.value) onReassignLead(e.target.value);
+              }}
+              className="px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-blue-700 cursor-pointer"
+            >
+              <option value="">-- Sin asignar --</option>
+              {serviceMembers.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name} ({m.roleTitle || m.role || 'Colaborador'})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Alerta de Retorno por Encargado / Supervisor */}
+        {(task.status === 'review' || task.status === 'progress' || task.status === 'in_progress') && task.supervisorReviewNote && (
           <div className="mb-3 p-3 rounded-md border-l-2 border-amber-500 bg-amber-50/70 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200 space-y-1">
-            <span className="font-bold block">Observación del Supervisor:</span>
+            <span className="font-bold block">Observación de Revisión / Devolución:</span>
             <p className="text-xs leading-relaxed">{task.supervisorReviewNote}</p>
+          </div>
+        )}
+
+        {/* Formulario Inline para Devolver Avance con Observaciones */}
+        {isReturningReview && canReview && onReturnReview && (
+          <div className="mb-3 p-3.5 rounded-xl border border-blue-300 dark:border-blue-700 bg-blue-50/40 dark:bg-slate-900 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                Devolver Avance para Corrección
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsReturningReview(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <textarea
+              rows={2}
+              value={returnReason}
+              onChange={(e) => setReturnReason(e.target.value)}
+              placeholder="Indica qué ajustes o papeles de trabajo (PT) se requieren antes de aprobar..."
+              className="w-full text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white outline-none focus:border-blue-700 resize-none"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsReturningReview(false)}
+                className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isSubmittingReturn || !returnReason.trim()}
+                onClick={async () => {
+                  if (!returnReason.trim()) return;
+                  setIsSubmittingReturn(true);
+                  try {
+                    await onReturnReview(returnReason.trim());
+                    setReturnReason('');
+                    setIsReturningReview(false);
+                  } finally {
+                    setIsSubmittingReturn(false);
+                  }
+                }}
+                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-md cursor-pointer"
+              >
+                {isSubmittingReturn ? 'Devolviendo...' : 'Confirmar Devolución'}
+              </button>
+            </div>
           </div>
         )}
 
@@ -619,32 +708,45 @@ export function TaskDetailDrawer({
             Cerrar
           </button>
 
-          {onFinalizeTask && task.status !== 'completed' && task.status !== 'review' && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onFinalizeTask();
-              }}
-              className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium rounded-md shadow-xs transition-colors cursor-pointer"
-            >
-              Finalizar y Enviar a Revisión
-            </button>
-          )}
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            {onFinalizeTask && task.status !== 'completed' && task.status !== 'review' && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onFinalizeTask();
+                }}
+                className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium rounded-md shadow-xs transition-colors cursor-pointer"
+              >
+                Enviar a Revisión
+              </button>
+            )}
 
-          {canReview && task.reviewStatus !== 'lead_reviewed' && onFinalizeReview && (
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onFinalizeReview();
-              }}
-              className="px-4 py-2 bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <CheckCircle2 className="w-4 h-4 stroke-[2]" />
-              <span>Finalizar Revisión</span>
-            </button>
-          )}
+            {canReview && task.reviewStatus !== 'lead_reviewed' && onReturnReview && !isReturningReview && (
+              <button
+                type="button"
+                onClick={() => setIsReturningReview(true)}
+                className="px-3.5 py-2 border border-blue-300 text-blue-800 hover:bg-blue-50 dark:border-blue-700 dark:text-sky-300 dark:hover:bg-blue-950/40 text-xs font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Devolver</span>
+              </button>
+            )}
+
+            {canReview && task.reviewStatus !== 'lead_reviewed' && onFinalizeReview && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onFinalizeReview();
+                }}
+                className="px-4 py-2 bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-4 h-4 stroke-[2]" />
+                <span>Finalizar Revisión</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

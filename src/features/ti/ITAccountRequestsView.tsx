@@ -39,6 +39,7 @@ export function ITAccountRequestsView() {
   const [email, setEmail] = useState('');
   const [assignedRole, setAssignedRole] = useState<string>('colaborador');
   const [selectedTeamId, setSelectedTeamId] = useState('');
+  const [hourlyCostInput, setHourlyCostInput] = useState('');
   const [tempPassword, setTempPassword] = useState('');
   const [copiedKey, setCopiedKey] = useState(false);
   const [isProvisioning, setIsProvisioning] = useState(false);
@@ -90,6 +91,7 @@ export function ITAccountRequestsView() {
     setEmail(req.email || '');
     setAssignedRole(normalizeRole(req.requestedRole).toLowerCase());
     setSelectedTeamId(req.teamId || (activeTeams[0]?.id || ''));
+    setHourlyCostInput('');
 
     // Generar contraseña temporal segura inicial
     const newPass = generateTemporaryPassword();
@@ -140,6 +142,10 @@ export function ITAccountRequestsView() {
         teamId: selectedTeamId,
         teamName,
         temporaryPassword: tempPassword,
+        hourlyCost:
+          hourlyCostInput.trim() !== '' && !Number.isNaN(parseFloat(hourlyCostInput))
+            ? Math.max(0, parseFloat(hourlyCostInput))
+            : undefined,
         itUser: {
           id: itUser?.id || 'ti_root',
           name: itUser?.name || 'Administrador TI',
@@ -470,6 +476,35 @@ export function ITAccountRequestsView() {
                       </option>
                     ))}
                   </select>
+                </div>
+              </div>
+
+              {/* Costo por Hora (MXN) — Campo confidencial opcional en el alta por TI */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Costo por Hora (MXN) <span className="text-slate-400 font-normal">(Opcional)</span>
+                  </label>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-900">
+                    Confidencial • Socio / Gerente
+                  </span>
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="350.00"
+                    value={hourlyCostInput}
+                    onChange={(e) => setHourlyCostInput(e.target.value)}
+                    className="w-full h-9.5 pl-7 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">
+                    MXN/h
+                  </span>
                 </div>
               </div>
 

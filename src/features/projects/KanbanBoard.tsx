@@ -3,7 +3,12 @@ import { Search, X, Play, Pause, CheckCircle2 } from 'lucide-react';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
 import { useOperationalCatalogSync } from '../../hooks/useLiveTeamTimers';
-import { doesTaskBelongToUser } from '../../services/taskService';
+import { doesTaskBelongToUser, returnTaskReviewInFirestore } from '../../services/taskService';
+import {
+  canUserReviewTaskInProject,
+  isTaskSupervisedByUser,
+  isUserServiceLead,
+} from '../../services/projectService';
 import { formatMinutesSexagesimal } from '../../services/attendanceService';
 import { auth } from '../../services/firebase';
 import { normalizeRole } from '../../services/rbac';
@@ -68,6 +73,7 @@ export function KanbanBoard() {
     adjustTaskTimeManually,
     addExtraordinaryTask,
     addTaskNote,
+    updateTask,
   } = useRayonerStore();
 
   const [activeTab, setActiveTab] = useState<TabType>('board');
@@ -165,7 +171,7 @@ export function KanbanBoard() {
   const effectiveRole = normalizeRole(user?.role || currentMember?.role);
   const isExecutiveRole = effectiveRole === 'Socio' || effectiveRole === 'Gerente' || effectiveRole === 'TI';
 
-  // Tareas asignadas al usuario actual
+  // Tareas asignadas al usuario actual + tareas de colaboradores bajo su supervisión si es Encargado de un servicio
   const userAssignedTasks = useMemo(() => {
     if (!user && !currentMember) return [];
     const userAssignments = assignments.filter(
@@ -175,8 +181,20 @@ export function KanbanBoard() {
         (auth?.currentUser?.uid && a.userId === auth.currentUser.uid)
     );
     const assignedTaskIds = new Set(userAssignments.map((a) => a.taskId));
-    return tasks.filter((t) => doesTaskBelongToUser(t, userIdentity, assignedTaskIds));
-  }, [tasks, assignments, currentUserId, currentMember, user, userIdentity]);
+    const leadUserIds = [currentUserId, currentMember?.id, auth?.currentUser?.uid].filter(Boolean) as string[];
+
+    return tasks.filter((t) => {
+      if (doesTaskBelongToUser(t, userIdentity, assignedTaskIds)) return true;
+
+      // Si el usuario (Colaborador o Supervisor) está designado como Encargado en el proyecto de esta tarea
+      const proj = projects.find((p) => p.id === t.projectId);
+      if (proj && leadUserIds.some((uid) => isTaskSupervisedByUser(proj, t, uid))) {
+        return true;
+      }
+
+      return false;
+    });
+  }, [tasks, projects, assignments, currentUserId, currentMember, user, userIdentity]);
 
   // Empresas disponibles en el filtro:
   // - Socio, Gerente y TI: todas las empresas del catálogo por default.
@@ -640,6 +658,25 @@ export function KanbanBoard() {
                           ? Math.round((totalActualMinutes / allocatedMinutes) * 100)
                           : 0;
 
+                      const canReviewThisTask = canUserReviewTaskInProject(
+                        { id: currentUserId || currentMember?.id, role: user?.role },
+                        project,
+                        task
+                      );
+                      const isDirectOwner = doesTaskBelongToUser(task, userIdentity);
+                      const isSupervisedAsEncargado =
+                        !isDirectOwner &&
+                        Boolean(
+                          project &&
+                            (isUserServiceLead(project, currentUserId) ||
+                              (currentMember?.id && isUserServiceLead(project, currentMember.id)))
+                        );
+                      const taskOwnerName =
+                        task.leadUserName ||
+                        task.assignedToName ||
+                        teamMembers.find((m) => m.id === (task.leadUserId || task.assignedToId || task.assigned_to))?.name ||
+                        '';
+
                       return (
                         <div
                           key={task.id}
@@ -731,6 +768,13 @@ export function KanbanBoard() {
                                 <span className="truncate">{displayProjectName}</span>
                               )}
                             </div>
+                            {isSupervisedAsEncargado && taskOwnerName && (
+                              <div className="mt-1">
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                                  Encargado • Revisa a {taskOwnerName}
+                                </span>
+                              </div>
+                            )}
                             {task.locationMode && (
                               <div className="text-xs text-slate-400 mt-1 truncate">
                                 {task.locationMode === 'client_site'
@@ -870,13 +914,13 @@ export function KanbanBoard() {
                                 </button>
                               )}
 
-                              {/* Acción de Revisión para Supervisor / Gerente / Socio */}
+                              {/* Acción de Revisión para Encargado del Servicio / Supervisor / Gerente / Socio */}
                               {task.reviewStatus === 'lead_reviewed' ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800" title={`Revisión aprobada por ${task.reviewedBy?.name || 'Supervisor'}`}>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800" title={`Revisión aprobada por ${task.reviewedBy?.name || 'Encargado'}`}>
                                   <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                                   <span>Revisión Finalizada</span>
                                 </span>
-                              ) : canReview ? (
+                              ) : canReviewThisTask ? (
                                 <button
                                   type="button"
                                   onClick={(e) => {
@@ -1029,7 +1073,14 @@ export function KanbanBoard() {
               handleOpenFinalizeModal(activeDetailTaskLive);
             }
           }}
-          canReview={canReview}
+          canReview={
+            canReview ||
+            canUserReviewTaskInProject(
+              { id: currentUserId || currentMember?.id, role: user?.role },
+              detailProject,
+              activeDetailTaskLive
+            )
+          }
           onFinalizeReview={() => {
             if (activeDetailTaskLive) {
               setReviewModalTask({
@@ -1041,6 +1092,61 @@ export function KanbanBoard() {
                   activeDetailTaskLive.companyName,
               });
             }
+          }}
+          onReturnReview={async (reason) => {
+            if (!activeDetailTaskLive) return;
+            const reviewerRoleLabel =
+              normRole === 'Colaborador' &&
+              detailProject &&
+              isUserServiceLead(detailProject, currentUserId || currentMember?.id)
+                ? 'Encargado'
+                : normRole;
+            const res = await returnTaskReviewInFirestore({
+              taskId: activeDetailTaskLive.id,
+              projectId: activeDetailTaskLive.projectId,
+              taskTitle: activeDetailTaskLive.name,
+              reviewer: {
+                uid: currentUserId || currentMember?.id || 'revisor',
+                name: currentMember?.name || user?.name || 'Encargado',
+                role: reviewerRoleLabel,
+              },
+              returnNotes: reason,
+            });
+            if (res.success) {
+              addToast('Avance devuelto al colaborador con observaciones.', 'info');
+            } else {
+              addToast(res.error || 'No se pudo devolver el avance.', 'error');
+            }
+          }}
+          serviceMembers={teamMembers.filter((m) => {
+            const r = normalizeRole(m.role);
+            if (r === 'RH' || r === 'TI') return false;
+            if (!detailProject) return true;
+            const assigned = new Set([
+              ...(detailProject.assignedUserIds || []),
+              ...(detailProject.serviceLeadIds || []),
+              detailProject.leadUserId,
+            ]);
+            return assigned.size === 0 || assigned.has(m.id);
+          })}
+          onReassignLead={(newLeadId) => {
+            if (!activeDetailTaskLive) return;
+            const target = teamMembers.find((m) => m.id === newLeadId);
+            if (!target) return;
+            const nextAssigned = Array.from(
+              new Set([...(activeDetailTaskLive.assignedUserIds || []), target.id])
+            );
+            updateTask(activeDetailTaskLive.id, {
+              leadUserId: target.id,
+              leadUserName: target.name,
+              assigned_to: target.id,
+              assignedToId: target.id,
+              assignedToName: target.name,
+              assignedToEmail: (target.email || '').toLowerCase(),
+              assignedUserIds: nextAssigned,
+              assignedToIds: nextAssigned,
+            });
+            addToast(`Responsable reasignado a ${target.name}.`, 'success');
           }}
         />
       )}

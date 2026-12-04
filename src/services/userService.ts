@@ -4,7 +4,14 @@ import { useCheckinStore } from '../store/useCheckinStore';
 import { useRayonerStore } from '../store/useRayonerStore';
 import { useInvitationStore, buildInviteUrl } from '../store/useInvitationStore';
 import type { Invitation } from '../types/invitation';
-import { normalizeRole, getDefaultModulesForRole, getDefaultPermissionsForRole, type UserRole } from './rbac';
+import {
+  normalizeRole,
+  getDefaultModulesForRole,
+  getDefaultPermissionsForRole,
+  canEditHourlyCost,
+  type UserRole,
+} from './rbac';
+import { logSystemMovement } from './auditLogger';
 import { trackFirestoreRead, trackFirestoreWrite } from './firestoreTelemetry';
 
 /**
@@ -70,6 +77,8 @@ export interface UserProfileDocument {
   currentRank?: 'bronce' | 'plata' | 'oro' | 'diamante';
   monthlyPoints?: number;
   rankSeason?: string;
+  /** Costo interno por hora (MXN) — privado para Socio, Gerente y TI Root */
+  hourlyCost?: number;
   mustChangePassword?: boolean;
   createdByItUid?: string;
   isProfileComplete: boolean;
@@ -213,6 +222,100 @@ export async function updateUserHierarchyInFirestore(
       return { success: false, error: err?.message || 'Error al persistir jerarquía.' };
     }
   }
+
+  return { success: true };
+}
+
+/**
+ * Actualiza el Costo por Hora interno (hourlyCost, MXN) en `users/{userId}` y sincroniza los stores locales.
+ * Bloqueado estrictamente para Colaborador, Supervisor y RH: solo autorizado para Socio, Gerente y TI Root.
+ */
+export async function updateUserHourlyCostInFirestore(
+  userId: string,
+  hourlyCost: number | null,
+  actor?: { id?: string; name?: string; email?: string; role?: string }
+): Promise<{ success: boolean; error?: string }> {
+  if (!userId) return { success: false, error: 'userId requerido.' };
+
+  const currentActor = actor || useCheckinStore.getState().user || undefined;
+  if (!canEditHourlyCost(currentActor?.role)) {
+    return {
+      success: false,
+      error: 'Permiso denegado: solo Socio, Gerente o Administrador TI pueden modificar el costo por hora.',
+    };
+  }
+
+  const normalizedCost =
+    hourlyCost === null || Number.isNaN(Number(hourlyCost))
+      ? 0
+      : Math.max(0, Number(Number(hourlyCost).toFixed(2)));
+  const nowIso = new Date().toISOString();
+
+  // 1. Actualizar inmediatamente en useCheckinStore
+  useCheckinStore.setState((state) => {
+    const nextDir = { ...state.userPermissionsDirectory };
+    if (nextDir[userId]) {
+      nextDir[userId] = {
+        ...nextDir[userId],
+        hourlyCost: normalizedCost,
+      };
+    }
+    const nextMock = state.mockEmployeesData.map((emp) =>
+      emp.id === userId ? { ...emp, hourlyCost: normalizedCost } : emp
+    );
+    return {
+      userPermissionsDirectory: nextDir,
+      mockEmployeesData: nextMock,
+    };
+  });
+
+  // 2. Actualizar inmediatamente en useRayonerStore (teamMembers)
+  try {
+    const rayonerState = useRayonerStore.getState();
+    if (rayonerState.teamMembers && rayonerState.teamMembers.length > 0) {
+      const updatedMembers = rayonerState.teamMembers.map((m) =>
+        m.id === userId ? { ...m, hourlyCost: normalizedCost } : m
+      );
+      useRayonerStore.setState({ teamMembers: updatedMembers });
+    }
+  } catch {
+    // noop
+  }
+
+  // 3. Persistir en Firestore (`users/{userId}`)
+  if (isFirebaseConfigured() && db) {
+    try {
+      await setDoc(
+        doc(db, 'users', userId),
+        {
+          hourlyCost: normalizedCost,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+      trackFirestoreWrite(1);
+    } catch (err: any) {
+      console.warn('[userService] Error al persistir hourlyCost en Firestore:', err);
+      return {
+        success: false,
+        error: err?.message || 'No se pudo guardar el costo por hora en Firestore.',
+      };
+    }
+  }
+
+  // 4. Registrar en Bitácora de Auditoría (sin exponer cifra en textos públicos si aplica)
+  const targetUser = useCheckinStore.getState().userPermissionsDirectory[userId];
+  void logSystemMovement({
+    eventType: 'USER_HOURLY_COST_UPDATED',
+    actorId: currentActor?.id || 'system',
+    actorName: currentActor?.name || 'Administración',
+    actorEmail: currentActor?.email || '',
+    actorRole: normalizeRole(currentActor?.role),
+    targetResource: `Costo Interno: ${targetUser?.name || userId}`,
+    targetUserId: userId,
+    targetUserName: targetUser?.name || userId,
+    details: `Actualización de tarifa de costo interno por hora para ${targetUser?.name || userId}.`,
+  });
 
   return { success: true };
 }
@@ -1292,6 +1395,9 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
       data: d.data() as Record<string, any>,
     }));
 
+    const loggedInRole = useCheckinStore.getState().user?.role;
+    const allowHydrateCost = canEditHourlyCost(loggedInRole);
+
     for (const item of rawDocs) {
       const email = String(item.data.email || '').trim().toLowerCase();
       if (!email) continue;
@@ -1306,6 +1412,10 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
 
       const role = normalizeRole(item.data.role || 'colaborador');
       const cleanName = buildCleanDisplayName(item.data.name, item.data.lastName);
+      const parsedHourlyCost =
+        allowHydrateCost && typeof item.data.hourlyCost === 'number' && Number.isFinite(item.data.hourlyCost)
+          ? Number(item.data.hourlyCost)
+          : undefined;
 
       byEmail.set(email, {
         uid: item.docId,
@@ -1334,6 +1444,7 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
         currentRank: item.data.currentRank || 'bronce',
         monthlyPoints: typeof item.data.monthlyPoints === 'number' ? item.data.monthlyPoints : 0,
         rankSeason: item.data.rankSeason,
+        hourlyCost: parsedHourlyCost,
         isProfileComplete: item.data.isProfileComplete !== false,
       });
     }
@@ -1366,6 +1477,7 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
         currentRank: u.currentRank || 'bronce',
         monthlyPoints: typeof u.monthlyPoints === 'number' ? u.monthlyPoints : 0,
         rankSeason: u.rankSeason,
+        ...(allowHydrateCost && u.hourlyCost !== undefined ? { hourlyCost: u.hourlyCost } : {}),
         accessRevoked: u.isActive === false || u.status === 'inactive',
       };
     });
@@ -1391,6 +1503,7 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
         currentRank: u.currentRank || 'bronce',
         monthlyPoints: typeof u.monthlyPoints === 'number' ? u.monthlyPoints : 0,
         rankSeason: u.rankSeason,
+        ...(allowHydrateCost && u.hourlyCost !== undefined ? { hourlyCost: u.hourlyCost } : {}),
         history: [],
       })),
     });
@@ -1411,9 +1524,12 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
               monthlyPoints:
                 match.monthlyPoints !== undefined ? match.monthlyPoints : m.monthlyPoints,
               rankSeason: match.rankSeason || m.rankSeason,
+              ...(allowHydrateCost
+                ? { hourlyCost: match.hourlyCost !== undefined ? match.hourlyCost : m.hourlyCost }
+                : { hourlyCost: undefined }),
             };
           }
-          return m;
+          return allowHydrateCost ? m : { ...m, hourlyCost: undefined };
         });
         useRayonerStore.setState({ teamMembers: updatedMembers });
       }

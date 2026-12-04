@@ -103,6 +103,8 @@ export interface User {
   mustChangePassword?: boolean;
   assigned_team_members?: string[];
   allowedClientIds?: string[];
+  /** Costo interno por hora en MXN (Confidencial: solo Socio, Gerente y TI Root) */
+  hourlyCost?: number;
 }
 
 export interface ManagedUserPermissionEntry {
@@ -130,6 +132,8 @@ export interface ManagedUserPermissionEntry {
   socioId?: string | null;
   partnerId?: string | null;
   created_by_ti_id?: string | null;
+  /** Costo interno por hora en MXN (Confidencial: solo Socio, Gerente y TI Root) */
+  hourlyCost?: number;
 }
 
 export interface AbsenceJustification {

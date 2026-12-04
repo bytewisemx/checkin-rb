@@ -26,7 +26,8 @@ import {
   type AttendanceDocument,
 } from '../../../services/attendanceService';
 import { dispatchInviteWebhook, buildActivationUrl } from '../../../services/n8nWebhookService';
-import { normalizeRole } from '../../../services/rbac';
+import { normalizeRole, canEditHourlyCost } from '../../../services/rbac';
+import { updateUserHourlyCostInFirestore } from '../../../services/userService';
 import { InviteMemberModal } from './InviteMemberModal';
 import { RequestAccountModal } from './RequestAccountModal';
 import { subscribeUserAccountRequests, type AccountRequest } from '../../../services/accountRequestService';
@@ -165,6 +166,7 @@ export function TeamMembersView({ onNavigateToTree }: TeamMembersViewProps) {
 
   // Invitaciones relevantes según jerarquía
   const normRole = normalizeRole(user?.role);
+  const canEditMemberCost = canEditHourlyCost(user?.role);
   const relevantInvitations = useMemo(() => {
     if (normRole === 'TI' || normRole === 'Socio') {
       return invitations;
@@ -549,6 +551,19 @@ export function TeamMembersView({ onNavigateToTree }: TeamMembersViewProps) {
                         toggleUserClientPermission={toggleUserClientPermission}
                         updateUserClients={updateUserClients}
                         onNavigateToTree={onNavigateToTree}
+                        canEditMemberCost={canEditMemberCost}
+                        onSaveHourlyCost={async (memberId, newCost) => {
+                          const res = await updateUserHourlyCostInFirestore(
+                            memberId,
+                            newCost,
+                            user || undefined
+                          );
+                          if (res.success) {
+                            addToast(`Costo por hora actualizado correctamente para ${member.name}.`, 'success');
+                          } else {
+                            addToast(res.error || 'No se pudo actualizar el costo por hora.', 'error');
+                          }
+                        }}
                       />
                     );
                   })
@@ -850,6 +865,8 @@ interface FragmentRowProps {
   toggleUserClientPermission: (userId: string, clientId: string) => void;
   updateUserClients: (userId: string, clientIds: string[]) => void;
   onNavigateToTree?: () => void;
+  canEditMemberCost: boolean;
+  onSaveHourlyCost: (memberId: string, newCost: number) => Promise<void>;
 }
 
 function FragmentRow({
@@ -871,7 +888,23 @@ function FragmentRow({
   toggleUserClientPermission,
   updateUserClients,
   onNavigateToTree,
+  canEditMemberCost,
+  onSaveHourlyCost,
 }: FragmentRowProps) {
+  const [costDraft, setCostDraft] = useState<string>(
+    typeof member.hourlyCost === 'number' && member.hourlyCost > 0
+      ? String(member.hourlyCost)
+      : ''
+  );
+  const [isSavingCost, setIsSavingCost] = useState(false);
+
+  useEffect(() => {
+    setCostDraft(
+      typeof member.hourlyCost === 'number' && member.hourlyCost > 0
+        ? String(member.hourlyCost)
+        : ''
+    );
+  }, [member.hourlyCost, member.id]);
   return (
     <>
       <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition">
@@ -979,7 +1012,63 @@ function FragmentRow({
       {isExpanded && (
         <tr className="bg-slate-50/70 dark:bg-slate-800/30">
           <td colSpan={6} className="p-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-4">
+              {/* Edición de Integrante: Costo por Hora (MXN) — Exclusivo Socio, Gerente y TI Root */}
+              {canEditMemberCost && (
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-blue-200/80 dark:border-blue-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+                        Edición de Integrante — Costo por Hora (MXN)
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-900">
+                        Privado • Gerencia / Socio
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Tarifa interna utilizada para cruzar horas ejercidas vs. costo interno en informes ejecutivos. No visible para Colaborador, Supervisor ni RH.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="relative w-36">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                        $
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="350.00"
+                        value={costDraft}
+                        onChange={(e) => setCostDraft(e.target.value)}
+                        className="w-full h-9 pl-6 pr-11 text-xs font-semibold tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                      />
+                      <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400">
+                        MXN
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isSavingCost}
+                      onClick={async () => {
+                        const parsed = costDraft.trim() === '' ? 0 : parseFloat(costDraft);
+                        if (Number.isNaN(parsed) || parsed < 0) return;
+                        setIsSavingCost(true);
+                        try {
+                          await onSaveHourlyCost(member.id, parsed);
+                        } finally {
+                          setIsSavingCost(false);
+                        }
+                      }}
+                      className="h-9 px-3.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg transition-colors cursor-pointer shrink-0"
+                    >
+                      {isSavingCost ? 'Guardando...' : 'Guardar Costo'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Subpanel 1: Clientes y Empresas con Acceso */}
               <div className="space-y-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
@@ -1084,6 +1173,7 @@ function FragmentRow({
                   )}
                 </div>
               </div>
+            </div>
             </div>
           </td>
         </tr>

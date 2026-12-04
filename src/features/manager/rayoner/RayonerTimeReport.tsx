@@ -6,6 +6,7 @@ import {
 import { useRayonerStore } from '../../../store/useRayonerStore';
 import { useCheckinStore } from '../../../store/useCheckinStore';
 import { useAuditStore } from '../../../store/useAuditStore';
+import { canViewExecutiveInternalCosts } from '../../../services/rbac';
 import { 
   exportProjectReportToExcel, 
   exportProjectReportToPDF 
@@ -19,8 +20,11 @@ interface RayonerTimeReportProps {
 type AnalyticsPeriod = 'semanal' | 'quincenal' | 'mensual' | 'personalizado';
 
 export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) {
-  const { projects, clients, tasks, assignments, taskActualHours, userTaskActualHours } = useRayonerStore();
+  const { projects, clients, tasks, assignments, teamMembers, taskActualHours, userTaskActualHours } = useRayonerStore();
+  const user = useCheckinStore(state => state.user);
+  const userPermissionsDirectory = useCheckinStore(state => state.userPermissionsDirectory);
   const addToast = useCheckinStore(state => state.addToast);
+  const canSeeInternalCosts = canViewExecutiveInternalCosts(user?.role);
 
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
     initialProjectId || projects[0]?.id || ''
@@ -57,6 +61,90 @@ export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) 
   
   const estimatedCost = totalActualHours * (currentProject?.hourlyRate || 1500);
   const budgetCost = totalPlannedHours * (currentProject?.hourlyRate || 1500);
+
+  // Costo Interno por Colaborador (Exclusivo Socio y Gerente: cruza horas ejercidas vs users/{uid}.hourlyCost)
+  const internalCostAnalysis = useMemo(() => {
+    if (!canSeeInternalCosts) {
+      return { rows: [], totalInternalCost: 0 };
+    }
+    const map = new Map<string, { userId: string; name: string; role: string; hours: number; hourlyCost: number }>();
+
+    const resolveHourlyCost = (uid: string): number => {
+      const fromMember = teamMembers.find((m) => m.id === uid)?.hourlyCost;
+      if (typeof fromMember === 'number' && Number.isFinite(fromMember) && fromMember > 0) {
+        return fromMember;
+      }
+      const fromDir = userPermissionsDirectory[uid]?.hourlyCost;
+      if (typeof fromDir === 'number' && Number.isFinite(fromDir) && fromDir > 0) {
+        return fromDir;
+      }
+      return 0;
+    };
+
+    projectTasks.forEach((t) => {
+      const taskAsgs = assignments.filter((a) => a.taskId === t.id);
+      if (taskAsgs.length > 0) {
+        taskAsgs.forEach((asg) => {
+          const actualH =
+            userTaskActualHours[`${t.id}_${asg.userId}`] ||
+            (taskActualHours[t.id] || 0) / Math.max(1, taskAsgs.length);
+          const existing = map.get(asg.userId) || {
+            userId: asg.userId,
+            name: asg.userName,
+            role: asg.userRoleTitle || 'Colaborador',
+            hours: 0,
+            hourlyCost: resolveHourlyCost(asg.userId),
+          };
+          existing.hours += actualH;
+          map.set(asg.userId, existing);
+        });
+      } else if (t.hoursByUser && Object.keys(t.hoursByUser).length > 0) {
+        Object.entries(t.hoursByUser).forEach(([uid, h]) => {
+          const hrs = Number(h) || 0;
+          if (hrs <= 0) return;
+          const memberObj = teamMembers.find((m) => m.id === uid);
+          const existing = map.get(uid) || {
+            userId: uid,
+            name: memberObj?.name || uid,
+            role: memberObj?.roleTitle || memberObj?.role || 'Colaborador',
+            hours: 0,
+            hourlyCost: resolveHourlyCost(uid),
+          };
+          existing.hours += hrs;
+          map.set(uid, existing);
+        });
+      } else {
+        const ownerId = t.leadUserId || t.assignedToId || t.assigned_to;
+        const hrs = taskActualHours[t.id] || (t.loggedMinutes ? t.loggedMinutes / 60 : 0);
+        if (ownerId && hrs > 0) {
+          const memberObj = teamMembers.find((m) => m.id === ownerId);
+          const existing = map.get(ownerId) || {
+            userId: ownerId,
+            name: memberObj?.name || t.leadUserName || t.assignedToName || ownerId,
+            role: memberObj?.roleTitle || memberObj?.role || 'Colaborador',
+            hours: 0,
+            hourlyCost: resolveHourlyCost(ownerId),
+          };
+          existing.hours += hrs;
+          map.set(ownerId, existing);
+        }
+      }
+    });
+
+    const rows = Array.from(map.values())
+      .map((r) => ({
+        ...r,
+        hours: Number(r.hours.toFixed(2)),
+        totalCost: Number((r.hours * r.hourlyCost).toFixed(2)),
+      }))
+      .sort((a, b) => b.totalCost - a.totalCost || b.hours - a.hours);
+
+    const totalInternalCost = Number(
+      rows.reduce((acc, r) => acc + r.totalCost, 0).toFixed(2)
+    );
+
+    return { rows, totalInternalCost };
+  }, [canSeeInternalCosts, projectTasks, assignments, userTaskActualHours, taskActualHours, teamMembers, userPermissionsDirectory]);
 
   // Estadísticas analíticas por periodo y colaborador
   const analyticsData = useMemo(() => {
@@ -117,7 +205,9 @@ export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) 
     if (!currentProject) return;
 
     let csvContent = 'data:text/csv;charset=utf-8,';
-    csvContent += 'Nivel,Concepto / Tarea,Colaborador,Planeado,Actual,Restante,% Consumido,Tarifa/Hr,Costo Acumulado\r\n';
+    csvContent += canSeeInternalCosts
+      ? 'Nivel,Concepto / Tarea,Colaborador,Planeado,Actual,Restante,% Consumido,Costo/Hr (MXN),Costo Interno Acumulado\r\n'
+      : 'Nivel,Concepto / Tarea,Colaborador,Planeado,Actual,Restante,% Consumido\r\n';
 
     projectTasks.forEach(task => {
       const actualH = taskActualHours[task.id] || 0;
@@ -125,23 +215,37 @@ export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) 
       const pct = task.plannedHours > 0 ? ((actualH / task.plannedHours) * 100).toFixed(1) : '0';
       const isSubtask = Boolean(task.parentTaskId);
 
-      const projRate = currentProject.hourlyRate || 0;
-      csvContent += `"${isSubtask ? 'Subtarea' : 'Tarea'}","${task.name.replace(/"/g, '""')}","-","${formatHoursToSexagesimal(task.plannedHours)}","${formatHoursToSexagesimal(actualH)}","${formatHoursToSexagesimal(remH)}",${pct}%,${projRate},${(actualH * projRate).toFixed(2)}\r\n`;
+      if (canSeeInternalCosts) {
+        const projRate = currentProject.hourlyRate || 0;
+        csvContent += `"${isSubtask ? 'Subtarea' : 'Tarea'}","${task.name.replace(/"/g, '""')}","-","${formatHoursToSexagesimal(task.plannedHours)}","${formatHoursToSexagesimal(actualH)}","${formatHoursToSexagesimal(remH)}",${pct}%,${projRate},${(actualH * projRate).toFixed(2)}\r\n`;
+      } else {
+        csvContent += `"${isSubtask ? 'Subtarea' : 'Tarea'}","${task.name.replace(/"/g, '""')}","-","${formatHoursToSexagesimal(task.plannedHours)}","${formatHoursToSexagesimal(actualH)}","${formatHoursToSexagesimal(remH)}",${pct}%\r\n`;
+      }
 
       const taskAsgs = assignments.filter(a => a.taskId === task.id);
       taskAsgs.forEach(asg => {
         const userActual = userTaskActualHours[`${task.id}_${asg.userId}`] || (actualH / Math.max(1, taskAsgs.length));
         const userRem = Math.max(0, asg.allocatedHours - userActual);
         const userPct = asg.allocatedHours > 0 ? ((userActual / asg.allocatedHours) * 100).toFixed(1) : '0';
-        const rate = asg.hourlyRateOverride || projRate;
 
-        csvContent += `"Asignado","-","${asg.userName}","${formatHoursToSexagesimal(asg.allocatedHours)}","${formatHoursToSexagesimal(userActual)}","${formatHoursToSexagesimal(userRem)}",${userPct}%,${rate},${(userActual * rate).toFixed(2)}\r\n`;
+        if (canSeeInternalCosts) {
+          const memberCost =
+            teamMembers.find((m) => m.id === asg.userId)?.hourlyCost ??
+            userPermissionsDirectory[asg.userId]?.hourlyCost ??
+            0;
+          csvContent += `"Asignado","-","${asg.userName}","${formatHoursToSexagesimal(asg.allocatedHours)}","${formatHoursToSexagesimal(userActual)}","${formatHoursToSexagesimal(userRem)}",${userPct}%,${memberCost.toFixed(2)},${(userActual * memberCost).toFixed(2)}\r\n`;
+        } else {
+          csvContent += `"Asignado","-","${asg.userName}","${formatHoursToSexagesimal(asg.allocatedHours)}","${formatHoursToSexagesimal(userActual)}","${formatHoursToSexagesimal(userRem)}",${userPct}%\r\n`;
+        }
       });
     });
 
     // Fila Total
-    const finalProjRate = currentProject.hourlyRate || 0;
-    csvContent += `"TOTAL","Proyecto Consolidado","-","${formatHoursToSexagesimal(totalPlannedHours)}","${formatHoursToSexagesimal(totalActualHours)}","${formatHoursToSexagesimal(totalRemainingHours)}",${percentConsumed.toFixed(1)}%,${finalProjRate},${estimatedCost.toFixed(2)}\r\n`;
+    if (canSeeInternalCosts) {
+      csvContent += `"TOTAL","Proyecto Consolidado","-","${formatHoursToSexagesimal(totalPlannedHours)}","${formatHoursToSexagesimal(totalActualHours)}","${formatHoursToSexagesimal(totalRemainingHours)}",${percentConsumed.toFixed(1)}%,"-",${internalCostAnalysis.totalInternalCost.toFixed(2)}\r\n`;
+    } else {
+      csvContent += `"TOTAL","Proyecto Consolidado","-","${formatHoursToSexagesimal(totalPlannedHours)}","${formatHoursToSexagesimal(totalActualHours)}","${formatHoursToSexagesimal(totalRemainingHours)}",${percentConsumed.toFixed(1)}%\r\n`;
+    }
 
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
@@ -440,9 +544,11 @@ export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) 
           <div className="text-2xl font-bold font-heading text-slate-900 dark:text-white mt-1">
             {formatHoursToSexagesimal(totalPlannedHours)}
           </div>
-          <span className="text-xs text-slate-500 font-mono mt-1 block">
-            (${budgetCost.toLocaleString('es-MX')})
-          </span>
+          {canSeeInternalCosts && (
+            <span className="text-xs text-slate-500 font-mono mt-1 block">
+              (${budgetCost.toLocaleString('es-MX')})
+            </span>
+          )}
         </div>
 
         <div className="bg-white dark:bg-[#101726] p-4 border border-slate-200 dark:border-slate-800">
@@ -452,9 +558,13 @@ export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) 
           <div className="text-2xl font-bold font-heading text-[#1D4ED8] dark:text-sky-400 mt-1">
             {formatHoursToSexagesimal(totalActualHours)}
           </div>
-          <span className="text-xs text-slate-500 font-mono mt-1 block">
-            (${estimatedCost.toLocaleString('es-MX')})
-          </span>
+          {canSeeInternalCosts && (
+            <span className="text-xs text-slate-500 font-mono mt-1 block">
+              {internalCostAnalysis.totalInternalCost > 0
+                ? `Costo interno: $${internalCostAnalysis.totalInternalCost.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`
+                : `($${estimatedCost.toLocaleString('es-MX')})`}
+            </span>
+          )}
         </div>
 
         <div className="bg-white dark:bg-[#101726] p-4 border border-slate-200 dark:border-slate-800">
@@ -464,9 +574,11 @@ export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) 
           <div className="text-2xl font-bold font-heading text-slate-700 dark:text-slate-300 mt-1">
             {formatHoursToSexagesimal(totalRemainingHours)}
           </div>
-          <span className="text-xs text-slate-500 font-mono mt-1 block">
-            (${(totalRemainingHours * (currentProject?.hourlyRate || 1500)).toLocaleString('es-MX')})
-          </span>
+          {canSeeInternalCosts && (
+            <span className="text-xs text-slate-500 font-mono mt-1 block">
+              (${(totalRemainingHours * (currentProject?.hourlyRate || 1500)).toLocaleString('es-MX')})
+            </span>
+          )}
         </div>
 
         <div className="bg-white dark:bg-[#101726] p-4 border border-slate-200 dark:border-slate-800">
@@ -488,6 +600,63 @@ export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) 
           </span>
         </div>
       </div>
+
+      {/* 3b. Cruce Ejecutivo: Horas Ejercidas vs. Costo Interno por Colaborador (Exclusivo Socio y Gerente) */}
+      {canSeeInternalCosts && internalCostAnalysis.rows.length > 0 && (
+        <div className="bg-white dark:bg-[#101726] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/60">
+            <div>
+              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm font-heading">
+                Cruce de Horas Ejercidas vs. Costo Interno por Colaborador
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Información confidencial visible exclusivamente para Socio y Gerente.
+              </p>
+            </div>
+            <div className="text-right">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                Costo Interno Acumulado
+              </span>
+              <span className="text-base font-bold text-blue-800 dark:text-sky-400 tabular-nums">
+                ${internalCostAnalysis.totalInternalCost.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+              </span>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold">
+                  <th className="p-3.5 pl-6">Colaborador</th>
+                  <th className="p-3.5 text-right">Horas Ejercidas</th>
+                  <th className="p-3.5 text-right">Costo / Hora (MXN)</th>
+                  <th className="p-3.5 pr-6 text-right">Costo Interno Total</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                {internalCostAnalysis.rows.map((row) => (
+                  <tr key={row.userId} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                    <td className="p-3.5 pl-6">
+                      <span className="font-semibold text-slate-900 dark:text-white block">{row.name}</span>
+                      <span className="text-[11px] text-slate-400">{row.role}</span>
+                    </td>
+                    <td className="p-3.5 text-right font-semibold tabular-nums text-slate-700 dark:text-slate-300">
+                      {formatHoursToSexagesimal(row.hours)}
+                    </td>
+                    <td className="p-3.5 text-right tabular-nums text-slate-600 dark:text-slate-400">
+                      {row.hourlyCost > 0
+                        ? `$${row.hourlyCost.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`
+                        : 'Sin asignar'}
+                    </td>
+                    <td className="p-3.5 pr-6 text-right font-bold tabular-nums text-slate-900 dark:text-white">
+                      ${row.totalCost.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* 4. Tabla de Desglose Mejorada */}
       <div className="bg-white dark:bg-[#101726] border border-slate-200 dark:border-slate-800 overflow-hidden">

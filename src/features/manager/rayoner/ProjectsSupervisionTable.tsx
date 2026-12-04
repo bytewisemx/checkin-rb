@@ -1,3 +1,4 @@
+
 import { useState, useMemo, useEffect, Fragment } from 'react';
 import {
   Search,
@@ -73,9 +74,11 @@ export function ProjectsSupervisionTable({
     const currentEmail = (user.email || '').toLowerCase().trim();
 
     return projects.filter((project) => {
-      // Condición 1: UID incluido explícitamente en project.assignedUserIds, leadUserId o supervisorId
+      // Condición 1: UID incluido explícitamente en project.assignedUserIds, leadUserId, supervisorId, serviceLeadIds o creado por él
+      if (project.createdBy === currentUid) return true;
       if (project.leadUserId === currentUid) return true;
       if (project.supervisorId === currentUid) return true;
+      if (Array.isArray(project.serviceLeadIds) && project.serviceLeadIds.includes(currentUid)) return true;
       if (Array.isArray(project.assignedUserIds) && project.assignedUserIds.includes(currentUid)) return true;
       if (Array.isArray(project.assignedToIds) && project.assignedToIds.includes(currentUid)) return true;
       if (
@@ -969,25 +972,23 @@ export function ProjectsSupervisionTable({
                         </p>
                         <p className="text-[11px] text-slate-400">
                           {isSupervisor
-                            ? 'Los servicios donde figures como Encargado o Colaborador asignado se reflejarán automáticamente aquí.'
+                            ? 'Puedes crear un nuevo servicio como líder operativo o esperar a ser asignado por un Gerente o Socio.'
                             : 'Crea el primer servicio para comenzar a registrar actividades, horas y supervisión de equipo.'}
                         </p>
-                        {!isSupervisor && (
-                          <div className="pt-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedProjectIdForEdit(null);
-                                setPreselectedClientIdForProject(selectedCompanyId);
-                                setIsProjectModalOpen(true);
-                              }}
-                              className="h-9 px-4 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                            >
-                              <Plus className="w-4 h-4 shrink-0" />
-                              <span>Crear Primer Servicio</span>
-                            </button>
-                          </div>
-                        )}
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedProjectIdForEdit(null);
+                              setPreselectedClientIdForProject(selectedCompanyId);
+                              setIsProjectModalOpen(true);
+                            }}
+                            className="h-9 px-4 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                          >
+                            <Plus className="w-4 h-4 shrink-0" />
+                            <span>Crear Primer Servicio</span>
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <div className="space-y-3 text-slate-400 text-xs">

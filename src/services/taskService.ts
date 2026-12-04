@@ -58,6 +58,14 @@ export interface TaskDocument {
   budgetedHours?: number;
   unbudgetedHours?: number;
   reviewStatus?: string;
+  reviewedBy?: {
+    uid: string;
+    name: string;
+    role?: string;
+  };
+  reviewedAt?: string;
+  reviewNotes?: string;
+  supervisorReviewNote?: string;
   hoursByUser?: Record<string, number>;
   totalActualHours?: number;
   comments?: string;
@@ -557,6 +565,10 @@ function mapRawDocToTaskDocument(docId: string, d: Record<string, any>): TaskDoc
     budgetedHours: typeof d.budgetedHours === 'number' ? d.budgetedHours : undefined,
     unbudgetedHours: typeof d.unbudgetedHours === 'number' ? d.unbudgetedHours : undefined,
     reviewStatus: d.reviewStatus ? String(d.reviewStatus) : undefined,
+    reviewedBy: typeof d.reviewedBy === 'object' && d.reviewedBy !== null ? d.reviewedBy : undefined,
+    reviewedAt: d.reviewedAt?.toDate ? d.reviewedAt.toDate().toISOString() : d.reviewedAt ? String(d.reviewedAt) : undefined,
+    reviewNotes: d.reviewNotes ? String(d.reviewNotes) : undefined,
+    supervisorReviewNote: d.supervisorReviewNote ? String(d.supervisorReviewNote) : undefined,
     hoursByUser: typeof d.hoursByUser === 'object' && d.hoursByUser !== null ? d.hoursByUser : undefined,
     totalActualHours: typeof d.totalActualHours === 'number' ? d.totalActualHours : undefined,
     comments: d.comments ? String(d.comments) : undefined,
@@ -980,6 +992,90 @@ export async function finalizeTaskReviewInFirestore(
       taskId: params.taskId,
       projectId: params.projectId,
       reviewNotes: params.reviewNotes,
+    },
+  });
+
+  return { success: true };
+}
+
+export interface ReturnTaskReviewParams {
+  taskId: string;
+  projectId?: string;
+  taskTitle?: string;
+  reviewer: {
+    uid: string;
+    name: string;
+    role: string;
+  };
+  returnNotes: string;
+}
+
+/**
+ * Devuelve una actividad/papel de trabajo (PT) al colaborador para correcciones:
+ * - Cambia status a 'progress' y reviewStatus a 'pending'
+ * - Registra la observación obligatoria en supervisorReviewNote
+ * - Registra el movimiento en audit_logs (TASK_REVIEW_RETURNED)
+ */
+export async function returnTaskReviewInFirestore(
+  params: ReturnTaskReviewParams
+): Promise<{ success: boolean; error?: string }> {
+  const cleanNote = (params.returnNotes || '').trim();
+  if (!cleanNote) {
+    return { success: false, error: 'Debes indicar el motivo u observaciones de devolución.' };
+  }
+
+  const nowIso = new Date().toISOString();
+
+  // 1. Actualizar estado local
+  try {
+    useRayonerStore.getState().updateTask(params.taskId, {
+      status: 'progress',
+      reviewStatus: 'pending',
+      supervisorReviewNote: cleanNote,
+    } as any);
+  } catch (stErr) {
+    console.warn('[taskService] Error al actualizar Zustand en devolución:', stErr);
+  }
+
+  // 2. Persistir en Firestore
+  if (isFirebaseConfigured() && db) {
+    try {
+      await setDoc(
+        doc(db, 'tasks', params.taskId),
+        {
+          status: 'progress',
+          reviewStatus: 'pending',
+          supervisorReviewNote: cleanNote,
+          returnedBy: {
+            uid: params.reviewer.uid,
+            name: params.reviewer.name,
+            role: params.reviewer.role,
+          },
+          returnedAt: serverTimestamp(),
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+      trackFirestoreWrite(1);
+    } catch (dbErr: any) {
+      console.error('[taskService] Error al devolver tarea en Firestore:', dbErr);
+      return { success: false, error: dbErr?.message || 'Error al persistir la devolución en Firestore.' };
+    }
+  }
+
+  // 3. Registrar en audit_logs
+  await logSystemMovement({
+    eventType: 'TASK_REVIEW_RETURNED',
+    actorId: params.reviewer.uid,
+    actorName: params.reviewer.name,
+    actorEmail: '',
+    actorRole: params.reviewer.role,
+    targetResource: `Tarea: ${params.taskTitle || params.taskId}`,
+    details: `Avance devuelto para correcciones por ${params.reviewer.name} (${params.reviewer.role}). Observación: "${cleanNote}".`,
+    metadata: {
+      taskId: params.taskId,
+      projectId: params.projectId,
+      returnNotes: cleanNote,
     },
   });
 

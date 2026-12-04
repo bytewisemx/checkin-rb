@@ -67,12 +67,12 @@ export const ALLOWED_LOGO_TYPES = [
 export const MAX_LOGO_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 
 /**
- * Validación RBAC estricta para crear / administrar empresas:
- * Exclusivo para Socio, Gerente y TI (RH y Colaborador bloqueados).
+ * Validación RBAC para crear / registrar empresas:
+ * Habilitado para Socio, Gerente, Supervisor y TI (RH y Colaborador bloqueados).
  */
 export function canCreateOrManageCompanies(role?: LegacyOrCurrentRole | null): boolean {
   const norm = normalizeRole(role ?? undefined);
-  return norm === 'Socio' || norm === 'Gerente' || norm === 'TI';
+  return norm === 'Socio' || norm === 'Gerente' || norm === 'Supervisor' || norm === 'TI';
 }
 
 /**

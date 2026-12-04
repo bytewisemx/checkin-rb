@@ -36,6 +36,127 @@ function normalizeStringArray(values?: Array<string | null | undefined>): string
   );
 }
 
+function normalizeSupervisedByMap(raw: any): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<string, string> = {};
+  Object.entries(raw).forEach(([collabUid, leadUid]) => {
+    const k = String(collabUid || '').trim();
+    const v = String(leadUid || '').trim();
+    if (k && v) {
+      result[k] = v;
+    }
+  });
+  return result;
+}
+
+/**
+ * Devuelve todos los UIDs designados como "Encargado" operativo de un Servicio.
+ * Siempre garantiza compatibilidad con `leadUserId` cuando `serviceLeadIds` aún no existe.
+ */
+export function getServiceLeadIds(project?: Project | null): string[] {
+  if (!project) return [];
+  const raw = Array.isArray(project.serviceLeadIds) && project.serviceLeadIds.length > 0
+    ? project.serviceLeadIds
+    : project.leadUserId
+    ? [project.leadUserId]
+    : [];
+  return normalizeStringArray(raw);
+}
+
+/**
+ * Indica si un usuario (Colaborador o Supervisor) tiene la designación operativa
+ * de "Encargado" dentro de un servicio específico.
+ */
+export function isUserServiceLead(
+  project?: Project | null,
+  userId?: string | null
+): boolean {
+  if (!project || !userId) return false;
+  const uid = userId.trim();
+  if (!uid) return false;
+  return getServiceLeadIds(project).includes(uid);
+}
+
+/**
+ * Determina si una tarea pertenece a un colaborador supervisado por el Encargado (`userId`)
+ * dentro del servicio según `project.supervisedByMap`.
+ */
+export function isTaskSupervisedByUser(
+  project?: Project | null,
+  task?: TaskNode | null,
+  userId?: string | null
+): boolean {
+  if (!project || !task || !userId) return false;
+  if (!isUserServiceLead(project, userId)) return false;
+
+  const uid = userId.trim();
+  const map = project.supervisedByMap || {};
+  const mapKeys = Object.keys(map);
+
+  const taskOwners = normalizeStringArray([
+    task.leadUserId,
+    task.assignedToId,
+    task.assigned_to,
+    ...(Array.isArray(task.assignedUserIds) ? task.assignedUserIds : []),
+    ...(Array.isArray(task.assignedToIds) ? task.assignedToIds : []),
+  ]);
+
+  // Si el mapa de supervisión no tiene restricciones explícitas, cualquier Encargado del servicio puede revisar sus actividades
+  if (mapKeys.length === 0) return true;
+
+  // Si alguno de los asignados de la tarea está explícitamente bajo este Encargado
+  const hasExplicitSupervised = taskOwners.some((ownerId) => map[ownerId] === uid);
+  if (hasExplicitSupervised) return true;
+
+  // Si el propietario principal de la tarea no está asignado a ningún otro Encargado, permitir revisión si es el lead principal
+  const primaryOwner = task.leadUserId || task.assignedToId || task.assigned_to || '';
+  if (primaryOwner && !map[primaryOwner]) {
+    return project.leadUserId === uid || getServiceLeadIds(project)[0] === uid;
+  }
+
+  return false;
+}
+
+/**
+ * Evalúa si un usuario tiene permisos de revisión (aprobar/devolver avances y reasignar responsables)
+ * sobre una tarea dentro de un servicio:
+ * - Socio, Gerente y TI: siempre autorizados.
+ * - Supervisor: autorizado en los servicios donde participa.
+ * - Encargado operativo del servicio (puede ser Colaborador o Supervisor): autorizado para las actividades bajo su supervisión.
+ */
+export function canUserReviewTaskInProject(
+  user: { id?: string | null; role?: LegacyOrCurrentRole } | null | undefined,
+  project?: Project | null,
+  task?: TaskNode | null
+): boolean {
+  if (!user) return false;
+  const norm = normalizeRole(user.role);
+  if (norm === 'Socio' || norm === 'Gerente' || norm === 'TI') return true;
+  if (norm === 'RH') return false;
+
+  const uid = (user.id || '').trim();
+  if (!uid) return false;
+
+  if (norm === 'Supervisor') {
+    if (!project) return true;
+    // Si hay mapa de supervisión explícito y el supervisor es Encargado, respetar o permitir como líder operativo
+    if (project.leadUserId === uid || project.supervisorId === uid || project.createdBy === uid) {
+      return true;
+    }
+    if (isUserServiceLead(project, uid)) {
+      return task ? isTaskSupervisedByUser(project, task, uid) : true;
+    }
+    return true;
+  }
+
+  // Colaborador con designación operativa de "Encargado" dentro de este servicio
+  if (project && isUserServiceLead(project, uid)) {
+    return task ? isTaskSupervisedByUser(project, task, uid) : true;
+  }
+
+  return false;
+}
+
 function mapDocToProject(docId: string, d: Record<string, any>): Project {
   const plannedMin =
     typeof d.plannedMinutes === 'number'
@@ -53,6 +174,11 @@ function mapDocToProject(docId: string, d: Record<string, any>): Project {
   ]);
 
   const supervisorId = String(d.supervisorId || d.leadUserId || '');
+  const serviceLeadIds = normalizeStringArray([
+    ...(Array.isArray(d.serviceLeadIds) ? d.serviceLeadIds : []),
+    ...(d.leadUserId ? [String(d.leadUserId)] : []),
+  ]);
+  const supervisedByMap = normalizeSupervisedByMap(d.supervisedByMap);
 
   return {
     id: d.id || docId,
@@ -61,8 +187,14 @@ function mapDocToProject(docId: string, d: Record<string, any>): Project {
     code: String(d.code || docId),
     leadUserId: String(d.leadUserId || supervisorId || 'demo_supervisor'),
     leadUserName: String(d.leadUserName || 'Supervisor'),
+    managerId: d.managerId ? String(d.managerId) : undefined,
+    managerName: d.managerName ? String(d.managerName) : undefined,
+    partnerId: d.partnerId ? String(d.partnerId) : undefined,
     gerenteId: d.gerenteId ? String(d.gerenteId) : undefined,
     supervisorId: supervisorId || undefined,
+    createdBy: d.createdBy ? String(d.createdBy) : undefined,
+    serviceLeadIds,
+    supervisedByMap,
     teamId: teamIds[0] || undefined,
     teamIds,
     deadline: String(d.deadline || ''),
@@ -80,6 +212,9 @@ function mapDocToProject(docId: string, d: Record<string, any>): Project {
         ? d.assignedUserEmails.map((e: string) => String(e || '').toLowerCase())
         : []
     ),
+    templateId: d.templateId ? String(d.templateId) : undefined,
+    templateName: d.templateName ? String(d.templateName) : undefined,
+    isFromTemplate: Boolean(d.isFromTemplate),
   };
 }
 
@@ -110,6 +245,11 @@ export async function saveProjectToFirestore(
 
   const supervisorId = (project.supervisorId || project.leadUserId || '').trim();
   const gerenteId = (project.gerenteId || '').trim();
+  const serviceLeadIds = normalizeStringArray([
+    ...(project.serviceLeadIds || []),
+    ...(project.leadUserId ? [project.leadUserId] : []),
+  ]);
+  const supervisedByMap = normalizeSupervisedByMap(project.supervisedByMap);
 
   try {
     await setDoc(
@@ -127,6 +267,8 @@ export async function saveProjectToFirestore(
         partnerId: project.partnerId || '',
         supervisorId,
         gerenteId: gerenteId || project.managerId || '',
+        serviceLeadIds,
+        supervisedByMap,
         teamId: unifiedTeamIds[0] || '',
         teamIds: unifiedTeamIds,
         deadline: project.deadline,
@@ -184,6 +326,11 @@ export async function saveProjectWithActivitiesBatch(
 
   const supervisorId = (project.supervisorId || project.leadUserId || '').trim();
   const gerenteId = (project.gerenteId || project.managerId || '').trim();
+  const serviceLeadIds = normalizeStringArray([
+    ...(project.serviceLeadIds || []),
+    ...(project.leadUserId ? [project.leadUserId] : []),
+  ]);
+  const supervisedByMap = normalizeSupervisedByMap(project.supervisedByMap);
 
   const projectPayload = {
     id: project.id,
@@ -198,6 +345,8 @@ export async function saveProjectWithActivitiesBatch(
     partnerId: project.partnerId || '',
     supervisorId,
     gerenteId: gerenteId || project.managerId || '',
+    serviceLeadIds,
+    supervisedByMap,
     teamId: unifiedTeamIds[0] || '',
     teamIds: unifiedTeamIds,
     deadline: project.deadline,
@@ -442,6 +591,24 @@ export function subscribeProjectsFromFirestore(
       key: `leadUserId`,
       q: query(collection(db!, 'projects'), where('leadUserId', 'in', supervisorKeys.slice(0, 10))),
     });
+    queryDefs.push({
+      key: `createdBy`,
+      q: query(collection(db!, 'projects'), where('createdBy', 'in', supervisorKeys.slice(0, 10))),
+    });
+    queryDefs.push({
+      key: `supervisorAssigned`,
+      q: query(
+        collection(db!, 'projects'),
+        where('assignedUserIds', 'array-contains-any', supervisorKeys.slice(0, 10))
+      ),
+    });
+    queryDefs.push({
+      key: `supervisorServiceLeads`,
+      q: query(
+        collection(db!, 'projects'),
+        where('serviceLeadIds', 'array-contains-any', supervisorKeys.slice(0, 10))
+      ),
+    });
     if (teamIds.length > 0) {
       queryDefs.push({
         key: `supervisorTeams`,
@@ -452,7 +619,7 @@ export function subscribeProjectsFromFirestore(
       });
     }
   } else {
-    // Colaborador: proyectos asignados directamente o por pertenencia a su equipo
+    // Colaborador: proyectos asignados directamente, donde es Encargado o por pertenencia a su equipo
     if (candidateKeys.length > 0) {
       queryDefs.push({
         key: `assignedToIds`,
@@ -466,6 +633,13 @@ export function subscribeProjectsFromFirestore(
         q: query(
           collection(db!, 'projects'),
           where('assignedUserIds', 'array-contains-any', candidateKeys.slice(0, 10))
+        ),
+      });
+      queryDefs.push({
+        key: `serviceLeadIds`,
+        q: query(
+          collection(db!, 'projects'),
+          where('serviceLeadIds', 'array-contains-any', candidateKeys.slice(0, 10))
         ),
       });
     }

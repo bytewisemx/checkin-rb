@@ -13,6 +13,7 @@ import {
 import type { Project } from '../../../types/rayoner';
 import { useRayonerStore } from '../../../store/useRayonerStore';
 import { useCheckinStore } from '../../../store/useCheckinStore';
+import { canViewExecutiveInternalCosts } from '../../../services/rbac';
 import {
   exportProjectReportToExcel,
   exportProjectReportToPDF,
@@ -31,9 +32,11 @@ export function ProjectExecutiveReportModal({
   onClose,
   project,
 }: ProjectExecutiveReportModalProps) {
-  const { clients, tasks, assignments, taskActualHours, userTaskActualHours } = useRayonerStore();
+  const { clients, tasks, assignments, teamMembers, taskActualHours, userTaskActualHours } = useRayonerStore();
   const user = useCheckinStore((state) => state.user);
+  const userPermissionsDirectory = useCheckinStore((state) => state.userPermissionsDirectory);
   const addToast = useCheckinStore((state) => state.addToast);
+  const canSeeInternalCosts = canViewExecutiveInternalCosts(user?.role);
 
   const client = useMemo(() => {
     if (!project) return null;
@@ -54,17 +57,40 @@ export function ProjectExecutiveReportModal({
   const totalRemainingHours = Math.max(0, totalPlannedHours - totalActualHours);
   const percentConsumed = totalPlannedHours > 0 ? (totalActualHours / totalPlannedHours) * 100 : 0;
 
-  // Desglose consolidado por colaborador
+  // Desglose consolidado por colaborador (cruza hourlyCost únicamente si el usuario es Socio o Gerente)
   const collaboratorStats = useMemo(() => {
     const map = new Map<
       string,
-      { id: string; name: string; role: string; taskCount: number; plannedHours: number; actualHours: number }
+      {
+        id: string;
+        name: string;
+        role: string;
+        taskCount: number;
+        plannedHours: number;
+        actualHours: number;
+        hourlyCost: number;
+        internalCost: number;
+      }
     >();
+
+    const resolveHourlyCost = (uid: string): number => {
+      if (!canSeeInternalCosts) return 0;
+      const fromMember = teamMembers.find((m) => m.id === uid)?.hourlyCost;
+      if (typeof fromMember === 'number' && Number.isFinite(fromMember) && fromMember > 0) {
+        return fromMember;
+      }
+      const fromDir = userPermissionsDirectory[uid]?.hourlyCost;
+      if (typeof fromDir === 'number' && Number.isFinite(fromDir) && fromDir > 0) {
+        return fromDir;
+      }
+      return 0;
+    };
 
     assignments.forEach((asg) => {
       const task = projectTasks.find((t) => t.id === asg.taskId);
       if (!task) return;
 
+      const hourlyCost = resolveHourlyCost(asg.userId);
       const existing = map.get(asg.userId) || {
         id: asg.userId,
         name: asg.userName,
@@ -72,17 +98,27 @@ export function ProjectExecutiveReportModal({
         taskCount: 0,
         plannedHours: 0,
         actualHours: 0,
+        hourlyCost,
+        internalCost: 0,
       };
 
       existing.taskCount += 1;
       existing.plannedHours += asg.allocatedHours;
       const actual = userTaskActualHours[`${asg.taskId}_${asg.userId}`] || 0;
       existing.actualHours += actual;
+      existing.internalCost = Number((existing.actualHours * existing.hourlyCost).toFixed(2));
       map.set(asg.userId, existing);
     });
 
     return Array.from(map.values());
-  }, [assignments, projectTasks, userTaskActualHours]);
+  }, [assignments, projectTasks, userTaskActualHours, canSeeInternalCosts, teamMembers, userPermissionsDirectory]);
+
+  const totalInternalCost = useMemo(() => {
+    if (!canSeeInternalCosts) return 0;
+    return Number(
+      collaboratorStats.reduce((acc, c) => acc + c.internalCost, 0).toFixed(2)
+    );
+  }, [canSeeInternalCosts, collaboratorStats]);
 
   if (!isOpen || !project) return null;
 
@@ -512,12 +548,18 @@ export function ProjectExecutiveReportModal({
                     <th className="py-2.5 px-3 text-right">Horas Asignadas</th>
                     <th className="py-2.5 px-3 text-right">Horas Trabajadas</th>
                     <th className="py-2.5 px-4 text-center">% Participación</th>
+                    {canSeeInternalCosts && (
+                      <>
+                        <th className="py-2.5 px-3 text-right">Costo/Hr (MXN)</th>
+                        <th className="py-2.5 px-4 text-right">Costo Interno</th>
+                      </>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-[#233354]">
                   {collaboratorStats.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center text-slate-400 italic">
+                      <td colSpan={canSeeInternalCosts ? 8 : 6} className="py-6 text-center text-slate-400 italic">
                         Sin colaboradores asignados individualmente aún
                       </td>
                     </tr>
@@ -532,7 +574,7 @@ export function ProjectExecutiveReportModal({
                           className="hover:bg-slate-50 dark:hover:bg-[#1A2742]/50 transition-colors"
                         >
                           <td className="py-2.5 px-4 font-semibold text-slate-900 dark:text-white">
-                            👤 {c.name}
+                            {c.name}
                           </td>
                           <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
                             {c.role}
@@ -549,9 +591,31 @@ export function ProjectExecutiveReportModal({
                           <td className="py-2.5 px-4 text-center font-bold tabular-nums text-slate-700 dark:text-slate-300">
                             {share.toFixed(1)}%
                           </td>
+                          {canSeeInternalCosts && (
+                            <>
+                              <td className="py-2.5 px-3 text-right tabular-nums text-slate-600 dark:text-slate-400">
+                                {c.hourlyCost > 0
+                                  ? `$${c.hourlyCost.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`
+                                  : '—'}
+                              </td>
+                              <td className="py-2.5 px-4 text-right font-bold tabular-nums text-slate-900 dark:text-white">
+                                ${c.internalCost.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                              </td>
+                            </>
+                          )}
                         </tr>
                       );
                     })
+                  )}
+                  {canSeeInternalCosts && collaboratorStats.length > 0 && (
+                    <tr className="bg-blue-50/60 dark:bg-blue-950/30 font-bold border-t border-slate-200 dark:border-slate-700">
+                      <td colSpan={6} className="py-2.5 px-4 text-right text-slate-700 dark:text-slate-200">
+                        Total Costo Interno Acumulado (Confidencial):
+                      </td>
+                      <td colSpan={2} className="py-2.5 px-4 text-right text-blue-800 dark:text-sky-400 tabular-nums">
+                        ${totalInternalCost.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>

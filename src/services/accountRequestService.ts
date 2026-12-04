@@ -68,6 +68,7 @@ export interface ProvisionAccountInput {
   teamId: string;
   teamName: string;
   temporaryPassword: string;
+  hourlyCost?: number;
   itUser: {
     id: string;
     name: string;
@@ -375,6 +376,9 @@ export async function provisionUserByIT(
         mustChangePassword: true,
         createdByItUid: input.itUser.id,
         isProfileComplete: true,
+        ...(typeof input.hourlyCost === 'number' && Number.isFinite(input.hourlyCost) && input.hourlyCost >= 0
+          ? { hourlyCost: Number(input.hourlyCost.toFixed(2)) }
+          : {}),
         modules: getDefaultModulesForRole(normRole),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),

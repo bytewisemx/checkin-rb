@@ -3,6 +3,7 @@ import { CheckCircle2, X, ShieldCheck } from 'lucide-react';
 import type { TaskNode } from '../../types/rayoner';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { finalizeTaskReviewInFirestore } from '../../services/taskService';
+import { normalizeRole } from '../../services/rbac';
 
 interface FinalizeReviewModalProps {
   isOpen: boolean;
@@ -40,8 +41,8 @@ export function FinalizeReviewModal({
         companyName,
         reviewer: {
           uid: user?.id || 'uid_revisor',
-          name: user?.name || 'Supervisor',
-          role: user?.role || 'supervisor',
+          name: user?.name || 'Encargado',
+          role: normalizeRole(user?.role) === 'Colaborador' ? 'Encargado' : (user?.role || 'supervisor'),
         },
         reviewNotes,
       });

@@ -11,7 +11,7 @@ import { useCheckinStore, type ManagedUserPermissionEntry } from '../../store/us
 import { useRayonerStore } from '../../store/useRayonerStore';
 import { useTeamStore } from '../../store/useTeamStore';
 import { syncUserTeamAssignment } from '../../services/teamService';
-import { resolveFixedDemoId, buildCleanDisplayName } from '../../services/userService';
+import { resolveFixedDemoId, buildCleanDisplayName, updateUserHourlyCostInFirestore } from '../../services/userService';
 import type { Team } from '../../types/team';
 import { UserAvatar } from '../../components/common/UserAvatar';
 import {
@@ -19,6 +19,7 @@ import {
   getRoleDisplayName,
   getDefaultPermissionsForRole,
   getEffectivePermissions,
+  canEditHourlyCost,
   type CanonicalRole,
   type UserGranularPermissions,
 } from '../../services/rbac';
@@ -167,6 +168,7 @@ export const GRANULAR_PERMISSION_DEFINITIONS: Array<{
 
 export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
   const {
+    user: currentAuthUser,
     userPermissionsDirectory,
     mockEmployeesData,
     updateUserPermissions,
@@ -175,6 +177,7 @@ export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
     toggleUserAccessRevoked,
     addToast,
   } = useCheckinStore();
+  const canManageCost = canEditHourlyCost(currentAuthUser?.role);
   const { teamMembers } = useRayonerStore();
   const { teams, fetchTeams } = useTeamStore();
 
@@ -195,6 +198,7 @@ export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
   const [draftAssignedTeams, setDraftAssignedTeams] = useState<string[]>([]);
   const [draftTeam, setDraftTeam] = useState<string>('');
   const [draftTeamId, setDraftTeamId] = useState<string>('');
+  const [draftHourlyCost, setDraftHourlyCost] = useState<string>('');
 
   // Unificación de usuarios deduplicada estrictamente por correo electrónico (priorizando IDs `demo_*`)
   const mergedUsers = useMemo<ManagedUserPermissionEntry[]>(() => {
@@ -241,6 +245,7 @@ export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
         team: tm.team,
         teamName: (tm as any).teamName || tm.team,
         teamId: (tm as any).teamId || undefined,
+        hourlyCost: canManageCost ? tm.hourlyCost : undefined,
         permissions: perms,
         modules: {
           checkIn: perms.canCheckIn,
@@ -340,6 +345,14 @@ export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
     setDraftTeam(
       foundTeam ? foundTeam.name : (userEntry.team && userEntry.team !== 'Sin equipo asignado' ? userEntry.team : '')
     );
+    const existingCost =
+      userEntry.hourlyCost ??
+      teamMembers.find((tm) => tm.id === userEntry.id)?.hourlyCost;
+    setDraftHourlyCost(
+      existingCost !== undefined && existingCost !== null && existingCost > 0
+        ? String(existingCost)
+        : ''
+    );
   };
 
   // Cambio de rol en el modal: preselecciona los permisos por defecto del nuevo rol
@@ -373,6 +386,14 @@ export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
       if (draftRole !== 'RH' && draftRole !== 'TI') {
         const selectedTeamObj = activeTeams.find((t) => t.id === draftTeamId || t.name === draftTeam);
         await syncUserTeamAssignment(editingUser.id, selectedTeamObj || null, teams);
+      }
+
+      // 4b. Persistir Costo por Hora (MXN) si el actor tiene permiso (TI Root / Socio / Gerente)
+      if (canManageCost) {
+        const parsedCost = draftHourlyCost.trim() === '' ? 0 : parseFloat(draftHourlyCost);
+        if (!Number.isNaN(parsedCost) && parsedCost >= 0) {
+          await updateUserHourlyCostInFirestore(editingUser.id, parsedCost, currentAuthUser || undefined);
+        }
       }
 
       // 5. Refresco inmediato de la lista de equipos en UI
@@ -892,6 +913,40 @@ export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
                       })
                     )}
                   </div>
+                </div>
+              )}
+
+              {/* Campo Privado: Costo por Hora (MXN) — Visible únicamente para TI Root, Socio y Gerente */}
+              {canManageCost && (
+                <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      Costo por Hora (MXN)
+                    </label>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-900">
+                      Privado • Gerencia / Socio
+                    </span>
+                  </div>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
+                      $
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="350.00"
+                      value={draftHourlyCost}
+                      onChange={(e) => setDraftHourlyCost(e.target.value)}
+                      className="w-full pl-7 pr-14 py-2 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-blue-600/20 focus:border-blue-700"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">
+                      MXN/h
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                    Confidencial: nunca visible para Colaborador, Supervisor ni RH. Se utiliza exclusivamente para el cruce de horas ejercidas vs. costo interno en informes de Socio y Gerente.
+                  </p>
                 </div>
               )}
 
