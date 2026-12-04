@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -8,7 +8,11 @@ import {
   FileSpreadsheet,
   Search,
   ShieldCheck,
-  X
+  X,
+  Plus,
+  Trash2,
+  Edit2,
+  Check,
 } from 'lucide-react';
 import { useRayonerStore } from '../../../store/useRayonerStore';
 import { useCheckinStore } from '../../../store/useCheckinStore';
@@ -17,6 +21,7 @@ import type { Project, TaskNode, TeamMember } from '../../../types/rayoner';
 import type { ActivityReviewStatus, ServiceTemplate, AuditPhase } from '../../../types/serviceTemplate';
 import { exportAuditPlanToExcel } from '../../../services/auditPlanExportService';
 import { saveServiceTemplate } from '../../../services/serviceTemplateService';
+import { logSystemMovement } from '../../../services/auditLogger';
 
 interface AuditServiceAccordionViewProps {
   project: Project;
@@ -30,10 +35,14 @@ export function AuditServiceAccordionView({
     tasks,
     clients,
     teamMembers,
+    addTask,
     updateTask,
+    deleteTask,
+    updateProject,
     taskActualHours,
   } = useRayonerStore();
 
+  const user = useCheckinStore((state) => state.user);
   const addToast = useCheckinStore((state) => state.addToast);
   const client = clients.find((c) => c.id === project.clientId);
 
@@ -63,6 +72,30 @@ export function AuditServiceAccordionView({
   const [newTemplateDesc, setNewTemplateDesc] = useState(
     `Estructura optimizada basada en el proyecto ${project.name}`
   );
+
+  // Estados para Edición Posterior en el Servicio Activo (+ Agregar Rubro / + Agregar Actividad / Renombrar Rubro)
+  const [isAddingRubro, setIsAddingRubro] = useState(false);
+  const [newRubroName, setNewRubroName] = useState('');
+  const [newRubroFirstProc, setNewRubroFirstProc] = useState('');
+  const [newRubroFirstPT, setNewRubroFirstPT] = useState('');
+  const [newRubroFirstPhase, setNewRubroFirstPhase] = useState<AuditPhase>('Previa');
+  const [newRubroFirstHours, setNewRubroFirstHours] = useState<number>(2);
+
+  const [addingActivityRubroNum, setAddingActivityRubroNum] = useState<number | null>(null);
+  const [newActProc, setNewActProc] = useState('');
+  const [newActPT, setNewActPT] = useState('');
+  const [newActPhase, setNewActPhase] = useState<AuditPhase>('Previa');
+  const [newActHours, setNewActHours] = useState<number>(1);
+
+  const [renamingRubroNum, setRenamingRubroNum] = useState<number | null>(null);
+  const [renameRubroDraft, setRenameRubroDraft] = useState('');
+
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [editTaskProc, setEditTaskProc] = useState('');
+  const [editTaskPT, setEditTaskPT] = useState('');
+
+  // Registro de valor original de horas presupuestadas por tarea al enfocar (para trazabilidad exacta en audit_logs)
+  const budgetFocusSnapshotRef = useRef<Record<string, number>>({});
 
   // Colaboradores operativos elegibles (excluye RH y TI)
   const eligibleMembers = useMemo(() => {
@@ -188,7 +221,29 @@ export function AuditServiceAccordionView({
     }).filter((grp) => grp.tasks.length > 0 || rubroFilter === 'all');
   }, [groupedRubros, rubroFilter, phaseFilter, statusFilter, memberFilter, searchQuery]);
 
-  // Edición inline de horas presupuestadas
+  // Recalcular y sincronizar horas presupuestadas totales del servicio padre en Firestore
+  const syncProjectTotalBudget = (overrideTaskId?: string, overrideHours?: number, deltaHours = 0) => {
+    const sum = serviceTasks.reduce((acc, t) => {
+      if (overrideTaskId && t.id === overrideTaskId && overrideHours !== undefined) {
+        return acc + overrideHours;
+      }
+      return acc + Number(t.budgetedHours ?? t.plannedHours ?? 0);
+    }, 0) + deltaHours;
+
+    const cleanTotal = Number(Math.max(0, sum).toFixed(2));
+    updateProject(project.id, {
+      totalBudgetHours: cleanTotal,
+      plannedMinutes: Math.round(cleanTotal * 60),
+    });
+  };
+
+  // Edición inline de horas presupuestadas (con trazabilidad obligatoria en audit_logs)
+  const handleBudgetHoursFocus = (taskId: string, currentVal: number) => {
+    if (budgetFocusSnapshotRef.current[taskId] === undefined) {
+      budgetFocusSnapshotRef.current[taskId] = currentVal;
+    }
+  };
+
   const handleUpdateBudgetHours = (taskId: string, newHours: number) => {
     const val = Math.max(0, Number(newHours) || 0);
     const mins = Math.round(val * 60);
@@ -197,6 +252,229 @@ export function AuditServiceAccordionView({
       plannedHours: val,
       plannedMinutes: mins,
     });
+  };
+
+  const handleCommitBudgetHoursAudit = (task: TaskNode, finalVal: number) => {
+    const cleanFinal = Number(Math.max(0, finalVal).toFixed(2));
+    const prevVal = budgetFocusSnapshotRef.current[task.id];
+    delete budgetFocusSnapshotRef.current[task.id];
+
+    if (prevVal === undefined || Number(prevVal.toFixed(2)) === cleanFinal) {
+      return;
+    }
+
+    syncProjectTotalBudget(task.id, cleanFinal);
+
+    const serviceHasStarted = metrics.actualTotal > 0 || serviceTasks.some((t) => t.status !== 'pending');
+    void logSystemMovement({
+      eventType: 'TASK_BUDGET_HOURS_MODIFIED',
+      actorId: user?.id || 'system',
+      actorName: user?.name || 'Responsable',
+      actorEmail: user?.email || '',
+      actorRole: normalizeRole(user?.role),
+      targetResource: `${project.name} • ${task.procedimiento || task.name}`,
+      previousValue: prevVal,
+      newValue: cleanFinal,
+      details: `Horas presupuestadas modificadas ${serviceHasStarted ? 'con el servicio ya iniciado' : 'en planeación'} de ${prevVal}h a ${cleanFinal}h (${cleanFinal - prevVal >= 0 ? '+' : ''}${(cleanFinal - prevVal).toFixed(2)}h) en "${task.procedimiento || task.name}".`,
+      metadata: {
+        projectId: project.id,
+        taskId: task.id,
+        rubro: task.rubro,
+        serviceHasStarted,
+      },
+    });
+    addToast(`Horas presupuestadas actualizadas (${prevVal}h → ${cleanFinal}h) con registro en bitácora.`, 'info');
+  };
+
+  // Crear un nuevo Rubro en el servicio activo (con su actividad inicial)
+  const handleCreateNewRubro = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanRubro = newRubroName.trim();
+    const cleanProc = newRubroFirstProc.trim();
+    if (!cleanRubro || !cleanProc) {
+      addToast('Ingresa el nombre del rubro y su primera actividad.', 'error');
+      return;
+    }
+
+    const maxRubroNum = groupedRubros.reduce(
+      (max, g) => (g.number < 99 ? Math.max(max, g.number) : max),
+      0
+    );
+    const nextRubroNum = maxRubroNum + 1;
+    const nextActNum =
+      serviceTasks.reduce((max, t) => Math.max(max, t.activityNumber || 0), 0) + 1;
+    const validHours = Math.max(0, Number(newRubroFirstHours) || 0);
+    const defaultAssigned =
+      Array.isArray(project.assignedUserIds) && project.assignedUserIds.length > 0
+        ? project.assignedUserIds
+        : project.leadUserId
+        ? [project.leadUserId]
+        : [];
+    const defaultLeadId = project.leadUserId || defaultAssigned[0] || user?.id || '';
+    const leadObj = teamMembers.find((m) => m.id === defaultLeadId);
+
+    addTask({
+      projectId: project.id,
+      companyId: project.clientId,
+      companyName: client?.commercialName || client?.name || '',
+      projectName: project.name,
+      name: cleanProc,
+      title: cleanProc,
+      description: newRubroFirstPT.trim() || 'Papel de trabajo (PT)',
+      rubro: cleanRubro,
+      rubroNumber: nextRubroNum,
+      procedimiento: cleanProc,
+      papelTrabajo: newRubroFirstPT.trim() || 'Papel de trabajo (PT)',
+      fase: newRubroFirstPhase,
+      perfilSugerido: 'Staff',
+      activityNumber: nextActNum,
+      budgetedHours: validHours,
+      plannedHours: validHours,
+      plannedMinutes: Math.round(validHours * 60),
+      loggedMinutes: 0,
+      reviewStatus: 'pending',
+      status: 'pending',
+      priority: 'medium',
+      isBillable: true,
+      isActive: true,
+      assignedUserIds: defaultAssigned,
+      assignedToIds: defaultAssigned,
+      assignedToId: defaultLeadId,
+      assigned_to: defaultLeadId,
+      leadUserId: defaultLeadId,
+      leadUserName: leadObj?.name || project.leadUserName || '',
+      created_by: user?.id || defaultLeadId,
+    });
+
+    syncProjectTotalBudget(undefined, undefined, validHours);
+    setExpandedRubros((prev) => new Set(prev).add(nextRubroNum));
+    setIsAddingRubro(false);
+    setNewRubroName('');
+    setNewRubroFirstProc('');
+    setNewRubroFirstPT('');
+    setNewRubroFirstHours(2);
+
+    void logSystemMovement({
+      eventType: 'SERVICE_RUBRO_ADDED',
+      actorId: user?.id || 'system',
+      actorName: user?.name || 'Responsable',
+      actorEmail: user?.email || '',
+      actorRole: normalizeRole(user?.role),
+      targetResource: `${project.name} • Rubro ${nextRubroNum}: ${cleanRubro}`,
+      newValue: validHours,
+      details: `Se agregó el nuevo rubro "${cleanRubro}" con la actividad "${cleanProc}" (${validHours}h presupuestadas).`,
+      metadata: { projectId: project.id, rubroNumber: nextRubroNum },
+    });
+    addToast(`Rubro "${cleanRubro}" agregado al servicio.`, 'success');
+  };
+
+  // Agregar nueva actividad dentro de un rubro existente del servicio activo
+  const handleCreateActivityInRubro = (grp: { number: number; name: string; tasks: TaskNode[] }) => {
+    const cleanProc = newActProc.trim();
+    if (!cleanProc) {
+      addToast('Ingresa el procedimiento o nombre de la actividad.', 'error');
+      return;
+    }
+
+    const nextActNum =
+      serviceTasks.reduce((max, t) => Math.max(max, t.activityNumber || 0), 0) + 1;
+    const validHours = Math.max(0, Number(newActHours) || 0);
+    const defaultAssigned =
+      Array.isArray(project.assignedUserIds) && project.assignedUserIds.length > 0
+        ? project.assignedUserIds
+        : project.leadUserId
+        ? [project.leadUserId]
+        : [];
+    const defaultLeadId = project.leadUserId || defaultAssigned[0] || user?.id || '';
+    const leadObj = teamMembers.find((m) => m.id === defaultLeadId);
+
+    addTask({
+      projectId: project.id,
+      companyId: project.clientId,
+      companyName: client?.commercialName || client?.name || '',
+      projectName: project.name,
+      name: cleanProc,
+      title: cleanProc,
+      description: newActPT.trim() || 'Papel de trabajo (PT)',
+      rubro: grp.name,
+      rubroNumber: grp.number,
+      procedimiento: cleanProc,
+      papelTrabajo: newActPT.trim() || 'Papel de trabajo (PT)',
+      fase: newActPhase,
+      perfilSugerido: 'Staff',
+      activityNumber: nextActNum,
+      budgetedHours: validHours,
+      plannedHours: validHours,
+      plannedMinutes: Math.round(validHours * 60),
+      loggedMinutes: 0,
+      reviewStatus: 'pending',
+      status: 'pending',
+      priority: 'medium',
+      isBillable: true,
+      isActive: true,
+      assignedUserIds: defaultAssigned,
+      assignedToIds: defaultAssigned,
+      assignedToId: defaultLeadId,
+      assigned_to: defaultLeadId,
+      leadUserId: defaultLeadId,
+      leadUserName: leadObj?.name || project.leadUserName || '',
+      created_by: user?.id || defaultLeadId,
+    });
+
+    syncProjectTotalBudget(undefined, undefined, validHours);
+    setAddingActivityRubroNum(null);
+    setNewActProc('');
+    setNewActPT('');
+    setNewActHours(1);
+
+    void logSystemMovement({
+      eventType: 'SERVICE_ACTIVITY_ADDED',
+      actorId: user?.id || 'system',
+      actorName: user?.name || 'Responsable',
+      actorEmail: user?.email || '',
+      actorRole: normalizeRole(user?.role),
+      targetResource: `${project.name} • ${grp.name}`,
+      newValue: validHours,
+      details: `Se agregó la actividad "${cleanProc}" en el rubro "${grp.name}" (${validHours}h presupuestadas).`,
+      metadata: { projectId: project.id, rubroNumber: grp.number },
+    });
+    addToast(`Actividad agregada en "${grp.name}".`, 'success');
+  };
+
+  // Renombrar rubro existente en todas sus tareas
+  const handleConfirmRenameRubro = (grp: { number: number; name: string; tasks: TaskNode[] }) => {
+    const cleanName = renameRubroDraft.trim();
+    if (!cleanName || cleanName === grp.name) {
+      setRenamingRubroNum(null);
+      return;
+    }
+    grp.tasks.forEach((t) => {
+      updateTask(t.id, { rubro: cleanName });
+    });
+    setRenamingRubroNum(null);
+    addToast(`Rubro renombrado a "${cleanName}".`, 'success');
+  };
+
+  // Eliminar una actividad del servicio activo
+  const handleDeleteActivity = (task: TaskNode) => {
+    const label = task.procedimiento || task.name || 'esta actividad';
+    if (!window.confirm(`¿Eliminar la actividad "${label}" de este servicio?`)) return;
+    const removedHours = Number(task.budgetedHours ?? task.plannedHours ?? 0);
+    deleteTask(task.id);
+    syncProjectTotalBudget(undefined, undefined, -removedHours);
+    void logSystemMovement({
+      eventType: 'SERVICE_ACTIVITY_DELETED',
+      actorId: user?.id || 'system',
+      actorName: user?.name || 'Responsable',
+      actorEmail: user?.email || '',
+      actorRole: normalizeRole(user?.role),
+      targetResource: `${project.name} • ${label}`,
+      previousValue: removedHours,
+      newValue: 0,
+      details: `Actividad "${label}" eliminada del servicio (${removedHours}h presupuestadas removidas).`,
+      metadata: { projectId: project.id, taskId: task.id },
+    });
+    addToast('Actividad eliminada del servicio.', 'info');
   };
 
   // Cambio de estatus de revisión
@@ -304,7 +582,17 @@ export function AuditServiceAccordionView({
             </h4>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {/* Botón: Agregar Rubro al servicio activo */}
+            <button
+              type="button"
+              onClick={() => setIsAddingRubro((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-800 dark:text-sky-300 bg-white dark:bg-slate-800 border border-blue-300 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer shadow-2xs"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>Agregar Rubro</span>
+            </button>
+
             {/* Botón Discreto: Guardar Estructura como Plantilla */}
             <button
               type="button"
@@ -326,6 +614,112 @@ export function AuditServiceAccordionView({
             </button>
           </div>
         </div>
+
+        {/* Panel Inline para Agregar un Nuevo Rubro al Servicio Activo */}
+        {isAddingRubro && (
+          <form
+            onSubmit={handleCreateNewRubro}
+            className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-blue-200 dark:border-blue-900/60 rounded-xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+                Nuevo Rubro del Servicio
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsAddingRubro(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
+              <div className="sm:col-span-4">
+                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                  Nombre del Rubro *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newRubroName}
+                  onChange={(e) => setNewRubroName(e.target.value)}
+                  placeholder="Ej. Cuentas por Pagar Especiales"
+                  className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                  Primera Actividad / Procedimiento *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newRubroFirstProc}
+                  onChange={(e) => setNewRubroFirstProc(e.target.value)}
+                  placeholder="Ej. Revisión analítica de saldos"
+                  className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                  Papel de Trabajo (PT)
+                </label>
+                <input
+                  type="text"
+                  value={newRubroFirstPT}
+                  onChange={(e) => setNewRubroFirstPT(e.target.value)}
+                  placeholder="Cédula analítica"
+                  className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                />
+              </div>
+              <div className="sm:col-span-1">
+                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                  Fase
+                </label>
+                <select
+                  value={newRubroFirstPhase}
+                  onChange={(e) => setNewRubroFirstPhase(e.target.value as AuditPhase)}
+                  className="w-full px-1.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                >
+                  <option value="Previa">Previa</option>
+                  <option value="Final">Final</option>
+                  <option value="Especialista">Esp.</option>
+                </select>
+              </div>
+              <div className="sm:col-span-1">
+                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                  Hrs
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  value={newRubroFirstHours}
+                  onChange={(e) => setNewRubroFirstHours(Math.max(0, parseFloat(e.target.value) || 0))}
+                  className="w-full px-2 py-1.5 text-right font-bold tabular-nums bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsAddingRubro(false)}
+                className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-xs cursor-pointer inline-flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Guardar Rubro</span>
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* Tarjetas de Métricas en Azul Corporativo */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -415,7 +809,7 @@ export function AuditServiceAccordionView({
             onChange={(e) => setRubroFilter(e.target.value)}
             className="px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-1 focus:ring-blue-600"
           >
-            <option value="all">Todos los Rubros (19)</option>
+            <option value="all">Todos los Rubros ({groupedRubros.length})</option>
             {groupedRubros.map((g) => (
               <option key={g.number} value={String(g.number)}>
                 {g.number === 0 ? '0. Planeación General' : `${g.number}. ${g.name}`} ({g.tasks.length})
@@ -485,9 +879,28 @@ export function AuditServiceAccordionView({
       </div>
 
       {/* ============================================================ */}
-      {/* 2. AGRUPACIÓN COLAPSABLE POR RUBRO (19 SECCIONES) */}
+      {/* 2. AGRUPACIÓN COLAPSABLE POR RUBRO (CUSTOMIZABLE) */}
       {/* ============================================================ */}
       <div className="space-y-3">
+        {filteredRubros.length === 0 && (
+          <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center space-y-2.5">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {serviceTasks.length === 0
+                ? 'Este servicio aún no tiene rubros ni actividades registradas.'
+                : 'No hay actividades que coincidan con los filtros seleccionados.'}
+            </p>
+            {serviceTasks.length === 0 && (
+              <button
+                type="button"
+                onClick={() => setIsAddingRubro(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-xs cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Agregar Rubro</span>
+              </button>
+            )}
+          </div>
+        )}
         {filteredRubros.map((grp) => {
           const isExpanded = expandedRubros.has(grp.number);
           const rubroBudget = grp.tasks.reduce(
@@ -511,13 +924,12 @@ export function AuditServiceAccordionView({
               key={grp.number}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-2xs"
             >
-              {/* Encabezado del Rubro (Acordeón) */}
-              <button
-                type="button"
-                onClick={() => toggleRubro(grp.number)}
-                className="w-full px-4 py-3 flex items-center justify-between text-left bg-slate-50/70 hover:bg-slate-100/70 dark:bg-slate-800/40 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
+              {/* Encabezado del Rubro (Acordeón + Renombrar + Agregar Actividad) */}
+              <div className="w-full px-4 py-3 flex items-center justify-between text-left bg-slate-50/70 hover:bg-slate-100/70 dark:bg-slate-800/40 dark:hover:bg-slate-800/70 transition-colors">
+                <div
+                  onClick={() => toggleRubro(grp.number)}
+                  className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
+                >
                   <div className="p-1 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 shrink-0">
                     {isExpanded ? (
                       <ChevronDown className="w-4 h-4" />
@@ -526,32 +938,85 @@ export function AuditServiceAccordionView({
                     )}
                   </div>
 
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-xs text-slate-900 dark:text-white">
-                        {grp.number === 0
-                          ? '0. Planeación General y Cierre'
-                          : `${grp.number}. ${grp.name}`}
-                      </span>
+                      {renamingRubroNum === grp.number ? (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-1.5"
+                        >
+                          <input
+                            type="text"
+                            value={renameRubroDraft}
+                            onChange={(e) => setRenameRubroDraft(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleConfirmRenameRubro(grp);
+                              if (e.key === 'Escape') setRenamingRubroNum(null);
+                            }}
+                            autoFocus
+                            className="px-2 py-0.5 text-xs font-bold bg-white dark:bg-slate-900 border border-blue-600 rounded text-slate-900 dark:text-white outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmRenameRubro(grp)}
+                            className="p-1 text-blue-700 hover:bg-blue-100 rounded cursor-pointer"
+                            title="Guardar nombre"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRenamingRubroNum(null)}
+                            className="p-1 text-slate-400 hover:bg-slate-200 rounded cursor-pointer"
+                            title="Cancelar"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="font-bold text-xs text-slate-900 dark:text-white">
+                            {grp.number === 0
+                              ? '0. Planeación General y Cierre'
+                              : `${grp.number}. ${grp.name}`}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRenamingRubroNum(grp.number);
+                              setRenameRubroDraft(grp.name);
+                            }}
+                            className="p-0.5 text-slate-400 hover:text-blue-700 rounded cursor-pointer"
+                            title="Renombrar rubro"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </button>
+                        </>
+                      )}
                       <span className="text-[10px] font-semibold px-2 py-0.2 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-sky-300">
                         {grp.tasks.length} actividades
-                      </span>
-                    </div>
-
-                    {/* Etiquetas neutras de Riesgo Operativo según tipo de rubro */}
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        Riesgo Inherente: Medio
-                      </span>
-                      <span className="text-[9px] font-semibold px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                        Riesgo Control: Bajo
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Métricas del Rubro */}
-                <div className="flex items-center gap-4 text-xs shrink-0 pl-3">
+                {/* Métricas del Rubro + Acceso Rápido Agregar Actividad */}
+                <div className="flex items-center gap-3 text-xs shrink-0 pl-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExpandedRubros((prev) => new Set(prev).add(grp.number));
+                      setAddingActivityRubroNum(
+                        addingActivityRubroNum === grp.number ? null : grp.number
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-blue-700 dark:text-sky-300 bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3 shrink-0" />
+                    <span>Agregar Actividad</span>
+                  </button>
+
                   <div className="text-right">
                     <div className="font-bold text-slate-800 dark:text-slate-100 tabular-nums">
                       {rubroBudget.toFixed(1)}h est.
@@ -564,7 +1029,7 @@ export function AuditServiceAccordionView({
                     </div>
                   </div>
                 </div>
-              </button>
+              </div>
 
               {/* Contenido Desplegado: Tabla de Procedimientos */}
               {isExpanded && (
@@ -613,37 +1078,111 @@ export function AuditServiceAccordionView({
                               {actNum}
                             </td>
 
-                            {/* Procedimiento + Papel de Trabajo + Cuenta Contable */}
+                            {/* Procedimiento + Papel de Trabajo + Cuenta Contable (Editable Inline) */}
                             <td className="py-2.5 px-3">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100 leading-tight">
-                                {task.procedimiento || task.name || task.title}
-                              </div>
-                              <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                <span className="italic truncate max-w-[200px]" title={task.papelTrabajo}>
-                                  PT: {task.papelTrabajo || 'PT diseñado por auditor'}
-                                </span>
-                                {task.cuentaContable && (
-                                  <>
-                                    <span>•</span>
-                                    <span className="font-mono text-[10px] text-blue-700 dark:text-sky-400">
-                                      {task.cuentaContable}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
+                              {editingTaskId === task.id ? (
+                                <div className="space-y-1.5">
+                                  <input
+                                    type="text"
+                                    value={editTaskProc}
+                                    onChange={(e) => setEditTaskProc(e.target.value)}
+                                    placeholder="Procedimiento..."
+                                    autoFocus
+                                    className="w-full px-2 py-1 text-xs font-semibold bg-white dark:bg-slate-900 border border-blue-600 rounded text-slate-900 dark:text-white outline-none"
+                                  />
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="text"
+                                      value={editTaskPT}
+                                      onChange={(e) => setEditTaskPT(e.target.value)}
+                                      placeholder="Papel de trabajo (PT)..."
+                                      className="flex-1 px-2 py-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200 outline-none focus:border-blue-600"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const cleanP = editTaskProc.trim();
+                                        if (cleanP) {
+                                          updateTask(task.id, {
+                                            procedimiento: cleanP,
+                                            name: cleanP,
+                                            title: cleanP,
+                                            papelTrabajo: editTaskPT.trim() || 'Papel de trabajo (PT)',
+                                          });
+                                          addToast('Actividad actualizada.', 'success');
+                                        }
+                                        setEditingTaskId(null);
+                                      }}
+                                      className="p-1 text-blue-700 hover:bg-blue-100 rounded cursor-pointer"
+                                      title="Guardar cambios"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingTaskId(null)}
+                                      className="p-1 text-slate-400 hover:bg-slate-200 rounded cursor-pointer"
+                                      title="Cancelar"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="group flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+                                      {task.procedimiento || task.name || task.title}
+                                    </div>
+                                    <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                      <span className="italic truncate max-w-[200px]" title={task.papelTrabajo}>
+                                        PT: {task.papelTrabajo || 'PT diseñado por auditor'}
+                                      </span>
+                                      {task.cuentaContable && (
+                                        <>
+                                          <span>•</span>
+                                          <span className="font-mono text-[10px] text-blue-700 dark:text-sky-400">
+                                            {task.cuentaContable}
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingTaskId(task.id);
+                                      setEditTaskProc(task.procedimiento || task.name || task.title || '');
+                                      setEditTaskPT(task.papelTrabajo || '');
+                                    }}
+                                    className="p-1 text-slate-300 group-hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-slate-800 rounded transition-colors cursor-pointer shrink-0"
+                                    title="Editar procedimiento y PT"
+                                  >
+                                    <Edit2 className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              )}
                             </td>
 
-                            {/* Fase y Perfil Sugerido */}
+                            {/* Fase (Editable Inline) y Perfil Sugerido */}
                             <td className="py-2.5 px-2.5">
-                              <span className="inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                                {task.fase || 'Previa'}
-                              </span>
+                              <select
+                                value={task.fase || 'Previa'}
+                                onChange={(e) =>
+                                  updateTask(task.id, { fase: e.target.value as AuditPhase })
+                                }
+                                className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-transparent hover:border-slate-300 focus:border-blue-600 outline-none cursor-pointer"
+                              >
+                                <option value="Previa">Previa</option>
+                                <option value="Final">Final</option>
+                                <option value="Especialista">Especialista</option>
+                              </select>
                               <div className="text-[10px] text-slate-400 mt-0.5">
                                 {task.perfilSugerido || 'Staff'}
                               </div>
                             </td>
 
-                            {/* Horas Presupuestadas (Editable Inline) */}
+                            {/* Horas Presupuestadas (Editable Inline con Trazabilidad en audit_logs) */}
                             <td className="py-2.5 px-2.5 text-right">
                               <div className="inline-flex items-center gap-1 justify-end">
                                 <input
@@ -651,9 +1190,18 @@ export function AuditServiceAccordionView({
                                   min="0"
                                   step="0.5"
                                   value={budgeted}
+                                  onFocus={() => handleBudgetHoursFocus(task.id, budgeted)}
                                   onChange={(e) =>
                                     handleUpdateBudgetHours(task.id, parseFloat(e.target.value) || 0)
                                   }
+                                  onBlur={(e) =>
+                                    handleCommitBudgetHoursAudit(task, parseFloat(e.target.value) || 0)
+                                  }
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      (e.target as HTMLInputElement).blur();
+                                    }
+                                  }}
                                   className="w-14 px-1.5 py-0.5 text-right font-bold text-xs border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-600 tabular-nums"
                                 />
                                 <span className="text-[10px] text-slate-400 font-bold">h</span>
@@ -739,25 +1287,35 @@ export function AuditServiceAccordionView({
                               )}
                             </td>
 
-                            {/* Estatus de Revisión */}
+                            {/* Estatus de Revisión y Eliminación */}
                             <td className="py-2.5 px-3 text-center">
-                              <select
-                                value={task.reviewStatus || 'pending'}
-                                onChange={(e) =>
-                                  handleUpdateReviewStatus(task.id, e.target.value as ActivityReviewStatus)
-                                }
-                                className={`w-full py-1 px-2 text-[11px] font-bold rounded-lg border focus:outline-none cursor-pointer transition-colors ${
-                                  task.reviewStatus === 'completed' || task.reviewStatus === 'lead_reviewed'
-                                    ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-800'
-                                    : task.reviewStatus === 'staff_pt_done'
-                                    ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
-                                }`}
-                              >
-                                <option value="pending">Pendiente</option>
-                                <option value="staff_pt_done">PT Hecho (75%)</option>
-                                <option value="lead_reviewed">Revisado (100%)</option>
-                              </select>
+                              <div className="flex items-center gap-1.5 justify-center">
+                                <select
+                                  value={task.reviewStatus || 'pending'}
+                                  onChange={(e) =>
+                                    handleUpdateReviewStatus(task.id, e.target.value as ActivityReviewStatus)
+                                  }
+                                  className={`flex-1 py-1 px-2 text-[11px] font-bold rounded-lg border focus:outline-none cursor-pointer transition-colors ${
+                                    task.reviewStatus === 'completed' || task.reviewStatus === 'lead_reviewed'
+                                      ? 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-800'
+                                      : task.reviewStatus === 'staff_pt_done'
+                                      ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                                      : 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                                  }`}
+                                >
+                                  <option value="pending">Pendiente</option>
+                                  <option value="staff_pt_done">PT Hecho (75%)</option>
+                                  <option value="lead_reviewed">Revisado (100%)</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteActivity(task)}
+                                  className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors cursor-pointer shrink-0"
+                                  title="Eliminar actividad del servicio"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                             </td>
 
                           </tr>
@@ -765,6 +1323,65 @@ export function AuditServiceAccordionView({
                       })}
                     </tbody>
                   </table>
+
+                  {/* Formulario Inline para Agregar Actividad dentro de este Rubro */}
+                  {addingActivityRubroNum === grp.number && (
+                    <div className="p-3 border-t border-slate-200 dark:border-slate-800 bg-blue-50/40 dark:bg-slate-800/50 space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+                        <input
+                          type="text"
+                          value={newActProc}
+                          onChange={(e) => setNewActProc(e.target.value)}
+                          placeholder="Nuevo procedimiento / actividad *"
+                          className="sm:col-span-5 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                        />
+                        <input
+                          type="text"
+                          value={newActPT}
+                          onChange={(e) => setNewActPT(e.target.value)}
+                          placeholder="Papel de trabajo (PT)"
+                          className="sm:col-span-3 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                        />
+                        <select
+                          value={newActPhase}
+                          onChange={(e) => setNewActPhase(e.target.value as AuditPhase)}
+                          className="sm:col-span-2 px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                        >
+                          <option value="Previa">Previa</option>
+                          <option value="Final">Final</option>
+                          <option value="Especialista">Especialista</option>
+                        </select>
+                        <div className="sm:col-span-2 flex items-center gap-1">
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.5"
+                            value={newActHours}
+                            onChange={(e) => setNewActHours(Math.max(0, parseFloat(e.target.value) || 0))}
+                            className="w-full px-2 py-1.5 text-right font-bold tabular-nums bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-700"
+                          />
+                          <span className="text-[11px] font-bold text-slate-500">h</span>
+                        </div>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setAddingActivityRubroNum(null)}
+                          className="px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/70 rounded-lg cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCreateActivityInRubro(grp)}
+                          className="px-3.5 py-1 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-xs cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Agregar Actividad</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -791,9 +1408,8 @@ export function AuditServiceAccordionView({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xl">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <BookmarkPlus className="w-4 h-4 text-blue-700 dark:text-sky-400" />
-                <span>Guardar estructura como Plantilla</span>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                Guardar estructura como Plantilla
               </h3>
               <button
                 type="button"

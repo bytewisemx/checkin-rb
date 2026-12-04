@@ -420,7 +420,10 @@ export async function saveTaskToFirestore(
       }
     }
 
-    await setDoc(doc(db, 'tasks', payload.id), payload, { merge: true });
+    const cleanPayload = Object.fromEntries(
+      Object.entries(payload).filter(([, value]) => value !== undefined)
+    );
+    await setDoc(doc(db, 'tasks', payload.id), cleanPayload, { merge: true });
     trackFirestoreWrite(1);
     return { success: true, data: payload };
   } catch (err: any) {

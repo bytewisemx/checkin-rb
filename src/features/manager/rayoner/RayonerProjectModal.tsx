@@ -4,8 +4,6 @@ import {
   Check,
   Trash2,
   Sparkles,
-  ChevronDown,
-  ChevronUp,
   UserCheck,
   Users,
   Plus,
@@ -20,6 +18,7 @@ import { normalizeRole } from '../../../services/rbac';
 import type { Project } from '../../../types/rayoner';
 import { TimeInputSexagesimal } from '../../../components/common/TimeInputSexagesimal';
 import { CreateCompanyModal } from './CreateCompanyModal';
+import { ServiceStructureEditor } from './ServiceStructureEditor';
 import {
   getServiceCatalog,
   SERVICE_AUDITORIA_ESTADOS_FINANCIEROS_2026,
@@ -223,27 +222,13 @@ export function RayonerProjectModal({
     }
   };
 
-  // Ajuste en vivo de horas estimadas de un rubro en la pre-alta
-  const handleRubroHoursChange = (rubroNum: number, newHours: number) => {
-    const validHours = Math.max(0, Number(newHours) || 0);
-    setCatalogRubros((prev) => {
-      const updated = prev.map((r) => {
-        if (r.number !== rubroNum) return r;
-        const currentSum = r.activities.reduce(
-          (acc, a) => acc + (a.budgetedHours || 0),
-          0
-        );
-        const ratio = currentSum > 0 ? validHours / currentSum : 1;
-        const updatedActs = r.activities.map((a) => ({
-          ...a,
-          budgetedHours: Number((a.budgetedHours * ratio).toFixed(2)),
-        }));
-        return { ...r, activities: updatedActs };
-      });
-      const newTotal = calculateTemplateTotalHours(updated);
-      setTotalBudgetHours(newTotal);
-      return updated;
-    });
+  // Actualización en vivo de rubros y actividades desde el editor de planeación
+  const handleStructureChange = (
+    nextRubros: ServiceTemplateRubro[],
+    nextTotalHours: number
+  ) => {
+    setCatalogRubros(nextRubros);
+    setTotalBudgetHours(nextTotalHours);
   };
 
   // Si aún no había empresa seleccionada y aparece la primera, seleccionarla
@@ -491,34 +476,39 @@ export function RayonerProjectModal({
       isFromTemplate: isUsingCatalog,
     };
 
+    const flatPlannedActivities = catalogRubros.flatMap((r) =>
+      (r.activities || []).map((act) => ({
+        ...act,
+        rubro: r.name.trim() || `Rubro ${r.number}`,
+        rubroNumber: r.number,
+        procedimiento: (act.procedimiento || '').trim() || 'Actividad del servicio',
+        papelTrabajo: (act.papelTrabajo || '').trim() || 'Papel de trabajo (PT)',
+      }))
+    );
+
     if (isEditing && existingProject) {
       updateProject(existingProject.id, projectPayload);
       addToast(`Servicio "${name.trim()}" actualizado con éxito`, 'success');
-    } else if (isUsingCatalog && catalogRubros.length > 0) {
-      // Auto-asignación a todas las actividades generadas desde el Catálogo:
-      // - Todos los miembros quedan en assignedUserIds
-      // - Segundo Colaborador queda como el Responsable inicial por defecto
-      const flatActivities: ServiceTemplateActivity[] = catalogRubros
-        .flatMap((r) => r.activities)
-        .map((act) => {
-          // Si el perfil sugerido de la actividad es explícitamente Gerente y el líder es Gerente, puede quedar el líder;
-          // de lo contrario, el Segundo Colaborador toma la responsabilidad operativa de la actividad.
-          const isLeadLevel = act.perfilSugerido === 'Gerente';
-          const assignedLeadId = isLeadLevel ? leadUserId : secondMemberId;
-          const assignedLeadName = isLeadLevel ? leadName : secondName;
+    } else if (flatPlannedActivities.length > 0) {
+      // Auto-asignación a todas las actividades planeadas (tanto desde Catálogo como desde Servicio en Blanco customizado)
+      const flatActivities: ServiceTemplateActivity[] = flatPlannedActivities.map((act, index) => {
+        const isLeadLevel = act.perfilSugerido === 'Gerente';
+        const assignedLeadId = isLeadLevel ? leadUserId : secondMemberId;
+        const assignedLeadName = isLeadLevel ? leadName : secondName;
 
-          return {
-            ...act,
-            assignedUserIds: allAssignedIds,
-            leadUserId: assignedLeadId,
-            leadUserName: assignedLeadName,
-            status: 'pending',
-          } as ServiceTemplateActivity & { leadUserName: string };
-        });
+        return {
+          ...act,
+          activityNumber: index + 1,
+          assignedUserIds: allAssignedIds,
+          leadUserId: assignedLeadId,
+          leadUserName: assignedLeadName,
+          status: 'pending',
+        } as ServiceTemplateActivity & { leadUserName: string };
+      });
 
       addProjectWithActivities(projectPayload, flatActivities);
       addToast(
-        `Servicio "${name.trim()}" creado desde el Catálogo de Servicios con ${flatActivities.length} actividades auto-asignadas.`,
+        `Servicio "${name.trim()}" creado con ${catalogRubros.length} rubros y ${flatActivities.length} actividades configuradas.`,
         'success'
       );
     } else {
@@ -547,10 +537,14 @@ export function RayonerProjectModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fade-in overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-200 dark:border-slate-800 my-8 flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fade-in">
+      <div
+        className={`bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full ${
+          showRubrosEstimation && currentStep === 1 ? 'max-w-4xl' : 'max-w-2xl'
+        } max-h-[90vh] overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col transition-all`}
+      >
         {/* Cabecera del Modal con Navegación de Pasos */}
-        <div className="px-6 py-4.5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="shrink-0 px-6 py-4.5 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
@@ -588,7 +582,7 @@ export function RayonerProjectModal({
         {/* PASO 1: DEFINICIÓN DEL SERVICIO Y CATÁLOGO */}
         {/* ------------------------------------------------------------- */}
         {currentStep === 1 && (
-          <form onSubmit={handleProceedToStep2} className="p-6 space-y-5">
+          <form onSubmit={handleProceedToStep2} className="p-6 space-y-5 overflow-y-auto flex-1">
             {/* Modalidad: Catálogo de Servicios (Rediseño Compacto: Bloque A y Bloque B) */}
             {!isEditing && (
               <div className="space-y-3">
@@ -675,6 +669,7 @@ export function RayonerProjectModal({
                           onClick={() => {
                             setCreationMode('blank');
                             setSelectedCatalogId('blank');
+                            setCatalogRubros([]);
                             setTotalBudgetHours(60);
                             setName('');
                           }}
@@ -718,98 +713,14 @@ export function RayonerProjectModal({
                   </div>
                 </div>
 
-                {/* Bloque B: Ficha Técnica de la Plantilla Seleccionada (Detalles Claros) */}
-                {creationMode === 'catalog' && catalogRubros.length > 0 && (
-                  <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2.5">
-                    {/* Resumen superior en una línea */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 flex-wrap">
-                        <span className="font-medium text-slate-500 dark:text-slate-400">Estructura incluida:</span>
-                        <span className="font-bold text-slate-900 dark:text-white">
-                          {catalogRubros.length} Rubros
-                        </span>
-                        <span>•</span>
-                        <span className="font-bold text-slate-900 dark:text-white">
-                          {catalogRubros.reduce((acc, r) => acc + (r.activities?.length || 0), 0)} Actividades predeterminadas
-                        </span>
-                        <span>•</span>
-                        <span className="font-bold text-blue-700 dark:text-sky-400 tabular-nums">
-                          Total: {totalBudgetHours.toFixed(1)}h estimadas
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setShowRubrosEstimation(!showRubrosEstimation)}
-                        className="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:text-blue-800 hover:underline flex items-center gap-1 cursor-pointer self-start sm:self-auto shrink-0"
-                      >
-                        <span>
-                          {showRubrosEstimation
-                            ? `Ocultar rubros (${catalogRubros.length})`
-                            : `Ver y ajustar rubros (${catalogRubros.length})`}
-                        </span>
-                        {showRubrosEstimation ? (
-                          <ChevronUp className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-
-                    {/* Acordeón Desplegable de Rubros y Horas */}
-                    {showRubrosEstimation && (
-                      <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700">
-                        <div className="max-h-48 overflow-y-auto pr-1 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-700">
-                          {catalogRubros.map((rubro) => {
-                            const rubroHours = rubro.activities.reduce(
-                              (acc, a) => acc + (a.budgetedHours || 0),
-                              0
-                            );
-                            const cleanRubroName = rubro.name.replace(/^Rubro \d+\s*—\s*/i, '');
-                            const rubroTitle = rubro.number === 0
-                              ? '0. Planeación General y Cierre'
-                              : `${rubro.number}. ${cleanRubroName}`;
-
-                            return (
-                              <div
-                                key={rubro.number}
-                                className="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs gap-3 hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <span
-                                    className="font-semibold text-slate-800 dark:text-slate-200 truncate block"
-                                    title={rubro.name}
-                                  >
-                                    {rubroTitle}
-                                  </span>
-                                  <span className="text-[10px] text-slate-400">
-                                    {rubro.activities.length} actividades
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    step="0.5"
-                                    value={rubroHours}
-                                    onChange={(e) =>
-                                      handleRubroHoursChange(
-                                        rubro.number,
-                                        parseFloat(e.target.value) || 0
-                                      )
-                                    }
-                                    className="w-16 px-2 py-1 text-right text-xs font-bold border border-slate-300 dark:border-slate-600 rounded bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-600 tabular-nums"
-                                  />
-                                  <span className="text-[11px] text-slate-500 font-bold">h</span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+                {/* Bloque B: Editor Interactivo de Planeación (Rubros y Actividades 100% Customizables) */}
+                <ServiceStructureEditor
+                  rubros={catalogRubros}
+                  onChange={handleStructureChange}
+                  isExpanded={showRubrosEstimation}
+                  onToggleExpand={() => setShowRubrosEstimation((prev) => !prev)}
+                  isBlankMode={creationMode === 'blank'}
+                />
               </div>
             )}
 
@@ -999,7 +910,7 @@ export function RayonerProjectModal({
         {/* PASO 2: EQUIPO Y ASIGNACIÓN INICIAL */}
         {/* ------------------------------------------------------------- */}
         {currentStep === 2 && (
-          <form onSubmit={handleFinalSave} className="p-6 space-y-5">
+          <form onSubmit={handleFinalSave} className="p-6 space-y-5 overflow-y-auto flex-1">
             {/* Tarjeta de Resumen del Servicio */}
             <div className="flex items-center justify-between p-3.5 bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 rounded-xl">
               <div>
@@ -1007,8 +918,8 @@ export function RayonerProjectModal({
                   {code} • {name}
                 </span>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                  {creationMode === 'catalog'
-                    ? `${catalogRubros.length} rubros • ${catalogRubros.reduce((acc, r) => acc + r.activities.length, 0)} actividades de catálogo`
+                  {catalogRubros.length > 0
+                    ? `${catalogRubros.length} rubros • ${catalogRubros.reduce((acc, r) => acc + r.activities.length, 0)} actividades planeadas`
                     : 'Servicio en blanco (0 actividades iniciales)'}{' '}
                   • Entrega: {deadline}
                 </p>

@@ -9,12 +9,10 @@ import {
   UserPlus,
   ChevronDown,
   ChevronRight,
-  Edit2
 } from 'lucide-react';
 import { useRayonerStore } from '../../../store/useRayonerStore';
 import { useCheckinStore } from '../../../store/useCheckinStore';
 import { canCreateOrManageCompanies } from '../../../services/companyService';
-import { formatMinutesSexagesimal } from '../../../services/attendanceService';
 import { normalizeRole } from '../../../services/rbac';
 import type { Project, TeamMember, TaskNode } from '../../../types/rayoner';
 import { CreateCompanyModal } from './CreateCompanyModal';
@@ -47,7 +45,6 @@ export function ProjectsSupervisionTable({
     teamMembers,
     taskActualHours,
     activeWorkers,
-    updateTask,
   } = useRayonerStore();
 
   const user = useCheckinStore((state) => state.user);
@@ -733,221 +730,14 @@ export function ProjectsSupervisionTable({
                         </td>
                       </tr>
 
-                      {/* 3. Acordeón Expandible de Actividades / Tareas vinculadas */}
+                      {/* 3. Acordeón Expandible de Rubros y Actividades (100% customizable en todos los servicios) */}
                       {isExpanded && (
                         <tr className="bg-slate-50/70 dark:bg-slate-800/30 border-b border-slate-200/80 dark:border-slate-800">
                           <td colSpan={6} className="p-4 sm:p-5">
-                            {Boolean(project.isFromTemplate || project.templateId || projectTasks.some((t: TaskNode) => typeof t.rubroNumber === 'number')) ? (
-                              <AuditServiceAccordionView
-                                project={project}
-                                onOpenTaskModal={onOpenTaskModal}
-                              />
-                            ) : (
-                              <div className="space-y-3">
-                                <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
-                                  <div className="flex items-center gap-2">
-                                    <ListTodo className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-                                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                                      Actividades y Tareas del Proyecto ({projectTasks.length})
-                                    </span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => onOpenTaskModal(null, project.id)}
-                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-800 dark:text-blue-300 bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-900 px-2.5 py-1 rounded-md shadow-2xs hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer"
-                                  >
-                                    <Plus className="w-3.5 h-3.5" />
-                                    <span>Agregar Actividad</span>
-                                  </button>
-                                </div>
-
-                                {projectTasks.length === 0 ? (
-                                  <div className="py-6 text-center space-y-2">
-                                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                                      Este proyecto aún no tiene actividades o tareas registradas.
-                                    </p>
-                                    <button
-                                      type="button"
-                                      onClick={() => onOpenTaskModal(null, project.id)}
-                                      className="text-xs font-semibold text-blue-700 hover:text-blue-800 dark:text-sky-400 underline cursor-pointer"
-                                    >
-                                      + Crear primera actividad
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <div className="space-y-2">
-                                    {projectTasks.map((task: TaskNode) => {
-                                      const actualMinutes =
-                                        task.loggedMinutes !== undefined
-                                          ? Math.max(0, Math.round(task.loggedMinutes))
-                                          : Math.max(0, Math.round((taskActualHours[task.id] || 0) * 60));
-                                      const plannedMinutes =
-                                        task.plannedMinutes !== undefined
-                                          ? Math.max(0, Math.round(task.plannedMinutes))
-                                          : Math.max(0, Math.round((task.plannedHours || 0) * 60));
-                                      const taskPercent =
-                                        plannedMinutes > 0 ? Math.round((actualMinutes / plannedMinutes) * 100) : 0;
-                                      const isTaskOver = taskPercent >= 100;
-                                      const isTaskWarning = taskPercent >= 80 && taskPercent < 100;
-
-                                      const rawAssigned =
-                                        Array.isArray(task.assignedUserIds) && task.assignedUserIds.length > 0
-                                          ? task.assignedUserIds
-                                          : Array.isArray(task.assignedToIds) && task.assignedToIds.length > 0
-                                            ? task.assignedToIds
-                                            : task.assignedToId || task.assigned_to
-                                              ? [task.assignedToId || task.assigned_to!]
-                                              : [];
-                                      const taskMembers = teamMembers.filter((m) => rawAssigned.includes(m.id));
-
-                                      const effectiveLeadId =
-                                        task.leadUserId ||
-                                        task.assignedToId ||
-                                        task.assigned_to ||
-                                        rawAssigned[0] ||
-                                        '';
-                                      const leadMember = teamMembers.find((m) => m.id === effectiveLeadId);
-                                      const leadDisplayName =
-                                        task.leadUserName || leadMember?.name || task.assignedToName || 'Sin asignar';
-
-                                      const handleReassignLead = (newLeadId: string) => {
-                                        const target = teamMembers.find((m) => m.id === newLeadId);
-                                        if (!target) return;
-                                        updateTask(task.id, {
-                                          leadUserId: target.id,
-                                          leadUserName: target.name,
-                                          assigned_to: target.id,
-                                          assignedToId: target.id,
-                                          assignedToName: target.name,
-                                          assignedToEmail: (target.email || '').toLowerCase(),
-                                        });
-                                      };
-
-                                      return (
-                                        <div
-                                          key={task.id}
-                                          className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs hover:border-blue-300 dark:hover:border-blue-800 transition-colors"
-                                        >
-                                          {/* Título de actividad y Badge de Responsable */}
-                                          <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
-                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                                              {task.name || task.title}
-                                            </span>
-                                            {task.isExtraordinary && (
-                                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 shrink-0">
-                                                Extraordinaria
-                                              </span>
-                                            )}
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-900 shrink-0">
-                                              Responsable: {leadDisplayName}
-                                            </span>
-                                          </div>
-
-                                          {/* Participantes asignados, Horas y Reasignación rápida */}
-                                          <div className="flex flex-wrap items-center gap-3 text-xs">
-                                            {/* Participantes asignados (avatares alineados) */}
-                                            <div className="flex items-center gap-1.5">
-                                              <div className="flex -space-x-1.5 items-center shrink-0">
-                                                {taskMembers.length > 0 ? (
-                                                  taskMembers.map((m) => {
-                                                    const initials = m.name
-                                                      .split(' ')
-                                                      .map((n) => n[0])
-                                                      .slice(0, 2)
-                                                      .join('')
-                                                      .toUpperCase();
-                                                    const photo = m.photoURL || (m as any).avatarUrl;
-                                                    return (
-                                                      <div
-                                                        key={m.id}
-                                                        title={`${m.name} (${m.roleTitle || 'Colaborador'})`}
-                                                        className="w-6 h-6 rounded-full ring-2 ring-white dark:ring-slate-900 bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 flex items-center justify-center text-[9px] font-bold shrink-0 overflow-hidden select-none"
-                                                      >
-                                                        {photo ? (
-                                                          <img
-                                                            src={photo}
-                                                            referrerPolicy="no-referrer"
-                                                            alt={m.name}
-                                                            className="w-full h-full object-cover"
-                                                          />
-                                                        ) : (
-                                                          <span>{initials}</span>
-                                                        )}
-                                                      </div>
-                                                    );
-                                                  })
-                                                ) : (
-                                                  <span className="text-[11px] text-slate-400 italic">
-                                                    Sin participantes
-                                                  </span>
-                                                )}
-                                              </div>
-                                            </div>
-
-                                            {/* Horas registradas */}
-                                            <div className="flex items-center gap-1.5 tabular-nums flex-wrap">
-                                              <span className="font-semibold text-slate-700 dark:text-slate-200">
-                                                {formatMinutesSexagesimal(actualMinutes)} / {formatMinutesSexagesimal(plannedMinutes)}
-                                              </span>
-                                              <span
-                                                className={`font-bold text-[11px] ${isTaskOver
-                                                  ? 'text-rose-600 dark:text-rose-400'
-                                                  : isTaskWarning
-                                                    ? 'text-amber-600 dark:text-amber-400'
-                                                    : 'text-blue-700 dark:text-blue-400'
-                                                  }`}
-                                              >
-                                                ({taskPercent}%)
-                                              </span>
-                                              {task.isManuallyModified && (
-                                                <span
-                                                  title={
-                                                    task.manualAdjustment?.reason
-                                                      ? `Modificado manualmente por ${task.manualAdjustment.modifiedByName || 'Supervisor'}: "${task.manualAdjustment.reason}"`
-                                                      : 'Modificado de manera manual'
-                                                  }
-                                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800 cursor-help"
-                                                >
-                                                  Modificado manual
-                                                </span>
-                                              )}
-                                            </div>
-
-                                            {/* Selector dinámico de Responsable de Actividad */}
-                                            {taskMembers.length > 1 && (
-                                              <div className="flex items-center gap-1.5">
-                                                <span className="text-[10px] text-slate-400">Responsable:</span>
-                                                <select
-                                                  value={effectiveLeadId}
-                                                  onChange={(e) => handleReassignLead(e.target.value)}
-                                                  className="text-[10px] font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-700 cursor-pointer"
-                                                >
-                                                  {taskMembers.map((m) => (
-                                                    <option key={m.id} value={m.id}>
-                                                      {m.name}
-                                                    </option>
-                                                  ))}
-                                                </select>
-                                              </div>
-                                            )}
-
-                                            {/* Botón editar actividad */}
-                                            <button
-                                              type="button"
-                                              onClick={() => onOpenTaskModal(task.id, project.id)}
-                                              className="p-1 text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 rounded transition cursor-pointer"
-                                              title="Editar actividad"
-                                            >
-                                              <Edit2 className="w-3.5 h-3.5" />
-                                            </button>
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                            )}
+                            <AuditServiceAccordionView
+                              project={project}
+                              onOpenTaskModal={onOpenTaskModal}
+                            />
                           </td>
                         </tr>
                       )}
