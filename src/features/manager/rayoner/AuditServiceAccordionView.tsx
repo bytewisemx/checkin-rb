@@ -22,6 +22,11 @@ import type { ActivityReviewStatus, ServiceTemplate, AuditPhase } from '../../..
 import { exportAuditPlanToExcel } from '../../../services/auditPlanExportService';
 import { saveServiceTemplate } from '../../../services/serviceTemplateService';
 import { logSystemMovement } from '../../../services/auditLogger';
+import { updateTasksApplicabilityInFirestore } from '../../../services/taskService';
+import {
+  ServiceApplicabilityChecklist,
+  type ChecklistRubroGroup,
+} from './ServiceApplicabilityChecklist';
 
 interface AuditServiceAccordionViewProps {
   project: Project;
@@ -46,10 +51,113 @@ export function AuditServiceAccordionView({
   const addToast = useCheckinStore((state) => state.addToast);
   const client = clients.find((c) => c.id === project.clientId);
 
-  // Tareas de este servicio
-  const serviceTasks = useMemo(() => {
+  // Todas las tareas del servicio (incluye marcadas como No Aplica para el Checklist de Alcance)
+  const allServiceTasks = useMemo(() => {
     return tasks.filter((t) => t.projectId === project.id);
   }, [tasks, project.id]);
+
+  // Tareas operativas activas (únicamente isApplicable !== false)
+  const serviceTasks = useMemo(() => {
+    return allServiceTasks.filter((t) => t.isApplicable !== false);
+  }, [allServiceTasks]);
+
+  const excludedTasksCount = allServiceTasks.length - serviceTasks.length;
+
+  // Estado del Modal Permanente "Checklist de Actividades" (Post-Creación)
+  const [isChecklistModalOpen, setIsChecklistModalOpen] = useState(false);
+  const [checklistDraftMap, setChecklistDraftMap] = useState<Record<string, boolean>>({});
+  const [isSavingChecklist, setIsSavingChecklist] = useState(false);
+
+  const handleOpenChecklistModal = () => {
+    const initialMap: Record<string, boolean> = {};
+    allServiceTasks.forEach((t) => {
+      initialMap[t.id] = t.isApplicable !== false;
+    });
+    setChecklistDraftMap(initialMap);
+    setIsChecklistModalOpen(true);
+  };
+
+  const postCreationChecklistGroups = useMemo<ChecklistRubroGroup[]>(() => {
+    const map = new Map<number, { number: number; name: string; tasks: TaskNode[] }>();
+    allServiceTasks.forEach((t) => {
+      const num = typeof t.rubroNumber === 'number' ? t.rubroNumber : 99;
+      const name = t.rubro || (num === 0 ? 'Planeación General y Cierre' : `Rubro ${num}`);
+      if (!map.has(num)) {
+        map.set(num, { number: num, name, tasks: [] });
+      }
+      map.get(num)!.tasks.push(t);
+    });
+    return Array.from(map.values())
+      .sort((a, b) => a.number - b.number)
+      .map((grp) => ({
+        key: `post-r-${grp.number}`,
+        number: grp.number,
+        name: grp.name,
+        activities: grp.tasks.map((t, idx) => ({
+          key: t.id,
+          activityNumber: t.activityNumber || idx + 1,
+          procedimiento: t.procedimiento || t.name || t.title || 'Actividad',
+          papelTrabajo: t.papelTrabajo,
+          cuentaContable: t.cuentaContable,
+          fase: t.fase,
+          budgetedHours: Number(t.budgetedHours ?? t.plannedHours ?? 0),
+          isApplicable:
+            checklistDraftMap[t.id] !== undefined
+              ? checklistDraftMap[t.id]
+              : t.isApplicable !== false,
+        })),
+      }));
+  }, [allServiceTasks, checklistDraftMap]);
+
+  const handleSavePostCreationChecklist = async () => {
+    const allUpdates = allServiceTasks.map((t) => ({
+      taskId: t.id,
+      isApplicable:
+        checklistDraftMap[t.id] !== undefined
+          ? checklistDraftMap[t.id]
+          : t.isApplicable !== false,
+      budgetedHours: Number(t.budgetedHours ?? t.plannedHours ?? 0),
+      taskTitle: t.procedimiento || t.name,
+    }));
+
+    const changedItems = allUpdates.filter((u) => {
+      const orig = allServiceTasks.find((t) => t.id === u.taskId);
+      const origVal = orig ? orig.isApplicable !== false : true;
+      return origVal !== u.isApplicable;
+    });
+
+    if (changedItems.length === 0) {
+      setIsChecklistModalOpen(false);
+      return;
+    }
+
+    setIsSavingChecklist(true);
+    try {
+      const res = await updateTasksApplicabilityInFirestore({
+        projectId: project.id,
+        projectName: project.name,
+        allProjectTaskUpdates: allUpdates,
+        changedItems,
+        actor: {
+          uid: user?.id || 'system',
+          name: user?.name || 'Responsable',
+          email: user?.email || '',
+          role: normalizeRole(user?.role),
+        },
+      });
+      if (res.success) {
+        addToast(
+          `Checklist de alcance actualizado (${changedItems.length} cambio(s), presupuesto vigente: ${res.totalBudgetHours}h).`,
+          'success'
+        );
+        setIsChecklistModalOpen(false);
+      } else {
+        addToast(res.error || 'No se pudo guardar el checklist de actividades.', 'error');
+      }
+    } finally {
+      setIsSavingChecklist(false);
+    }
+  };
 
   // Filtros interactivos
   const [rubroFilter, setRubroFilter] = useState<string>('all');
@@ -267,7 +375,7 @@ export function AuditServiceAccordionView({
 
     const serviceHasStarted = metrics.actualTotal > 0 || serviceTasks.some((t) => t.status !== 'pending');
     void logSystemMovement({
-      eventType: 'TASK_BUDGET_HOURS_MODIFIED',
+      eventType: 'SERVICE_SCOPE_UPDATED',
       actorId: user?.id || 'system',
       actorName: user?.name || 'Responsable',
       actorEmail: user?.email || '',
@@ -277,6 +385,7 @@ export function AuditServiceAccordionView({
       newValue: cleanFinal,
       details: `Horas presupuestadas modificadas ${serviceHasStarted ? 'con el servicio ya iniciado' : 'en planeación'} de ${prevVal}h a ${cleanFinal}h (${cleanFinal - prevVal >= 0 ? '+' : ''}${(cleanFinal - prevVal).toFixed(2)}h) en "${task.procedimiento || task.name}".`,
       metadata: {
+        action: 'budget_hours_modified',
         projectId: project.id,
         taskId: task.id,
         rubro: task.rubro,
@@ -355,7 +464,7 @@ export function AuditServiceAccordionView({
     setNewRubroFirstHours(2);
 
     void logSystemMovement({
-      eventType: 'SERVICE_RUBRO_ADDED',
+      eventType: 'SERVICE_SCOPE_UPDATED',
       actorId: user?.id || 'system',
       actorName: user?.name || 'Responsable',
       actorEmail: user?.email || '',
@@ -363,7 +472,7 @@ export function AuditServiceAccordionView({
       targetResource: `${project.name} • Rubro ${nextRubroNum}: ${cleanRubro}`,
       newValue: validHours,
       details: `Se agregó el nuevo rubro "${cleanRubro}" con la actividad "${cleanProc}" (${validHours}h presupuestadas).`,
-      metadata: { projectId: project.id, rubroNumber: nextRubroNum },
+      metadata: { action: 'rubro_added', projectId: project.id, rubroNumber: nextRubroNum },
     });
     addToast(`Rubro "${cleanRubro}" agregado al servicio.`, 'success');
   };
@@ -428,7 +537,7 @@ export function AuditServiceAccordionView({
     setNewActHours(1);
 
     void logSystemMovement({
-      eventType: 'SERVICE_ACTIVITY_ADDED',
+      eventType: 'SERVICE_SCOPE_UPDATED',
       actorId: user?.id || 'system',
       actorName: user?.name || 'Responsable',
       actorEmail: user?.email || '',
@@ -436,7 +545,7 @@ export function AuditServiceAccordionView({
       targetResource: `${project.name} • ${grp.name}`,
       newValue: validHours,
       details: `Se agregó la actividad "${cleanProc}" en el rubro "${grp.name}" (${validHours}h presupuestadas).`,
-      metadata: { projectId: project.id, rubroNumber: grp.number },
+      metadata: { action: 'activity_added', projectId: project.id, rubroNumber: grp.number },
     });
     addToast(`Actividad agregada en "${grp.name}".`, 'success');
   };
@@ -463,7 +572,7 @@ export function AuditServiceAccordionView({
     deleteTask(task.id);
     syncProjectTotalBudget(undefined, undefined, -removedHours);
     void logSystemMovement({
-      eventType: 'SERVICE_ACTIVITY_DELETED',
+      eventType: 'SERVICE_SCOPE_UPDATED',
       actorId: user?.id || 'system',
       actorName: user?.name || 'Responsable',
       actorEmail: user?.email || '',
@@ -472,7 +581,7 @@ export function AuditServiceAccordionView({
       previousValue: removedHours,
       newValue: 0,
       details: `Actividad "${label}" eliminada del servicio (${removedHours}h presupuestadas removidas).`,
-      metadata: { projectId: project.id, taskId: task.id },
+      metadata: { action: 'activity_deleted', projectId: project.id, taskId: task.id },
     });
     addToast('Actividad eliminada del servicio.', 'info');
   };
@@ -583,6 +692,22 @@ export function AuditServiceAccordionView({
           </div>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {/* Botón Permanente: Checklist de Actividades (Aplica / No Aplica) */}
+            {allServiceTasks.length > 0 && (
+              <button
+                type="button"
+                onClick={handleOpenChecklistModal}
+                className="border border-blue-300 text-blue-800 hover:bg-blue-50 dark:border-blue-800 dark:text-sky-300 dark:hover:bg-blue-950/40 bg-white dark:bg-slate-800 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <span>Checklist de Actividades</span>
+                {excludedTasksCount > 0 && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-sky-300 tabular-nums">
+                    {serviceTasks.length}/{allServiceTasks.length}
+                  </span>
+                )}
+              </button>
+            )}
+
             {/* Botón: Agregar Rubro al servicio activo */}
             <button
               type="button"
@@ -1464,6 +1589,93 @@ export function AuditServiceAccordionView({
                 className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm cursor-pointer"
               >
                 Guardar Plantilla
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* ============================================================ */}
+      {/* 5. MODAL PERMANENTE: CHECKLIST DE ACTIVIDADES (ALCANCE) */}
+      {/* ============================================================ */}
+      {isChecklistModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={() => !isSavingChecklist && setIsChecklistModalOpen(false)}
+        >
+          <div
+            className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-800 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Cabecera Fija */}
+            <div className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-sky-400 block">
+                  Checklist de Alcance del Servicio
+                </span>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white truncate mt-0.5">
+                  {project.name}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Activa o desmarca actividades según apliquen al cliente. Las marcadas como No Aplica desaparecen del tablero y se descuentan del presupuesto.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSavingChecklist}
+                onClick={() => setIsChecklistModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Cuerpo Scrolleable */}
+            <div className="p-6 overflow-y-auto flex-1">
+              <ServiceApplicabilityChecklist
+                groups={postCreationChecklistGroups}
+                onToggleActivity={(taskId, nextVal) =>
+                  setChecklistDraftMap((prev) => ({ ...prev, [taskId]: nextVal }))
+                }
+                onToggleRubro={(rubroKey, nextVal) => {
+                  const targetGroup = postCreationChecklistGroups.find((g) => g.key === rubroKey);
+                  if (!targetGroup) return;
+                  setChecklistDraftMap((prev) => {
+                    const next = { ...prev };
+                    targetGroup.activities.forEach((a) => {
+                      next[a.key] = nextVal;
+                    });
+                    return next;
+                  });
+                }}
+                onToggleAll={(nextVal) => {
+                  const next: Record<string, boolean> = {};
+                  allServiceTasks.forEach((t) => {
+                    next[t.id] = nextVal;
+                  });
+                  setChecklistDraftMap(next);
+                }}
+                maxHeightClass="max-h-[52vh]"
+              />
+            </div>
+
+            {/* Pie Fijo */}
+            <div className="shrink-0 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={isSavingChecklist}
+                onClick={() => setIsChecklistModalOpen(false)}
+                className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isSavingChecklist}
+                onClick={handleSavePostCreationChecklist}
+                className="px-4.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Check className="w-4 h-4 stroke-[2.5]" />
+                <span>{isSavingChecklist ? 'Guardando alcance...' : 'Guardar Checklist de Alcance'}</span>
               </button>
             </div>
           </div>

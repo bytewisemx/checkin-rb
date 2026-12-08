@@ -128,7 +128,7 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
       }
 
       const hasAssignedTask = tasks.some((t) => {
-        if (t.projectId !== project.id) return false;
+        if (t.projectId !== project.id || t.isApplicable === false) return false;
         if (t.leadUserId === currentUid) return true;
         if (t.assignedToId === currentUid || t.assigned_to === currentUid) return true;
         if (Array.isArray(t.assignedToIds) && t.assignedToIds.includes(currentUid)) return true;
@@ -147,14 +147,15 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
   }, [projects, tasks, isSupervisorRole, user]);
 
   const visibleTasksForMetrics = useMemo(() => {
-    if (!isSupervisorRole) return tasks;
+    const applicableTasks = tasks.filter((t) => t.isApplicable !== false);
+    if (!isSupervisorRole) return applicableTasks;
     const projectIds = new Set(visibleProjectsForMetrics.map((p) => p.id));
-    return tasks.filter((t) => projectIds.has(t.projectId));
+    return applicableTasks.filter((t) => projectIds.has(t.projectId));
   }, [tasks, visibleProjectsForMetrics, isSupervisorRole]);
 
   const projectsInAlert = useMemo(() => {
     return visibleProjectsForMetrics.filter((p) => {
-      const pTasks = tasks.filter((t) => t.projectId === p.id);
+      const pTasks = tasks.filter((t) => t.projectId === p.id && t.isApplicable !== false);
       const actual = pTasks.reduce((acc, t) => acc + (taskActualHours[t.id] || 0), 0);
       const planned = p.totalBudgetHours || 1;
       return actual / planned >= 0.8;

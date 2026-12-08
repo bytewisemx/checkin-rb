@@ -115,6 +115,8 @@ export interface TaskNode {
   priority: TaskPriority;
   isBillable: boolean;
   isActive: boolean;
+  /** Checklist de Aplicabilidad: false oculta la actividad del tablero operativo y conteos de horas */
+  isApplicable?: boolean;
   dueDate?: string;
   locationMode?: 'office' | 'client_site';
   locationAddress?: string;

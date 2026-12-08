@@ -45,6 +45,7 @@ export interface TaskDocument {
   notes?: TaskNote[];
   isBillable?: boolean;
   isActive?: boolean;
+  isApplicable?: boolean;
   isExtraordinary?: boolean;
   extraordinaryCategory?: string;
   rubro?: string;
@@ -379,6 +380,7 @@ export async function saveTaskToFirestore(
         : 150,
     isBillable: task.isBillable !== false,
     isActive: task.isActive !== false,
+    isApplicable: task.isApplicable !== false,
     isExtraordinary: Boolean(task.isExtraordinary),
     extraordinaryCategory: (task.extraordinaryCategory || '').trim(),
     createdAt: task.createdAt || new Date().toISOString(),
@@ -553,6 +555,7 @@ function mapRawDocToTaskDocument(docId: string, d: Record<string, any>): TaskDoc
       : [],
     isBillable: d.isBillable !== false,
     isActive: d.isActive !== false,
+    isApplicable: d.isApplicable !== false,
     isExtraordinary: Boolean(d.isExtraordinary),
     extraordinaryCategory: d.extraordinaryCategory ? String(d.extraordinaryCategory) : '',
     createdAt: String(d.createdAt || d.created_at || new Date().toISOString()),
@@ -1083,4 +1086,148 @@ export async function returnTaskReviewInFirestore(
   });
 
   return { success: true };
+}
+
+export interface ApplicabilityUpdateItem {
+  taskId: string;
+  isApplicable: boolean;
+  budgetedHours: number;
+  taskTitle?: string;
+}
+
+/**
+ * Actualiza en lote (writeBatch) el estado `isApplicable` (Aplica / No Aplica) de las actividades
+ * de un servicio ya creado, recalcula el total de horas presupuestadas en `projects/{projectId}`,
+ * actualiza el estado local de Zustand y registra `SERVICE_SCOPE_UPDATED` en `audit_logs`.
+ */
+export async function updateTasksApplicabilityInFirestore(params: {
+  projectId: string;
+  projectName: string;
+  allProjectTaskUpdates: ApplicabilityUpdateItem[];
+  changedItems: ApplicabilityUpdateItem[];
+  actor: {
+    uid: string;
+    name: string;
+    email?: string;
+    role: string;
+  };
+}): Promise<{ success: boolean; totalBudgetHours: number; error?: string }> {
+  const { projectId, projectName, allProjectTaskUpdates, changedItems, actor } = params;
+  const nowIso = new Date().toISOString();
+
+  // Calcular nuevo presupuesto total sumando únicamente las actividades que SÍ aplican
+  const applicableHours = Number(
+    allProjectTaskUpdates
+      .filter((item) => item.isApplicable)
+      .reduce((acc, item) => acc + Math.max(0, Number(item.budgetedHours) || 0), 0)
+      .toFixed(2)
+  );
+  const applicableMinutes = Math.round(applicableHours * 60);
+
+  // 1. Actualizar inmediatamente en useRayonerStore (tareas + proyecto)
+  try {
+    const updateMap = new Map<string, boolean>();
+    changedItems.forEach((item) => updateMap.set(item.taskId, item.isApplicable));
+
+    useRayonerStore.setState((state) => ({
+      tasks: state.tasks.map((t) =>
+        updateMap.has(t.id)
+          ? { ...t, isApplicable: updateMap.get(t.id)! }
+          : t
+      ),
+      projects: state.projects.map((p) =>
+        p.id === projectId
+          ? {
+              ...p,
+              totalBudgetHours: applicableHours,
+              plannedMinutes: applicableMinutes,
+            }
+          : p
+      ),
+    }));
+  } catch (stErr) {
+    console.warn('[taskService] Error actualizando Zustand en checklist de aplicabilidad:', stErr);
+  }
+
+  // 2. Persistir en Firestore mediante writeBatch atómico (lotes de hasta 400 ops)
+  if (isFirebaseConfigured() && db && changedItems.length > 0) {
+    try {
+      const BATCH_SIZE = 400;
+      let currentBatch = writeBatch(db);
+      let opCount = 0;
+      const batches: Array<ReturnType<typeof writeBatch>> = [];
+
+      // Actualizar horas presupuestadas totales en el servicio padre
+      currentBatch.set(
+        doc(db, 'projects', projectId),
+        {
+          totalBudgetHours: applicableHours,
+          plannedMinutes: applicableMinutes,
+          updatedAt: nowIso,
+        },
+        { merge: true }
+      );
+      opCount++;
+
+      for (const item of changedItems) {
+        if (opCount >= BATCH_SIZE) {
+          batches.push(currentBatch);
+          currentBatch = writeBatch(db);
+          opCount = 0;
+        }
+        currentBatch.set(
+          doc(db, 'tasks', item.taskId),
+          {
+            isApplicable: item.isApplicable,
+            updatedAt: nowIso,
+          },
+          { merge: true }
+        );
+        opCount++;
+      }
+
+      if (opCount > 0) batches.push(currentBatch);
+
+      for (const b of batches) {
+        await b.commit();
+      }
+      trackFirestoreWrite(1 + changedItems.length);
+    } catch (dbErr: any) {
+      console.error('[taskService] Error en writeBatch de Checklist de Aplicabilidad:', dbErr);
+      return {
+        success: false,
+        totalBudgetHours: applicableHours,
+        error: dbErr?.message || 'Error al guardar cambios del checklist en Firestore.',
+      };
+    }
+  }
+
+  // 3. Registrar trazabilidad en audit_logs (`SERVICE_SCOPE_UPDATED`)
+  if (changedItems.length > 0) {
+    const enabledCount = changedItems.filter((c) => c.isApplicable).length;
+    const disabledCount = changedItems.filter((c) => !c.isApplicable).length;
+    const applicableTotalCount = allProjectTaskUpdates.filter((i) => i.isApplicable).length;
+
+    await logSystemMovement({
+      eventType: 'SERVICE_SCOPE_UPDATED',
+      actorId: actor.uid,
+      actorName: actor.name,
+      actorEmail: actor.email || '',
+      actorRole: actor.role,
+      targetResource: `Checklist de Alcance: ${projectName}`,
+      newValue: applicableHours,
+      details: `Checklist de aplicabilidad actualizado en "${projectName}": ${enabledCount} actividad(es) activada(s) y ${disabledCount} marcada(s) como No Aplica. Alcance vigente: ${applicableTotalCount} de ${allProjectTaskUpdates.length} actividades (${applicableHours}h presupuestadas).`,
+      metadata: {
+        action: 'checklist_updated',
+        projectId,
+        enabledCount,
+        disabledCount,
+        applicableTotalCount,
+        totalActivities: allProjectTaskUpdates.length,
+        totalBudgetHours: applicableHours,
+      },
+    });
+  }
+
+  return { success: true, totalBudgetHours: applicableHours };
 }

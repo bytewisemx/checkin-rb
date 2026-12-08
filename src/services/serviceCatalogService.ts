@@ -787,7 +787,8 @@ export function calculateTemplateTotalHours(rubros: ServiceTemplateRubro[]): num
   if (!Array.isArray(rubros)) return 0;
   const sum = rubros.reduce((acc, rubro) => {
     const rubroSum = (rubro.activities || []).reduce(
-      (actAcc, act) => actAcc + (Number(act.budgetedHours) || 0),
+      (actAcc, act) =>
+        act.isApplicable === false ? actAcc : actAcc + (Number(act.budgetedHours) || 0),
       0
     );
     return acc + rubroSum;

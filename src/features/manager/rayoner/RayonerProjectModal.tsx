@@ -20,6 +20,10 @@ import { TimeInputSexagesimal } from '../../../components/common/TimeInputSexage
 import { CreateCompanyModal } from './CreateCompanyModal';
 import { ServiceStructureEditor } from './ServiceStructureEditor';
 import {
+  ServiceApplicabilityChecklist,
+  type ChecklistRubroGroup,
+} from './ServiceApplicabilityChecklist';
+import {
   getServiceCatalog,
   SERVICE_AUDITORIA_ESTADOS_FINANCIEROS_2026,
   SERVICE_DICTAMEN_FISCAL_IMSS,
@@ -82,8 +86,8 @@ export function RayonerProjectModal({
   const existingProject = projectId ? projects.find((p) => p.id === projectId) : null;
   const isEditing = !!existingProject;
 
-  // Control de Pasos: 1 = Definición del Servicio, 2 = Equipo y Asignación Inicial
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  // Control de Pasos: 1 = Definición y Estructura, 2 = Equipo y Asignación, 3 = Checklist de Aplicabilidad (Opcional)
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
 
   // Modalidad: Catálogo de Servicios vs Nuevo Servicio en Blanco
   const [creationMode, setCreationMode] = useState<'catalog' | 'blank'>('catalog');
@@ -229,6 +233,102 @@ export function RayonerProjectModal({
   ) => {
     setCatalogRubros(nextRubros);
     setTotalBudgetHours(nextTotalHours);
+  };
+
+  // Mapeo de rubros a estructura del Checklist de Aplicabilidad (Paso 3)
+  const checklistGroups = useMemo<ChecklistRubroGroup[]>(() => {
+    let seq = 0;
+    return catalogRubros.map((r, rIdx) => ({
+      key: `r-${rIdx}`,
+      number: r.number,
+      name: r.name,
+      activities: (r.activities || []).map((act, aIdx) => {
+        seq += 1;
+        return {
+          key: `r-${rIdx}__a-${aIdx}`,
+          activityNumber: act.activityNumber || seq,
+          procedimiento: act.procedimiento || 'Actividad sin título',
+          papelTrabajo: act.papelTrabajo,
+          cuentaContable: act.cuentaContable,
+          fase: act.fase,
+          budgetedHours: Number(act.budgetedHours) || 0,
+          isApplicable: act.isApplicable !== false,
+        };
+      }),
+    }));
+  }, [catalogRubros]);
+
+  const plannedActivitiesTotal = useMemo(
+    () => catalogRubros.reduce((acc, r) => acc + (r.activities?.length || 0), 0),
+    [catalogRubros]
+  );
+
+  const applicableActivitiesTotal = useMemo(
+    () =>
+      catalogRubros.reduce(
+        (acc, r) =>
+          acc + (r.activities || []).filter((a) => a.isApplicable !== false).length,
+        0
+      ),
+    [catalogRubros]
+  );
+
+  const handleChecklistToggleActivity = (activityKey: string, nextApplicable: boolean) => {
+    const match = /^r-(\d+)__a-(\d+)$/.exec(activityKey);
+    if (!match) return;
+    const rIdx = Number(match[1]);
+    const aIdx = Number(match[2]);
+    setCatalogRubros((prev) => {
+      const next = prev.map((r, ri) => {
+        if (ri !== rIdx) return r;
+        return {
+          ...r,
+          activities: r.activities.map((a, ai) =>
+            ai === aIdx ? { ...a, isApplicable: nextApplicable } : a
+          ),
+        };
+      });
+      setTotalBudgetHours(calculateTemplateTotalHours(next));
+      return next;
+    });
+  };
+
+  const handleChecklistToggleRubro = (rubroKey: string, nextApplicable: boolean) => {
+    const match = /^r-(\d+)$/.exec(rubroKey);
+    if (!match) return;
+    const rIdx = Number(match[1]);
+    setCatalogRubros((prev) => {
+      const next = prev.map((r, ri) =>
+        ri === rIdx
+          ? { ...r, activities: r.activities.map((a) => ({ ...a, isApplicable: nextApplicable })) }
+          : r
+      );
+      setTotalBudgetHours(calculateTemplateTotalHours(next));
+      return next;
+    });
+  };
+
+  const handleChecklistToggleAll = (nextApplicable: boolean) => {
+    setCatalogRubros((prev) => {
+      const next = prev.map((r) => ({
+        ...r,
+        activities: r.activities.map((a) => ({ ...a, isApplicable: nextApplicable })),
+      }));
+      setTotalBudgetHours(calculateTemplateTotalHours(next));
+      return next;
+    });
+  };
+
+  const handleOpenChecklistStep = () => {
+    if (!leadUserId) {
+      addToast('Debes asignar un Encargado del Servicio antes de abrir el checklist.', 'error');
+      return;
+    }
+    if (!secondMemberId) {
+      addToast('Debes asignar al menos un Segundo Colaborador operativo antes de abrir el checklist.', 'error');
+      return;
+    }
+    setCurrentStep(3);
   };
 
   // Si aún no había empresa seleccionada y aparece la primera, seleccionarla
@@ -507,8 +607,11 @@ export function RayonerProjectModal({
       });
 
       addProjectWithActivities(projectPayload, flatActivities);
+      const excludedCount = flatActivities.filter((a) => a.isApplicable === false).length;
       addToast(
-        `Servicio "${name.trim()}" creado con ${catalogRubros.length} rubros y ${flatActivities.length} actividades configuradas.`,
+        excludedCount > 0
+          ? `Servicio "${name.trim()}" creado con ${flatActivities.length - excludedCount} actividades aplicables (${excludedCount} excluidas como No Aplica).`
+          : `Servicio "${name.trim()}" creado con ${catalogRubros.length} rubros y ${flatActivities.length} actividades configuradas.`,
         'success'
       );
     } else {
@@ -540,7 +643,9 @@ export function RayonerProjectModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fade-in">
       <div
         className={`bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full ${
-          showRubrosEstimation && currentStep === 1 ? 'max-w-4xl' : 'max-w-2xl'
+          (showRubrosEstimation && currentStep === 1) || currentStep === 3
+            ? 'max-w-4xl'
+            : 'max-w-2xl'
         } max-h-[90vh] overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col transition-all`}
       >
         {/* Cabecera del Modal con Navegación de Pasos */}
@@ -552,7 +657,9 @@ export function RayonerProjectModal({
               </span>
               {!isEditing && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
-                  Paso {currentStep} de 2
+                  {currentStep === 3
+                    ? 'Checklist de Alcance'
+                    : `Paso ${currentStep} de 2`}
                 </span>
               )}
             </div>
@@ -561,12 +668,16 @@ export function RayonerProjectModal({
                 ? isEditing
                   ? 'Editar Parámetros del Servicio'
                   : 'Nuevo Servicio'
-                : 'Paso 2: Equipo y Asignación Inicial'}
+                : currentStep === 2
+                ? 'Paso 2: Equipo y Asignación Inicial'
+                : 'Checklist de Aplicabilidad de Actividades'}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {currentStep === 1
-                ? 'Define la empresa, el tipo de servicio y las horas estimadas de ejecución.'
-                : 'Asigna al Encargado del Servicio y al Segundo Colaborador para auto-asignar las actividades.'}
+                ? 'Define la empresa, el tipo de servicio y personaliza rubros, actividades y horas.'
+                : currentStep === 2
+                ? 'Asigna al Encargado del Servicio y al equipo operativo. Luego podrás depurar el checklist o crear el servicio directamente.'
+                : 'Marca qué actividades aplican a este cliente. Las marcadas como No Aplica se ocultarán del tablero y no sumarán horas.'}
             </p>
           </div>
 
@@ -1182,24 +1293,81 @@ export function RayonerProjectModal({
               </span>
             </div>
 
-            {/* Botones de Navegación del Paso 2 */}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+            {/* Botones de Navegación del Paso 2 (Opción de Checklist o Creación Directa) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setCurrentStep(1)}
-                className="flex items-center px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer gap-1.5"
+                className="flex items-center justify-center px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer gap-1.5"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Volver al Paso 1</span>
               </button>
 
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {!isEditing && plannedActivitiesTotal > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleOpenChecklistStep}
+                    className="px-3.5 py-2 border border-blue-300 text-blue-800 hover:bg-blue-50 dark:border-blue-700 dark:text-sky-300 dark:hover:bg-blue-950/40 bg-white dark:bg-slate-900 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  >
+                    Configurar Checklist de Actividades
+                  </button>
+                )}
+
+                <button
+                  type="submit"
+                  className="flex items-center px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-all cursor-pointer gap-1.5"
+                >
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>
+                    {isEditing
+                      ? 'Guardar Cambios del Servicio'
+                      : plannedActivitiesTotal > 0
+                      ? 'Omitir Checklist y Crear Servicio'
+                      : 'Crear Servicio'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {/* ------------------------------------------------------------- */}
+        {/* PASO 3 (OPCIONAL): CHECKLIST DE APLICABILIDAD DE ACTIVIDADES */}
+        {/* ------------------------------------------------------------- */}
+        {currentStep === 3 && !isEditing && (
+          <form onSubmit={handleFinalSave} className="p-6 space-y-4 overflow-y-auto flex-1">
+            <ServiceApplicabilityChecklist
+              groups={checklistGroups}
+              onToggleActivity={handleChecklistToggleActivity}
+              onToggleRubro={handleChecklistToggleRubro}
+              onToggleAll={handleChecklistToggleAll}
+              maxHeightClass="max-h-[48vh]"
+            />
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
               <button
-                type="submit"
-                className="flex items-center px-5 py-2.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer gap-1.5"
+                type="button"
+                onClick={() => setCurrentStep(2)}
+                className="flex items-center justify-center px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer gap-1.5"
               >
-                <Check className="w-4 h-4 stroke-[2.5]" />
-                <span>{isEditing ? 'Guardar Cambios del Servicio' : 'Crear Servicio y Asignar Actividades'}</span>
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Volver al Paso 2</span>
               </button>
+
+              <div className="flex items-center justify-end gap-2">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums hidden sm:inline">
+                  {applicableActivitiesTotal} aplicables • {totalBudgetHours.toFixed(1)}h
+                </span>
+                <button
+                  type="submit"
+                  className="flex items-center px-4.5 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-all cursor-pointer gap-1.5"
+                >
+                  <Check className="w-4 h-4 stroke-[2.5]" />
+                  <span>Confirmar Checklist y Crear Servicio</span>
+                </button>
+              </div>
             </div>
           </form>
         )}

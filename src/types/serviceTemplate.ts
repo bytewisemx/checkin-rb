@@ -17,6 +17,8 @@ export interface ServiceTemplateActivity {
   perfilSugerido: SuggestedRole;
   budgetedHours: number;
   unbudgetedHours?: number;
+  /** true = Aplica (por defecto), false = No Aplica (excluida del tablero y presupuesto) */
+  isApplicable?: boolean;
   status?: ActivityReviewStatus;
   assignedUserIds?: string[];
   leadUserId?: string | null;

@@ -22,7 +22,7 @@ export function ProjectTasksDrawerModal({
 
   const projectTasks = useMemo(() => {
     if (!project) return [];
-    return tasks.filter((t) => t.projectId === project.id);
+    return tasks.filter((t) => t.projectId === project.id && t.isApplicable !== false);
   }, [project, tasks]);
 
   const client = useMemo(() => {

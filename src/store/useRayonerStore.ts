@@ -418,6 +418,7 @@ export const useRayonerStore = create<RayonerState>()(
             priority: 'medium',
             isBillable: true,
             isActive: true,
+            isApplicable: act.isApplicable !== false,
             companyId: projObj?.clientId || '',
             companyName: companyObj?.commercialName || companyObj?.name || '',
             projectName: projObj?.name || '',
@@ -579,6 +580,7 @@ export const useRayonerStore = create<RayonerState>()(
           budgetedHours: taskData.budgetedHours ?? Number((plannedMin / 60).toFixed(4)),
           loggedMinutes: taskData.loggedMinutes ?? 0,
           isActive: true,
+          isApplicable: taskData.isApplicable !== false,
         };
 
         set((state) => ({
@@ -617,6 +619,7 @@ export const useRayonerStore = create<RayonerState>()(
           locationRadiusMeters: newTask.locationRadiusMeters || 150,
           isBillable: newTask.isBillable !== false,
           isActive: true,
+          isApplicable: newTask.isApplicable !== false,
           isExtraordinary: Boolean(newTask.isExtraordinary),
           extraordinaryCategory: newTask.extraordinaryCategory || '',
           rubro: newTask.rubro,
@@ -782,6 +785,7 @@ export const useRayonerStore = create<RayonerState>()(
           locationRadiusMeters: mergedTask.locationRadiusMeters || 150,
           isBillable: mergedTask.isBillable !== false,
           isActive: mergedTask.isActive !== false,
+          isApplicable: mergedTask.isApplicable !== false,
           rubro: mergedTask.rubro,
           rubroNumber: mergedTask.rubroNumber,
           cuentaContable: mergedTask.cuentaContable,

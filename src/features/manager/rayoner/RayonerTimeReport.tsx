@@ -43,10 +43,10 @@ export function RayonerTimeReport({ initialProjectId }: RayonerTimeReportProps) 
     return clients.find(c => c.id === currentProject.clientId);
   }, [currentProject, clients]);
 
-  // Tareas principales y subtareas del proyecto seleccionado
+  // Tareas principales y subtareas aplicables del proyecto seleccionado
   const projectTasks = useMemo(() => {
     if (!currentProject) return [];
-    return tasks.filter(t => t.projectId === currentProject.id);
+    return tasks.filter(t => t.projectId === currentProject.id && t.isApplicable !== false);
   }, [currentProject, tasks]);
 
   // Cálculos consolidados del proyecto

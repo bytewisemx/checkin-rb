@@ -671,7 +671,9 @@ export function ClientsDirectoryView() {
                 ) : (
                   <div className="divide-y divide-slate-200 dark:divide-slate-800/40">
                     {detailData.companyProjects.map((proj) => {
-                      const projTasks = tasks.filter((t) => t.projectId === proj.id);
+                      const projTasks = tasks.filter(
+                        (t) => t.projectId === proj.id && t.isApplicable !== false
+                      );
                       const mins = projTasks.reduce(
                         (acc, t) => acc + Math.round((taskActualHours[t.id] || 0) * 60),
                         0

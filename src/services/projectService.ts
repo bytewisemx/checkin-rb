@@ -430,6 +430,7 @@ export async function saveProjectWithActivitiesBatch(
       locationMode: act.locationMode || 'office',
       isBillable: act.isBillable !== false,
       isActive: act.isActive !== false,
+      isApplicable: act.isApplicable !== false,
       rubro: (act as any).rubro || '',
       rubroNumber: typeof (act as any).rubroNumber === 'number' ? (act as any).rubroNumber : undefined,
       cuentaContable: (act as any).cuentaContable || '',

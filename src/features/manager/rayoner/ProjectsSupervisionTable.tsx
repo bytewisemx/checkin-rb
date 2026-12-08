@@ -85,9 +85,9 @@ export function ProjectsSupervisionTable({
         return true;
       }
 
-      // Condición 2: El Supervisor tiene al menos una actividad asignada dentro de ese proyecto
+      // Condición 2: El Supervisor tiene al menos una actividad aplicable asignada dentro de ese proyecto
       const hasAssignedTask = tasks.some((t) => {
-        if (t.projectId !== project.id) return false;
+        if (t.projectId !== project.id || t.isApplicable === false) return false;
         if (t.leadUserId === currentUid) return true;
         if (t.assignedToId === currentUid || t.assigned_to === currentUid) return true;
         if (Array.isArray(t.assignedToIds) && t.assignedToIds.includes(currentUid)) return true;
@@ -166,7 +166,7 @@ export function ProjectsSupervisionTable({
   const enrichedProjects = useMemo(() => {
     return visibleProjectsForRole.map((project) => {
       const client = clients.find((c) => c.id === project.clientId);
-      const projectTasks = tasks.filter((t) => t.projectId === project.id);
+      const projectTasks = tasks.filter((t) => t.projectId === project.id && t.isApplicable !== false);
 
       // Total de horas consumidas
       const consumedHours = projectTasks.reduce(
@@ -520,7 +520,7 @@ export function ProjectsSupervisionTable({
                   activeWorker,
                 }) => {
                   const isExpanded = expandedProjectIds.has(project.id);
-                  const projectTasks = tasks.filter((t) => t.projectId === project.id);
+                  const projectTasks = tasks.filter((t) => t.projectId === project.id && t.isApplicable !== false);
 
                   const bluePalette = [
                     'bg-blue-700 text-white',
@@ -859,7 +859,7 @@ export function ProjectsSupervisionTable({
         onClose={() => setDetailsDrawerProject(null)}
         project={detailsDrawerProject}
         client={clients.find((c) => c.id === detailsDrawerProject?.clientId) || null}
-        projectTasks={tasks.filter((t) => t.projectId === detailsDrawerProject?.id)}
+        projectTasks={tasks.filter((t) => t.projectId === detailsDrawerProject?.id && t.isApplicable !== false)}
         teamMembers={teamMembers}
         onOpenTasksDrawer={() => {
           if (detailsDrawerProject) {

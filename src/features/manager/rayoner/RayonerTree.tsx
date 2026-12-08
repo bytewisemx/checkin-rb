@@ -232,7 +232,7 @@ export function RayonerTree({ onOpenTaskModal, onSelectProjectForReport }: Rayon
     >();
 
     projects.forEach((p) => {
-      const pTasks = tasks.filter((t) => t.projectId === p.id);
+      const pTasks = tasks.filter((t) => t.projectId === p.id && t.isApplicable !== false);
       let totalActual = 0;
       let completedCount = 0;
       const assignedIds = new Set<string>();
@@ -298,6 +298,7 @@ export function RayonerTree({ onOpenTaskModal, onSelectProjectForReport }: Rayon
       const matchTasks = tasks.some(
         (t) =>
           t.projectId === project.id &&
+          t.isApplicable !== false &&
           (t.name.toLowerCase().includes(q) ||
             (t.assigned_to && t.assigned_to.toLowerCase().includes(q)))
       );
@@ -613,7 +614,10 @@ export function RayonerTree({ onOpenTaskModal, onSelectProjectForReport }: Rayon
                                 ) : (
                                   clientProjects.map((project) => {
                                     const projectTasks = tasks.filter(
-                                      (t) => t.projectId === project.id && !t.parentTaskId
+                                      (t) =>
+                                        t.projectId === project.id &&
+                                        !t.parentTaskId &&
+                                        t.isApplicable !== false
                                     );
                                     const isProjectExpanded = expandedNodes[project.id] ?? true;
                                     const stats = projectStatsMap.get(project.id);

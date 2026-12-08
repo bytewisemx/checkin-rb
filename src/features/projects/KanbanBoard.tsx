@@ -184,6 +184,7 @@ export function KanbanBoard() {
     const leadUserIds = [currentUserId, currentMember?.id, auth?.currentUser?.uid].filter(Boolean) as string[];
 
     return tasks.filter((t) => {
+      if (t.isApplicable === false) return false;
       if (doesTaskBelongToUser(t, userIdentity, assignedTaskIds)) return true;
 
       // Si el usuario (Colaborador o Supervisor) está designado como Encargado en el proyecto de esta tarea
@@ -252,7 +253,7 @@ export function KanbanBoard() {
     const rubros = new Set<string>();
     const sourceTasks =
       isExecutiveRole && (selectedProjectId !== 'all' || selectedClientId !== 'all' || userAssignedTasks.length === 0)
-        ? tasks
+        ? tasks.filter((t) => t.isApplicable !== false)
         : userAssignedTasks;
     sourceTasks.forEach((t) => {
       if (t.rubro) rubros.add(t.rubro);
@@ -319,9 +320,9 @@ export function KanbanBoard() {
       isExecutiveRole &&
       (selectedProjectId !== 'all' || selectedClientId !== 'all' || userAssignedTasks.length === 0)
     ) {
-      result = tasks.filter((t) => t.isActive !== false);
+      result = tasks.filter((t) => t.isActive !== false && t.isApplicable !== false);
     } else {
-      result = [...userAssignedTasks];
+      result = userAssignedTasks.filter((t) => t.isApplicable !== false);
     }
 
     if (selectedClientId === 'extraordinary') {

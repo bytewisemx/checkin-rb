@@ -81,10 +81,16 @@ export function StartTaskModal({
   // - Supervisor y Colaborador: sus tareas asignadas o supervisadas.
   const availableTasks = useMemo(() => {
     if (isExecutiveRole) {
-      return tasks.filter((t) => t.isActive !== false && t.status !== 'completed');
+      return tasks.filter(
+        (t) => t.isActive !== false && t.isApplicable !== false && t.status !== 'completed'
+      );
     }
     return tasks.filter(
-      (t) => myAssignedTaskIds.includes(t.id) && t.isActive !== false && t.status !== 'completed'
+      (t) =>
+        myAssignedTaskIds.includes(t.id) &&
+        t.isActive !== false &&
+        t.isApplicable !== false &&
+        t.status !== 'completed'
     );
   }, [tasks, myAssignedTaskIds, isExecutiveRole]);
 
