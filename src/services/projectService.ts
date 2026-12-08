@@ -195,6 +195,10 @@ function mapDocToProject(docId: string, d: Record<string, any>): Project {
     createdBy: d.createdBy ? String(d.createdBy) : undefined,
     serviceLeadIds,
     supervisedByMap,
+    readonlyHistoricalUserIds: normalizeStringArray(
+      Array.isArray(d.readonlyHistoricalUserIds) ? d.readonlyHistoricalUserIds : []
+    ),
+    handoverHistory: Array.isArray(d.handoverHistory) ? d.handoverHistory : undefined,
     teamId: teamIds[0] || undefined,
     teamIds,
     deadline: String(d.deadline || ''),
@@ -269,6 +273,10 @@ export async function saveProjectToFirestore(
         gerenteId: gerenteId || project.managerId || '',
         serviceLeadIds,
         supervisedByMap,
+        readonlyHistoricalUserIds: normalizeStringArray(project.readonlyHistoricalUserIds || []),
+        ...(Array.isArray(project.handoverHistory)
+          ? { handoverHistory: project.handoverHistory }
+          : {}),
         teamId: unifiedTeamIds[0] || '',
         teamIds: unifiedTeamIds,
         deadline: project.deadline,
@@ -641,6 +649,13 @@ export function subscribeProjectsFromFirestore(
         q: query(
           collection(db!, 'projects'),
           where('serviceLeadIds', 'array-contains-any', candidateKeys.slice(0, 10))
+        ),
+      });
+      queryDefs.push({
+        key: `readonlyHistoricalUserIds`,
+        q: query(
+          collection(db!, 'projects'),
+          where('readonlyHistoricalUserIds', 'array-contains-any', candidateKeys.slice(0, 10))
         ),
       });
     }

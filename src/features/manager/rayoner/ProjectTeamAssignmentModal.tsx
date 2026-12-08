@@ -3,6 +3,7 @@ import { X, Search, Check, UserPlus, ShieldCheck } from 'lucide-react';
 import { useRayonerStore } from '../../../store/useRayonerStore';
 import { useCheckinStore } from '../../../store/useCheckinStore';
 import { normalizeRole } from '../../../services/rbac';
+import { MemberHandoverModal } from './MemberHandoverModal';
 import type { Project, TeamMember } from '../../../types/rayoner';
 
 interface ProjectTeamAssignmentModalProps {
@@ -105,6 +106,7 @@ export function ProjectTeamAssignmentModal({
   const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
   const [serviceLeadIds, setServiceLeadIds] = useState<Set<string>>(new Set());
   const [supervisedByMap, setSupervisedByMap] = useState<Record<string, string>>({});
+  const [handoverTargetMember, setHandoverTargetMember] = useState<TeamMember | null>(null);
 
   // Sincronizar al abrir el modal con el proyecto seleccionado
   const [lastProjectId, setLastProjectId] = useState<string | null>(null);
@@ -313,6 +315,10 @@ export function ProjectTeamAssignmentModal({
             const isAssigned = selectedUserIds.has(member.id);
             const isEncargado = isAssigned && serviceLeadIds.has(member.id);
             const isLeader = member.id === project.leadUserId;
+            const isReadOnlyHistorical =
+              !isAssigned &&
+              Array.isArray(project.readonlyHistoricalUserIds) &&
+              project.readonlyHistoricalUserIds.includes(member.id);
             const photo = (member as any).photoURL || (member as any).avatarUrl;
             const availableLeadsForMember = Array.from(serviceLeadIds).filter(
               (lid) => lid !== member.id && selectedUserIds.has(lid)
@@ -363,6 +369,11 @@ export function ProjectTeamAssignmentModal({
                             Responsable
                           </span>
                         )}
+                        {isReadOnlyHistorical && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                            Solo lectura histórica
+                          </span>
+                        )}
                       </div>
                       <span className="text-[11px] text-slate-400 dark:text-slate-500 block truncate">
                         {member.roleTitle || member.team || 'Colaborador'} • {member.email}
@@ -385,23 +396,36 @@ export function ProjectTeamAssignmentModal({
                   </div>
                 </div>
 
-                {/* Configuración Operativa del Encargado y Supervisión Directa */}
+                {/* Configuración Operativa del Encargado, Supervisión Directa y Relevo */}
                 {isAssigned && (
                   <div
                     onClick={(e) => e.stopPropagation()}
                     className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-blue-200/60 dark:border-blue-900/40"
                   >
-                    <button
-                      type="button"
-                      onClick={(e) => handleToggleServiceLead(member.id, e)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                        isEncargado
-                          ? 'bg-blue-800 text-white border-blue-800 hover:bg-blue-900'
-                          : 'bg-white dark:bg-slate-800 text-blue-800 dark:text-sky-300 border-blue-300 dark:border-blue-800 hover:bg-blue-50'
-                      }`}
-                    >
-                      {isEncargado ? 'Quitar Encargado' : 'Designar Encargado'}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleServiceLead(member.id, e)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                          isEncargado
+                            ? 'bg-blue-800 text-white border-blue-800 hover:bg-blue-900'
+                            : 'bg-white dark:bg-slate-800 text-blue-800 dark:text-sky-300 border-blue-300 dark:border-blue-800 hover:bg-blue-50'
+                        }`}
+                      >
+                        {isEncargado ? 'Quitar Encargado' : 'Designar Encargado'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setHandoverTargetMember(member);
+                        }}
+                        className="text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg hover:bg-blue-100 dark:bg-blue-950/40 dark:text-sky-300 dark:border-blue-800 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
+                      >
+                        Relevar / Traspasar
+                      </button>
+                    </div>
 
                     {!isEncargado && availableLeadsForMember.length > 0 && (
                       <div className="flex items-center gap-1.5 text-[11px]">
@@ -439,9 +463,17 @@ export function ProjectTeamAssignmentModal({
 
         {/* Resumen y Acciones */}
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {selectedUserIds.size} de {eligibleTeamMembers.length} participantes operativos seleccionados
-          </span>
+          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span>
+              {selectedUserIds.size} de {eligibleTeamMembers.length} participantes operativos seleccionados
+            </span>
+            {Array.isArray(project.handoverHistory) && project.handoverHistory.length > 0 && (
+              <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-sky-300 dark:border-blue-800">
+                {project.handoverHistory.length}{' '}
+                {project.handoverHistory.length === 1 ? 'relevo registrado' : 'relevos registrados'}
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-2">
             <button
@@ -461,6 +493,23 @@ export function ProjectTeamAssignmentModal({
           </div>
         </div>
       </div>
+
+      {/* Modal de Traspaso / Relevo de Colaborador */}
+      {handoverTargetMember && (
+        <MemberHandoverModal
+          isOpen={Boolean(handoverTargetMember)}
+          onClose={() => setHandoverTargetMember(null)}
+          project={project}
+          outgoingMember={handoverTargetMember}
+          eligibleReplacements={eligibleTeamMembers}
+          onHandoverCompleted={(updatedProject) => {
+            setSelectedUserIds(new Set(updatedProject.assignedUserIds || []));
+            setServiceLeadIds(new Set(updatedProject.serviceLeadIds || []));
+            setSupervisedByMap({ ...(updatedProject.supervisedByMap || {}) });
+            setHandoverTargetMember(null);
+          }}
+        />
+      )}
     </div>
   );
 }

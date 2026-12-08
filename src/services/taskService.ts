@@ -79,6 +79,18 @@ export interface TaskDocument {
     modifiedByName: string;
     modifiedAt: string;
   };
+  handoverHistory?: Array<{
+    handoverId: string;
+    fromUserId: string;
+    fromUserName: string;
+    toUserId: string;
+    toUserName: string;
+    date: string;
+    notes: string;
+    scope: 'execution' | 'review' | 'both';
+    previousProgress?: number;
+    frozenOutgoingHours?: number;
+  }>;
   createdAt: string;
   updatedAt?: string;
 }
@@ -401,6 +413,9 @@ export async function saveTaskToFirestore(
     comments: (task as any).comments,
     isManuallyModified: Boolean((task as any).isManuallyModified),
     manualAdjustment: (task as any).manualAdjustment,
+    handoverHistory: Array.isArray((task as any).handoverHistory)
+      ? (task as any).handoverHistory
+      : undefined,
   };
 
   if (!isFirebaseConfigured() || !db) {
@@ -580,6 +595,7 @@ function mapRawDocToTaskDocument(docId: string, d: Record<string, any>): TaskDoc
     comments: d.comments ? String(d.comments) : undefined,
     isManuallyModified: Boolean(d.isManuallyModified),
     manualAdjustment: typeof d.manualAdjustment === 'object' && d.manualAdjustment !== null ? d.manualAdjustment : undefined,
+    handoverHistory: Array.isArray(d.handoverHistory) ? d.handoverHistory : undefined,
   };
 }
 
@@ -682,21 +698,51 @@ export async function commitShiftTaskAllocationsToFirestore(
     const batch = writeBatch(db);
     const nowIso = new Date().toISOString();
 
-    validEntries.forEach((entry) => {
+    const currentStoreTasks = useRayonerStore.getState().tasks;
+
+    const buildTaskHoursPayload = (entry: (typeof validEntries)[number]) => {
+      const existingTask = currentStoreTasks.find((t) => t.id === entry.taskId);
+      const existingMap: Record<string, number> = { ...(existingTask?.hoursByUser || {}) };
+      const otherUsersHours = Object.entries(existingMap).reduce((acc, [uid, h]) => {
+        if (actorId && uid === actorId) return acc;
+        return acc + Math.max(0, Number(h) || 0);
+      }, 0);
+
       const targetMins =
         entry.cumulativeMinutes !== undefined
           ? toIntegerMinutes(entry.cumulativeMinutes)
           : toIntegerMinutes(entry.minutes);
 
-      const totalHours = Number((targetMins / 60).toFixed(2));
-      const patchPayload: Record<string, any> = {
-        loggedMinutes: targetMins,
-        totalActualHours: totalHours,
+      // Integridad histórica: el colaborador entrante suma solo sus propias horas sin alterar hoursByUser de otros
+      let actorHours = Number((targetMins / 60).toFixed(2));
+      let combinedTotalHours = actorHours;
+      let combinedLoggedMinutes = targetMins;
+
+      if (actorId && otherUsersHours > 0) {
+        const deltaHours = Number((toIntegerMinutes(entry.minutes) / 60).toFixed(2));
+        const prevActorHours = Math.max(0, Number(existingMap[actorId] || 0));
+        actorHours =
+          entry.cumulativeMinutes !== undefined
+            ? Number(Math.max(prevActorHours, Number((targetMins / 60).toFixed(2)) - otherUsersHours, prevActorHours + deltaHours).toFixed(2))
+            : Number((prevActorHours + deltaHours).toFixed(2));
+        combinedTotalHours = Number((otherUsersHours + actorHours).toFixed(2));
+        combinedLoggedMinutes = Math.round(combinedTotalHours * 60);
+      }
+
+      const payload: Record<string, any> = {
+        loggedMinutes: combinedLoggedMinutes,
+        totalActualHours: combinedTotalHours,
         updatedAt: nowIso,
       };
       if (actorId) {
-        patchPayload[`hoursByUser.${actorId}`] = totalHours;
+        // Merge profundo seguro en Firestore: preserva intactas las llaves de colaboradores salientes/históricos
+        payload.hoursByUser = { [actorId]: actorHours };
       }
+      return payload;
+    };
+
+    validEntries.forEach((entry) => {
+      const patchPayload = buildTaskHoursPayload(entry);
 
       // Si es extraordinaria, incluir metadatos de creación
       if (entry.isExtraordinary) {
@@ -724,20 +770,8 @@ export async function commitShiftTaskAllocationsToFirestore(
       let anySingleSucceeded = false;
       for (const entry of validEntries) {
         try {
-          const targetMins =
-            entry.cumulativeMinutes !== undefined
-              ? toIntegerMinutes(entry.cumulativeMinutes)
-              : toIntegerMinutes(entry.minutes);
-
-          const totalHours = Number((targetMins / 60).toFixed(2));
-          const singlePayload: Record<string, any> = {
-            loggedMinutes: targetMins,
-            totalActualHours: totalHours,
-            updatedAt: new Date().toISOString(),
-          };
-          if (actorId) {
-            singlePayload[`hoursByUser.${actorId}`] = totalHours;
-          }
+          const singlePayload = buildTaskHoursPayload(entry);
+          singlePayload.updatedAt = new Date().toISOString();
           if (entry.title) singlePayload.title = entry.title;
           if (actorId) {
             singlePayload.assignedTo = actorId;

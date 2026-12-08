@@ -148,6 +148,20 @@ export function ExecutiveAuditLogView() {
             Invitación Emitida
           </span>
         );
+      case 'PROJECT_MEMBER_HANDOVER':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-800 dark:bg-blue-950/50 dark:text-sky-300 border border-blue-200 dark:border-blue-800">
+            <ArrowRight className="w-3 h-3" />
+            Relevo de Colaborador
+          </span>
+        );
+      case 'SERVICE_SCOPE_UPDATED':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-blue-900 dark:bg-slate-800 dark:text-sky-300 border border-slate-200 dark:border-slate-700">
+            <Activity className="w-3 h-3" />
+            Alcance de Servicio
+          </span>
+        );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -261,6 +275,8 @@ export function ExecutiveAuditLogView() {
               className="bg-transparent text-xs text-slate-700 dark:text-slate-300 font-medium focus:outline-hidden cursor-pointer"
             >
               <option value="ALL">Todos los Movimientos</option>
+              <option value="PROJECT_MEMBER_HANDOVER">Relevos de Colaborador</option>
+              <option value="SERVICE_SCOPE_UPDATED">Cambios de Alcance</option>
               <option value="REPORT_DOWNLOADED">Descargas de Informes</option>
               <option value="PROJECT_BUDGET_EDITED">Ajustes de Presupuesto</option>
               <option value="STATUS_CHANGED">Cambios de Estado</option>

@@ -8,7 +8,9 @@ export type AuditEventType =
   | 'ATTENDANCE_ADJUSTED'
   | 'USER_ROLE_CHANGED'
   | 'INVITATION_CREATED'
-  | 'INVITATION_REVOKED';
+  | 'INVITATION_REVOKED'
+  | 'SERVICE_SCOPE_UPDATED'
+  | 'PROJECT_MEMBER_HANDOVER';
 
 export interface AuditLogEntry {
   id: string;

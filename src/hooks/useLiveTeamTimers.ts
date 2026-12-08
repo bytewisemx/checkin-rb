@@ -179,14 +179,29 @@ export function useOperationalCatalogSync() {
           const nextUserTaskActualHours = { ...state.userTaskActualHours };
 
           tasks.forEach((t) => {
-            if (typeof t.loggedMinutes === 'number' && t.loggedMinutes >= 0) {
+            // Si existe desglose exacto `hoursByUser`, preservar cada usuario sin mezclar historiales de relevo
+            const hoursEntries = t.hoursByUser ? Object.entries(t.hoursByUser) : [];
+            if (hoursEntries.length > 0) {
+              let sumByUser = 0;
+              hoursEntries.forEach(([uid, h]) => {
+                const hrs = Math.max(0, Number(h) || 0);
+                sumByUser += hrs;
+                nextUserTaskActualHours[`${t.id}_${uid}`] = Number(hrs.toFixed(4));
+              });
+              const loggedFromMinutes =
+                typeof t.loggedMinutes === 'number' && t.loggedMinutes >= 0
+                  ? Number((t.loggedMinutes / 60).toFixed(4))
+                  : 0;
+              nextTaskActualHours[t.id] = Number(
+                Math.max(sumByUser, loggedFromMinutes, Number(t.totalActualHours || 0)).toFixed(4)
+              );
+            } else if (typeof t.loggedMinutes === 'number' && t.loggedMinutes >= 0) {
               const loggedHours = Number((t.loggedMinutes / 60).toFixed(4));
               nextTaskActualHours[t.id] = loggedHours;
               const assigneeKey = t.assignedToId || t.assigned_to;
               if (assigneeKey) {
                 nextUserTaskActualHours[`${t.id}_${assigneeKey}`] = loggedHours;
-              }
-              if (userId) {
+              } else if (userId) {
                 nextUserTaskActualHours[`${t.id}_${userId}`] = loggedHours;
               }
             }

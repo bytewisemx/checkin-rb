@@ -174,6 +174,19 @@ export function ProjectTasksDrawerModal({
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-900">
                         Responsable: {leadDisplayName}
                       </span>
+                      {Array.isArray(task.handoverHistory) &&
+                        task.handoverHistory.length > 0 && (() => {
+                          const latest =
+                            task.handoverHistory[task.handoverHistory.length - 1];
+                          return (
+                            <span
+                              title={`De: ${latest.fromUserName} → Para: ${latest.toUserName} (${new Date(latest.date).toLocaleDateString('es-MX')}) — ${latest.notes}`}
+                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/40 dark:text-sky-300 dark:border-blue-800 cursor-help"
+                            >
+                              Relevo aplicado
+                            </span>
+                          );
+                        })()}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] text-slate-500">

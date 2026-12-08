@@ -34,6 +34,41 @@ export interface Client {
   isActive: boolean;
 }
 
+export interface HandoverRecord {
+  id: string;
+  projectId: string;
+  projectName?: string;
+  fromUserId: string;
+  fromUserName: string;
+  fromUserRole?: string;
+  toUserId: string;
+  toUserName: string;
+  toUserRole?: string;
+  handoverDate: string; // ISO string
+  notes: string;
+  frozenHoursOfOutgoing: number;
+  transferredActivitiesCount: number;
+  transferredTaskIds: string[];
+  transferredReviewCount: number;
+  outgoingAccessMode: 'readonly_historical' | 'removed';
+  executedByUid: string;
+  executedByName: string;
+  executedByRole?: string;
+}
+
+export interface TaskHandoverEntry {
+  handoverId: string;
+  fromUserId: string;
+  fromUserName: string;
+  toUserId: string;
+  toUserName: string;
+  date: string; // ISO string
+  notes: string;
+  scope: 'execution' | 'review' | 'both';
+  previousProgress?: number;
+  frozenOutgoingHours?: number;
+}
+
 export interface Project {
   id: string;
   clientId: string;
@@ -66,6 +101,10 @@ export interface Project {
   serviceLeadIds?: string[];
   /** Mapa { [colaboradorUid]: encargadoUid } para definir qué Encargado revisa a cada colaborador */
   supervisedByMap?: Record<string, string>;
+  /** UIDs de colaboradores salientes que permanecen únicamente en modo Solo Lectura Histórica */
+  readonlyHistoricalUserIds?: string[];
+  /** Historial resumido de actas de relevo de colaboradores en el servicio */
+  handoverHistory?: HandoverRecord[];
   templateId?: string;
   templateName?: string;
   isFromTemplate?: boolean;
@@ -157,6 +196,8 @@ export interface TaskNode {
     modifiedByName: string;
     modifiedAt: string;
   };
+  /** Historial de relevos / traspasos aplicados sobre esta actividad */
+  handoverHistory?: TaskHandoverEntry[];
 }
 
 export interface TaskAssignment {

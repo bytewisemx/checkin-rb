@@ -76,6 +76,7 @@ export function ProjectsSupervisionTable({
       if (project.leadUserId === currentUid) return true;
       if (project.supervisorId === currentUid) return true;
       if (Array.isArray(project.serviceLeadIds) && project.serviceLeadIds.includes(currentUid)) return true;
+      if (Array.isArray(project.readonlyHistoricalUserIds) && project.readonlyHistoricalUserIds.includes(currentUid)) return true;
       if (Array.isArray(project.assignedUserIds) && project.assignedUserIds.includes(currentUid)) return true;
       if (Array.isArray(project.assignedToIds) && project.assignedToIds.includes(currentUid)) return true;
       if (

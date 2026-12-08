@@ -709,6 +709,19 @@ export function KanbanBoard() {
                             )}
 
                             <div className="flex items-center space-x-1.5 shrink-0">
+                              {Array.isArray(task.handoverHistory) &&
+                                task.handoverHistory.length > 0 && (() => {
+                                  const latest =
+                                    task.handoverHistory[task.handoverHistory.length - 1];
+                                  return (
+                                    <span
+                                      title={`De: ${latest.fromUserName} → Para: ${latest.toUserName} (${new Date(latest.date).toLocaleDateString('es-MX')}) — ${latest.notes}`}
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-sky-300 border border-blue-200 dark:border-blue-800 cursor-help"
+                                    >
+                                      Relevo aplicado
+                                    </span>
+                                  );
+                                })()}
                               {task.isManuallyModified && (
                                 <span
                                   title={

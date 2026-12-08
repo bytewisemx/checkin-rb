@@ -17,6 +17,7 @@ import type { TaskNode, TaskNote, TeamMember } from '../../types/rayoner';
 import { CompanyLogoBadge } from '../../components/common/CompanyLogoBadge';
 import { formatMinutesSexagesimal } from '../../services/attendanceService';
 import { useCheckinStore } from '../../store/useCheckinStore';
+import { useRayonerStore } from '../../store/useRayonerStore';
 
 interface TaskDetailDrawerProps {
   isOpen: boolean;
@@ -61,6 +62,7 @@ export function TaskDetailDrawer({
 }: TaskDetailDrawerProps) {
   const activeCheckin = useCheckinStore((state) => state.activeCheckin);
   const addToast = useCheckinStore((state) => state.addToast);
+  const teamMembers = useRayonerStore((state) => state.teamMembers);
 
   const [noteText, setNoteText] = useState('');
   const [noteUrl, setNoteUrl] = useState('');
@@ -73,6 +75,7 @@ export function TaskDetailDrawer({
   const [editReason, setEditReason] = useState('');
   const [isSavingAdjustment, setIsSavingAdjustment] = useState(false);
   const [showAdjustmentDetails, setShowAdjustmentDetails] = useState(false);
+  const [showHandoverDetails, setShowHandoverDetails] = useState(true);
 
   // Estados para devolver avance con observaciones (Encargado / Supervisor / Gerente / Socio)
   const [isReturningReview, setIsReturningReview] = useState(false);
@@ -335,6 +338,106 @@ export function TaskDetailDrawer({
                         "{task.manualAdjustment.reason}"
                       </p>
                     </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ============================================================ */}
+            {/* DESGLOSE HISTÓRICO PROTEGIDO POR COLABORADOR (hoursByUser) */}
+            {/* ============================================================ */}
+            {task.hoursByUser &&
+              Object.entries(task.hoursByUser).filter(([, h]) => Number(h) > 0).length > 1 && (
+                <div className="mt-2 p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                    Historial Protegido por Colaborador
+                  </span>
+                  <div className="space-y-1">
+                    {Object.entries(task.hoursByUser)
+                      .filter(([, h]) => Number(h) > 0)
+                      .map(([uid, h]) => {
+                        const memberName =
+                          teamMembers.find((m) => m.id === uid)?.name || uid;
+                        return (
+                          <div key={uid} className="flex items-center justify-between">
+                            <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
+                              {memberName}
+                            </span>
+                            <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                              {Number(h).toFixed(2)}h
+                            </span>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+            {/* ============================================================ */}
+            {/* BADGE DISCRETO E HISTORIAL DE RELEVOS (Relevo aplicado) */}
+            {/* ============================================================ */}
+            {Array.isArray(task.handoverHistory) && task.handoverHistory.length > 0 && (
+              <div className="mt-2 p-3 rounded-xl bg-blue-50/80 dark:bg-slate-800/90 border border-blue-200 dark:border-blue-900/60 text-xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-700 text-white">
+                      Relevo aplicado
+                    </span>
+                    <span className="text-[11px] font-semibold text-blue-900 dark:text-sky-300">
+                      {task.handoverHistory.length === 1
+                        ? '1 traspaso registrado'
+                        : `${task.handoverHistory.length} traspasos registrados`}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowHandoverDetails((prev) => !prev)}
+                    className="text-[10px] font-semibold text-blue-700 dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                  >
+                    <span>{showHandoverDetails ? 'Ocultar historial' : 'Ver historial'}</span>
+                    {showHandoverDetails ? (
+                      <ChevronUp className="w-3 h-3" />
+                    ) : (
+                      <ChevronDown className="w-3 h-3" />
+                    )}
+                  </button>
+                </div>
+
+                {showHandoverDetails && (
+                  <div className="pt-2 border-t border-blue-200/70 dark:border-slate-700 space-y-2">
+                    {task.handoverHistory.map((hEntry) => (
+                      <div
+                        key={hEntry.handoverId}
+                        className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 space-y-1 text-[11px]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            De: {hEntry.fromUserName} → Para: {hEntry.toUserName}
+                          </span>
+                          <span className="text-[10px] text-slate-500 tabular-nums">
+                            {new Date(hEntry.date).toLocaleString('es-MX', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                        </div>
+                        {typeof hEntry.frozenOutgoingHours === 'number' &&
+                          hEntry.frozenOutgoingHours > 0 && (
+                            <div className="text-[10px] text-blue-800 dark:text-sky-300 font-medium">
+                              Horas históricas protegidas de {hEntry.fromUserName}:{' '}
+                              <span className="font-bold tabular-nums">
+                                {hEntry.frozenOutgoingHours.toFixed(2)}h
+                              </span>
+                            </div>
+                          )}
+                        <p className="text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-2 rounded border border-slate-200/80 dark:border-slate-700 leading-snug">
+                          {hEntry.notes}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

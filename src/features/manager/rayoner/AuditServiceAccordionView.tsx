@@ -68,6 +68,9 @@ export function AuditServiceAccordionView({
   const [checklistDraftMap, setChecklistDraftMap] = useState<Record<string, boolean>>({});
   const [isSavingChecklist, setIsSavingChecklist] = useState(false);
 
+  // Estado para visualizar el historial de relevo de una actividad traspasada
+  const [handoverHistoryTask, setHandoverHistoryTask] = useState<TaskNode | null>(null);
+
   const handleOpenChecklistModal = () => {
     const initialMap: Record<string, boolean> = {};
     allServiceTasks.forEach((t) => {
@@ -1259,7 +1262,7 @@ export function AuditServiceAccordionView({
                                     <div className="font-semibold text-slate-900 dark:text-slate-100 leading-tight">
                                       {task.procedimiento || task.name || task.title}
                                     </div>
-                                    <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                    <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
                                       <span className="italic truncate max-w-[200px]" title={task.papelTrabajo}>
                                         PT: {task.papelTrabajo || 'PT diseñado por auditor'}
                                       </span>
@@ -1271,6 +1274,21 @@ export function AuditServiceAccordionView({
                                           </span>
                                         </>
                                       )}
+                                      {Array.isArray(task.handoverHistory) &&
+                                        task.handoverHistory.length > 0 && (() => {
+                                          const latest =
+                                            task.handoverHistory[task.handoverHistory.length - 1];
+                                          return (
+                                            <button
+                                              type="button"
+                                              onClick={() => setHandoverHistoryTask(task)}
+                                              title={`De: ${latest.fromUserName} → Para: ${latest.toUserName} (${new Date(latest.date).toLocaleDateString('es-MX')}) — ${latest.notes}`}
+                                              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-sky-300 dark:border-blue-800 transition-colors cursor-pointer"
+                                            >
+                                              Relevo aplicado
+                                            </button>
+                                          );
+                                        })()}
                                     </div>
                                   </div>
                                   <button
@@ -1676,6 +1694,85 @@ export function AuditServiceAccordionView({
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 <span>{isSavingChecklist ? 'Guardando alcance...' : 'Guardar Checklist de Alcance'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* 6. MODAL DISCRETO: HISTORIAL DE RELEVO DE LA ACTIVIDAD */}
+      {/* ============================================================ */}
+      {handoverHistoryTask && Array.isArray(handoverHistoryTask.handoverHistory) && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={() => setHandoverHistoryTask(null)}
+        >
+          <div
+            className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-sky-400 block">
+                  Historial de Relevo de Colaborador
+                </span>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5 leading-snug">
+                  {handoverHistoryTask.procedimiento || handoverHistoryTask.name}
+                </h4>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHandoverHistoryTask(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 max-h-[65vh] overflow-y-auto">
+              {handoverHistoryTask.handoverHistory.map((entry) => (
+                <div
+                  key={entry.handoverId}
+                  className="p-3.5 rounded-xl bg-blue-50/50 dark:bg-slate-800/60 border border-blue-200 dark:border-blue-900/60 space-y-1.5 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="font-bold text-slate-900 dark:text-white">
+                      De: {entry.fromUserName} → Para: {entry.toUserName}
+                    </span>
+                    <span className="text-[11px] text-slate-500 tabular-nums">
+                      {new Date(entry.date).toLocaleString('es-MX', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  {typeof entry.frozenOutgoingHours === 'number' && entry.frozenOutgoingHours > 0 && (
+                    <div className="text-[11px] text-blue-800 dark:text-sky-300 font-medium">
+                      Horas históricas protegidas de {entry.fromUserName}:{' '}
+                      <strong className="tabular-nums">{entry.frozenOutgoingHours.toFixed(2)}h</strong>
+                    </div>
+                  )}
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold pt-0.5">
+                    Nota de entrega:
+                  </div>
+                  <p className="text-xs text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 leading-relaxed">
+                    {entry.notes}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setHandoverHistoryTask(null)}
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
+              >
+                Cerrar
               </button>
             </div>
           </div>

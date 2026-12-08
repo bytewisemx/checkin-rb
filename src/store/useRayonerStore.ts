@@ -802,6 +802,7 @@ export const useRayonerStore = create<RayonerState>()(
           comments: mergedTask.comments,
           isManuallyModified: mergedTask.isManuallyModified,
           manualAdjustment: mergedTask.manualAdjustment,
+          handoverHistory: mergedTask.handoverHistory,
           createdAt: mergedTask.created_at || new Date().toISOString(),
         });
 
