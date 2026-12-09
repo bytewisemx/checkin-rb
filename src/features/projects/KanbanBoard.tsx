@@ -1,5 +1,22 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Search, X, Play, Pause, CheckCircle2 } from 'lucide-react';
+import {
+  Search,
+  X,
+  Play,
+  Pause,
+  CheckCircle2,
+  Plus,
+  ChevronRight,
+  Zap,
+  AlertTriangle,
+  Hourglass,
+  FileText,
+  Building2,
+  Briefcase,
+  Layers,
+  Filter,
+  ArrowUpDown,
+} from 'lucide-react';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
 import { useOperationalCatalogSync } from '../../hooks/useLiveTeamTimers';
@@ -12,7 +29,6 @@ import {
 import { formatMinutesSexagesimal } from '../../services/attendanceService';
 import { auth } from '../../services/firebase';
 import { normalizeRole } from '../../services/rbac';
-import { CompanyLogoBadge } from '../../components/common/CompanyLogoBadge';
 import type { TaskNode } from '../../types/rayoner';
 import { TaskDetailDrawer } from './TaskDetailDrawer';
 import { FinalizeTaskModal } from './FinalizeTaskModal';
@@ -21,39 +37,30 @@ import { UserCalendarView } from './UserCalendarView';
 import { CreateExtraordinaryTaskModal } from './CreateExtraordinaryTaskModal';
 
 type TabType = 'board' | 'calendar';
-type SortOrder = 'none' | 'asc' | 'desc';
+type SortOrder = 'none' | 'asc' | 'desc' | 'hours_desc' | 'hours_asc' | 'due_date';
 
-const STAGES: {
-  id: 'pending' | 'progress' | 'review' | 'completed';
-  title: string;
-  subtitle: string;
-  dot: string;
-}[] = [
-  {
-    id: 'pending',
-    title: 'Nueva Tarea Asignada',
-    subtitle: 'Tareas no iniciadas',
-    dot: 'bg-slate-400',
-  },
-  {
-    id: 'progress',
-    title: 'En Proceso',
-    subtitle: 'Actividades en desarrollo',
-    dot: 'bg-blue-700',
-  },
-  {
-    id: 'review',
-    title: 'En Revisión',
-    subtitle: 'Esperando visto bueno del supervisor',
-    dot: 'bg-slate-500',
-  },
-  {
-    id: 'completed',
-    title: 'Finalizadas',
-    subtitle: 'Concluidas y cerradas',
-    dot: 'bg-slate-700',
-  },
-];
+function getInitials(name: string): string {
+  const parts = (name || 'U').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function getAvatarTone(seed: string): string {
+  const tones = [
+    'bg-blue-700 text-white',
+    'bg-blue-100 text-blue-900 border border-blue-200',
+    'bg-slate-800 text-white',
+    'bg-sky-100 text-sky-900 border border-sky-200',
+    'bg-blue-900 text-white',
+    'bg-slate-200 text-slate-800 border border-slate-300',
+  ];
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % tones.length;
+  }
+  return tones[Math.abs(hash) % tones.length];
+}
 
 export function KanbanBoard() {
   useOperationalCatalogSync();
@@ -348,7 +355,16 @@ export function KanbanBoard() {
       );
     }
 
-    if (selectedStatus !== 'all') {
+    if (selectedStatus === 'overtime') {
+      result = result.filter((t) => {
+        if (t.status === 'completed') return false;
+        const alloc = Math.max(0, Math.round(getTaskAllocatedHours(t.id) * 60));
+        if (alloc <= 0) return false;
+        const stored = Math.max(0, Math.round(getTaskUserActualHours(t.id) * 60));
+        const live = myActiveWorker?.taskId === t.id ? Math.floor(computeActiveLiveSeconds(t.id) / 60) : 0;
+        return stored + live > alloc;
+      });
+    } else if (selectedStatus !== 'all') {
       result = result.filter((t) => getEffectiveColumnId(t) === selectedStatus);
     }
 
@@ -376,6 +392,23 @@ export function KanbanBoard() {
       result.sort((a, b) => a.name.localeCompare(b.name));
     } else if (sortOrder === 'desc') {
       result.sort((a, b) => b.name.localeCompare(a.name));
+    } else if (sortOrder === 'hours_desc') {
+      result.sort((a, b) => getTaskUserActualHours(b.id) - getTaskUserActualHours(a.id));
+    } else if (sortOrder === 'hours_asc') {
+      result.sort((a, b) => getTaskUserActualHours(a.id) - getTaskUserActualHours(b.id));
+    } else if (sortOrder === 'due_date') {
+      result.sort((a, b) => (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31'));
+    } else {
+      // Orden operativo predeterminado: En Vivo primero, luego Sobretiempo/En Proceso, En Revisión, Pendiente, Finalizadas
+      const weight = (t: TaskNode) => {
+        if (myActiveWorker?.taskId === t.id) return 0;
+        const col = getEffectiveColumnId(t);
+        if (col === 'progress') return 1;
+        if (col === 'review') return 2;
+        if (col === 'pending') return 3;
+        return 4;
+      };
+      result.sort((a, b) => weight(a) - weight(b));
     }
 
     return result;
@@ -466,571 +499,634 @@ export function KanbanBoard() {
 
   const renderBoard = () => {
     return (
-      <div className="flex-1 flex flex-col p-6 space-y-6">
-        {/* Banner Explicativo de Fuente Única de Tiempo */}
-        <div className="py-2 px-1 text-xs text-slate-600">
-          <span className="font-medium text-slate-700">
-            <strong className="text-slate-900">Control de Tiempo Unificado:</strong> Tu actividad en curso se controla desde el selector de tarea de tu asistencia. Las tareas pasan a <em>En Proceso</em> automáticamente al cronometrar y a <em>En Revisión</em> al finalizar.
-          </span>
-        </div>
-
-        {/* Barra Superior: Filtros y Acciones */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-2 px-1">
-          <div className="flex items-center space-x-3 flex-wrap gap-y-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Filtros:
-            </span>
-
-            {/* Filtro Empresa */}
-            <select
-              data-tour="task-selector"
-              value={selectedClientId}
-              onChange={(e) => {
-                setSelectedClientId(e.target.value);
-                setSelectedProjectId('all');
-              }}
-              className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-blue-700 focus:border-blue-700 cursor-pointer"
-            >
-              <option value="all">Todas las empresas ({assignedClients.length})</option>
-              <option value="extraordinary">Actividades Extraordinarias</option>
-              {assignedClients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.commercialName || c.name}
-                </option>
-              ))}
-            </select>
-
-            {/* Filtro Proyecto / Servicio */}
-            {assignedProjects.length > 0 && (
-              <select
-                value={selectedProjectId}
-                onChange={(e) => setSelectedProjectId(e.target.value)}
-                className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-blue-700 focus:border-blue-700 cursor-pointer max-w-[200px] truncate"
-              >
-                <option value="all">Todos los proyectos / servicios ({assignedProjects.length})</option>
-                {assignedProjects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* Filtro Rubro */}
-            {availableRubros.length > 0 && (
-              <select
-                value={selectedRubro}
-                onChange={(e) => setSelectedRubro(e.target.value)}
-                className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-blue-700 focus:border-blue-700 cursor-pointer max-w-[180px] truncate"
-              >
-                <option value="all">Todos los rubros ({availableRubros.length})</option>
-                {availableRubros.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {/* Filtro Estado */}
-            <select
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-semibold text-slate-900 focus:outline-hidden focus:ring-1 focus:ring-blue-700 focus:border-blue-700 cursor-pointer"
-            >
-              <option value="all">Todos los estados</option>
-              <option value="pending">Nuevas Asignadas</option>
-              <option value="progress">En Proceso</option>
-              <option value="review">En Revisión</option>
-              <option value="completed">Finalizadas</option>
-            </select>
-
-            <button
-              id="btn-extra-task"
-              data-tour="btn-new-task"
-              type="button"
-              onClick={() => setIsExtraordinaryModalOpen(true)}
-              className="px-3 py-1.5 rounded-md text-xs font-semibold text-blue-700 hover:text-blue-800 hover:bg-blue-50 transition-colors cursor-pointer"
-              title="Registrar una tarea o actividad extraordinaria no vinculada a empresas"
-            >
-              + Tarea Extraordinaria
-            </button>
-          </div>
-
-          <div className="flex items-center space-x-3">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="flex-1 flex flex-col p-5 sm:p-6 space-y-5 bg-slate-50/40">
+        {/* Barra de Filtros Compacta Tipo Píldora */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex items-center flex-wrap gap-2.5">
+            {/* Buscador redondeado */}
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Buscar en mis tareas..."
+                placeholder="Buscar tarea, empresa, servicio..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-7 py-1.5 bg-white border border-slate-300 rounded-md text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-blue-700 focus:border-blue-700"
+                className="w-full pl-9 pr-8 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-700/15 focus:border-blue-700 transition"
               />
               {searchTerm && (
                 <button
+                  type="button"
                   onClick={() => setSearchTerm('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            <button
-              onClick={() =>
-                setSortOrder((prev) => (prev === 'asc' ? 'desc' : prev === 'desc' ? 'none' : 'asc'))
-              }
-              className={`px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
-                sortOrder !== 'none'
-                  ? 'bg-blue-50 text-blue-900 border-blue-300'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-              }`}
+            {/* Píldora Filtro: Empresa */}
+            <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 rounded-xl px-3 py-1.5 text-xs transition-colors">
+              <Building2 className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+              <span className="font-semibold text-slate-700 whitespace-nowrap">Empresa:</span>
+              <select
+                data-tour="task-selector"
+                value={selectedClientId}
+                onChange={(e) => {
+                  setSelectedClientId(e.target.value);
+                  setSelectedProjectId('all');
+                }}
+                className="bg-transparent text-xs font-medium text-slate-700 focus:outline-hidden cursor-pointer max-w-[150px] truncate"
+              >
+                <option value="all">Todas ({assignedClients.length})</option>
+                <option value="extraordinary">Extraordinarias</option>
+                {assignedClients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.commercialName || c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Píldora Filtro: Servicio / Proyecto */}
+            {assignedProjects.length > 0 && (
+              <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 rounded-xl px-3 py-1.5 text-xs transition-colors">
+                <Briefcase className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                <span className="font-semibold text-slate-700 whitespace-nowrap">Servicio:</span>
+                <select
+                  value={selectedProjectId}
+                  onChange={(e) => setSelectedProjectId(e.target.value)}
+                  className="bg-transparent text-xs font-medium text-slate-700 focus:outline-hidden cursor-pointer max-w-[165px] truncate"
+                >
+                  <option value="all">Todos ({assignedProjects.length})</option>
+                  {assignedProjects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Píldora Filtro: Rubro */}
+            {availableRubros.length > 0 && (
+              <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 rounded-xl px-3 py-1.5 text-xs transition-colors">
+                <Layers className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                <span className="font-semibold text-slate-700 whitespace-nowrap">Rubro:</span>
+                <select
+                  value={selectedRubro}
+                  onChange={(e) => setSelectedRubro(e.target.value)}
+                  className="bg-transparent text-xs font-medium text-slate-700 focus:outline-hidden cursor-pointer max-w-[140px] truncate"
+                >
+                  <option value="all">Todos ({availableRubros.length})</option>
+                  {availableRubros.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Píldora Filtro: Estatus */}
+            <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 rounded-xl px-3 py-1.5 text-xs transition-colors">
+              <Filter className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+              <span className="font-semibold text-slate-700 whitespace-nowrap">Estatus:</span>
+              <select
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value)}
+                className="bg-transparent text-xs font-medium text-slate-700 focus:outline-hidden cursor-pointer"
+              >
+                <option value="all">Todos ({userAssignedTasks.length})</option>
+                <option value="pending">Pendiente</option>
+                <option value="progress">En Proceso</option>
+                <option value="overtime">Sobretiempo</option>
+                <option value="review">En Revisión</option>
+                <option value="completed">Completada</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Derecha: Píldora Ordenar por */}
+          <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200/80 rounded-xl px-3 py-1.5 text-xs self-start xl:self-auto shrink-0 transition-colors">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+            <span className="font-semibold text-slate-700 whitespace-nowrap">Ordenar por:</span>
+            <select
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+              className="bg-transparent text-xs font-medium text-slate-700 focus:outline-hidden cursor-pointer"
             >
-              {sortOrder === 'asc' ? 'Orden: A-Z' : sortOrder === 'desc' ? 'Orden: Z-A' : 'Ordenar'}
-            </button>
+              <option value="none">Prioridad operativa</option>
+              <option value="due_date">Fecha de entrega</option>
+              <option value="hours_desc">Mayor tiempo invertido</option>
+              <option value="hours_asc">Menor tiempo invertido</option>
+              <option value="asc">Nombre (A-Z)</option>
+              <option value="desc">Nombre (Z-A)</option>
+            </select>
           </div>
         </div>
 
-        {/* Mensaje de bienvenida si no hay tareas asignadas */}
-        {userAssignedTasks.length === 0 && (
-          <div className="mb-4 p-4 bg-slate-50 border border-slate-200 rounded-lg text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold text-slate-800">
-                Aún no tienes tareas asignadas en tu tablero
-              </p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Tu jornada se contabiliza como tiempo general. Puedes registrar una actividad extraordinaria con el botón superior.
-              </p>
-            </div>
+        {/* Estado vacío cuando no hay tareas asignadas */}
+        {userAssignedTasks.length === 0 && filteredTasks.length === 0 && (
+          <div className="p-8 bg-white border border-dashed border-slate-300 rounded-2xl text-center space-y-3">
+            <p className="text-sm font-semibold text-slate-800">
+              Aún no tienes tareas asignadas en tu tablero
+            </p>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Tu jornada se contabiliza como tiempo general. Puedes registrar una actividad extraordinaria con el botón superior.
+            </p>
             <button
+              type="button"
               onClick={() => setIsExtraordinaryModalOpen(true)}
-              className="px-3 py-1.5 text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-50 rounded-md transition-colors self-start sm:self-auto cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-xl transition-colors cursor-pointer"
             >
-              + Tarea Extraordinaria
+              <Plus className="w-3.5 h-3.5" />
+              <span>Nueva Extraordinaria</span>
             </button>
           </div>
         )}
 
-        {/* 4 Columnas del Tablero Kanban */}
-        <div className="flex-1 overflow-x-auto pb-4">
-          <div className="flex space-x-6 items-start min-h-[550px] min-w-[1240px]">
-            {STAGES.map((stage) => {
-              const columnTasks = filteredTasks.filter((t) => getEffectiveColumnId(t) === stage.id);
+        {/* Estado vacío por filtros aplicados */}
+        {userAssignedTasks.length > 0 && filteredTasks.length === 0 && (
+          <div className="p-8 bg-white border border-slate-200 rounded-2xl text-center space-y-2">
+            <p className="text-sm font-semibold text-slate-800">
+              No hay tareas que coincidan con los filtros seleccionados
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedClientId('all');
+                setSelectedProjectId('all');
+                setSelectedRubro('all');
+                setSelectedStatus('all');
+                setSearchTerm('');
+              }}
+              className="text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+        )}
+
+        {/* Cuadrícula de Tarjetas Estilo Operativo Moderno */}
+        {filteredTasks.length > 0 && (
+          <div
+            data-tour="board-column-progress"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+          >
+            {filteredTasks.map((task, idx) => {
+              const stageId = getEffectiveColumnId(task);
+              const project = projects.find((p) => p.id === task.projectId);
+              const client = clients.find((c) => c.id === (project?.clientId || task.companyId));
+              const displayCompanyName =
+                client?.commercialName || client?.name || task.companyName || 'Empresa';
+              const displayProjectName = project?.name || task.projectName || 'Servicio';
+              const allocatedHours = getTaskAllocatedHours(task.id);
+              const actualHours = getTaskUserActualHours(task.id);
+              const allocatedMinutes = Math.max(0, Math.round(allocatedHours * 60));
+              const storedActualMinutes = Math.max(0, Math.round(actualHours * 60));
+
+              const isCurrentlyActive = myActiveWorker?.taskId === task.id;
+              const runningSeconds = isCurrentlyActive ? computeActiveLiveSeconds(task.id) : 0;
+              const liveMinutes = Math.floor(runningSeconds / 60);
+              const totalActualMinutes = storedActualMinutes + liveMinutes;
+
+              const percentConsumed =
+                allocatedMinutes > 0
+                  ? Math.round((totalActualMinutes / allocatedMinutes) * 100)
+                  : stageId === 'completed'
+                  ? 100
+                  : totalActualMinutes > 0
+                  ? 35
+                  : 0;
+
+              const isOverTime =
+                stageId !== 'completed' && allocatedMinutes > 0 && totalActualMinutes > allocatedMinutes;
+
+              const canReviewThisTask = canUserReviewTaskInProject(
+                { id: currentUserId || currentMember?.id, role: user?.role },
+                project,
+                task
+              );
+              const isDirectOwner = doesTaskBelongToUser(task, userIdentity);
+              const isSupervisedAsEncargado =
+                !isDirectOwner &&
+                Boolean(
+                  project &&
+                    (isUserServiceLead(project, currentUserId) ||
+                      (currentMember?.id && isUserServiceLead(project, currentMember.id)))
+                );
+              const taskOwnerName =
+                task.leadUserName ||
+                task.assignedToName ||
+                teamMembers.find(
+                  (m) => m.id === (task.leadUserId || task.assignedToId || task.assigned_to)
+                )?.name ||
+                currentMember?.name ||
+                user?.name ||
+                'Responsable';
+
+              const taskCode = task.activityNumber
+                ? `#${task.activityNumber}`
+                : `#${idx + 1}`;
+
+              // Paleta visual por estado siguiendo fielmente la referencia + identidad azul corporativa
+              const visualState = (() => {
+                if (isOverTime) {
+                  return {
+                    cardClass:
+                      'bg-rose-50/45 border-rose-200/90 border-b-[3px] border-b-rose-500 hover:border-rose-300',
+                    label: 'Sobretiempo',
+                    labelClass: 'text-rose-600',
+                    icon: <AlertTriangle className="w-3.5 h-3.5 text-rose-500 shrink-0" />,
+                    trackBarClass: 'bg-rose-500',
+                    leftDotClass: 'bg-rose-600 border-2 border-rose-600',
+                    rightDotClass: 'bg-white border-2 border-rose-500',
+                    metaTextClass: 'text-rose-500',
+                  };
+                }
+                if (stageId === 'completed' || task.reviewStatus === 'lead_reviewed') {
+                  return {
+                    cardClass:
+                      'bg-white border-slate-200/90 border-b-[3px] border-b-emerald-600 hover:border-slate-300',
+                    label:
+                      task.reviewStatus === 'lead_reviewed'
+                        ? 'Revisión Finalizada'
+                        : 'Completada',
+                    labelClass: 'text-slate-600',
+                    icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />,
+                    trackBarClass: 'bg-slate-800',
+                    leftDotClass: 'bg-slate-900 border-2 border-slate-900',
+                    rightDotClass: 'bg-slate-900 border-2 border-slate-900',
+                    metaTextClass: 'text-slate-400',
+                  };
+                }
+                if (stageId === 'review') {
+                  return {
+                    cardClass:
+                      'bg-white border-slate-200/90 border-b-[3px] border-b-amber-500 hover:border-slate-300',
+                    label: 'En Revisión',
+                    labelClass: 'text-slate-700',
+                    icon: <Hourglass className="w-3.5 h-3.5 text-amber-500 shrink-0" />,
+                    trackBarClass: 'bg-slate-800',
+                    leftDotClass: 'bg-slate-900 border-2 border-slate-900',
+                    rightDotClass: 'bg-white border-2 border-slate-400',
+                    metaTextClass: 'text-slate-400',
+                  };
+                }
+                if (stageId === 'progress' || isCurrentlyActive) {
+                  return {
+                    cardClass: isCurrentlyActive
+                      ? 'bg-white border-blue-400 border-b-[3px] border-b-blue-600 ring-2 ring-blue-600/15'
+                      : 'bg-white border-slate-200/90 border-b-[3px] border-b-blue-600 hover:border-blue-300',
+                    label: isCurrentlyActive ? 'En Vivo' : 'En Proceso',
+                    labelClass: isCurrentlyActive ? 'text-blue-700 font-semibold' : 'text-slate-600',
+                    icon: <Zap className="w-3.5 h-3.5 text-blue-600 fill-blue-600/20 shrink-0" />,
+                    trackBarClass: isCurrentlyActive ? 'bg-blue-700' : 'bg-slate-800',
+                    leftDotClass: isCurrentlyActive
+                      ? 'bg-blue-700 border-2 border-blue-700'
+                      : 'bg-slate-900 border-2 border-slate-900',
+                    rightDotClass: 'bg-white border-2 border-slate-400',
+                    metaTextClass: 'text-slate-400',
+                  };
+                }
+                return {
+                  cardClass:
+                    'bg-slate-100/65 border-slate-200/90 border-b-[3px] border-b-slate-400 hover:bg-slate-100/90',
+                  label: 'Pendiente',
+                  labelClass: 'text-slate-500',
+                  icon: <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />,
+                  trackBarClass: 'bg-slate-400',
+                  leftDotClass: 'bg-white border-2 border-slate-400',
+                  rightDotClass: 'bg-white border-2 border-slate-400',
+                  metaTextClass: 'text-slate-400',
+                };
+              })();
+
+              const progressBarWidth =
+                stageId === 'completed'
+                  ? 100
+                  : stageId === 'pending' && totalActualMinutes === 0
+                  ? 0
+                  : Math.min(100, Math.max(6, percentConsumed));
+
+              const latestHandover =
+                Array.isArray(task.handoverHistory) && task.handoverHistory.length > 0
+                  ? task.handoverHistory[task.handoverHistory.length - 1]
+                  : null;
 
               return (
                 <div
-                  key={stage.id}
-                  id={stage.id === 'review' ? 'board-in-review-col' : undefined}
-                  data-tour={stage.id === 'progress' ? 'board-column-progress' : undefined}
-                  className="flex-1 min-w-[290px] max-w-[330px] flex flex-col"
+                  key={task.id}
+                  id={stageId === 'review' ? 'board-in-review-col' : undefined}
+                  onClick={() => setSelectedTaskForDetail(task)}
+                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md transition-all cursor-pointer min-w-0 ${visualState.cardClass}`}
                 >
-                  {/* Cabecera Desencapsulada de la Columna */}
-                  <div className="flex items-center justify-between mb-4 px-1">
-                    <div className="flex items-center space-x-2">
-                      <span className={`w-2 h-2 rounded-full ${stage.dot}`} />
-                      <h3 className="font-semibold text-slate-900 text-sm tracking-tight">{stage.title}</h3>
+                  {/* 1. Cabecera: #Código | Estado + Badges discretos */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-xs font-bold text-slate-600 tabular-nums shrink-0">
+                          {taskCode}
+                        </span>
+                        <span className="h-3.5 w-px bg-slate-300 shrink-0" />
+                        <span
+                          className={`inline-flex items-center gap-1 text-xs font-medium truncate ${visualState.labelClass}`}
+                        >
+                          {visualState.icon}
+                          <span className="truncate">{visualState.label}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {isCurrentlyActive && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-700 text-white tabular-nums">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            {formatMinutesSexagesimal(liveMinutes)}
+                          </span>
+                        )}
+                        {latestHandover && (
+                          <span
+                            title={`De: ${latestHandover.fromUserName} → Para: ${latestHandover.toUserName} (${new Date(latestHandover.date).toLocaleDateString('es-MX')}) — ${latestHandover.notes}`}
+                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-800 border border-blue-200 cursor-help"
+                          >
+                            Relevo aplicado
+                          </span>
+                        )}
+                        {task.isManuallyModified && (
+                          <span
+                            title={
+                              task.manualAdjustment?.reason
+                                ? `Modificado manualmente por ${task.manualAdjustment.modifiedByName || 'Supervisor'}: "${task.manualAdjustment.reason}"`
+                                : 'Modificado de manera manual'
+                            }
+                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-700 border border-slate-300 cursor-help"
+                          >
+                            Manual
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <span className="text-xs font-medium text-slate-400">
-                      {columnTasks.length}
-                    </span>
+
+                    {/* 2. Título de Actividad y Contexto */}
+                    <div className="space-y-1">
+                      <h4
+                        className={`text-[13.5px] font-semibold leading-snug line-clamp-2 min-h-[2.35rem] ${
+                          stageId === 'completed'
+                            ? 'text-slate-500'
+                            : stageId === 'pending'
+                            ? 'text-slate-600'
+                            : 'text-slate-900'
+                        }`}
+                        title={task.name}
+                      >
+                        {task.name}
+                      </h4>
+                      <p className="text-[11px] text-slate-500 truncate" title={`${displayCompanyName} • ${displayProjectName}${task.rubro ? ` • ${task.rubro}` : ''}`}>
+                        {task.isExtraordinary || task.projectId === 'prj-extraordinario'
+                          ? `Extraordinaria • ${task.extraordinaryCategory || 'General'}`
+                          : `${displayCompanyName} • ${displayProjectName}`}
+                      </p>
+
+                      {isSupervisedAsEncargado && taskOwnerName && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                          Encargado • Revisa a {taskOwnerName}
+                        </span>
+                      )}
+
+                      {stageId === 'review' && task.supervisorReviewNote && (
+                        <div className="mt-1.5 border-l-2 border-amber-500 pl-2.5 py-1 text-[11px] text-amber-900 bg-amber-50/70 rounded-r-md line-clamp-2">
+                          <span className="font-semibold">Observación:</span> {task.supervisorReviewNote}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Tarjetas de la Columna */}
-                  <div className="space-y-3 min-h-[220px]">
-                    {columnTasks.map((task) => {
-                      const project = projects.find((p) => p.id === task.projectId);
-                      const client = clients.find((c) => c.id === (project?.clientId || task.companyId));
-                      const displayCompanyName =
-                        client?.commercialName || client?.name || task.companyName || 'Empresa';
-                      const displayProjectName = project?.name || task.projectName || 'Proyecto';
-                      const allocatedHours = getTaskAllocatedHours(task.id);
-                      const actualHours = getTaskUserActualHours(task.id);
-                      const allocatedMinutes = Math.max(0, Math.round(allocatedHours * 60));
-                      const storedActualMinutes = Math.max(0, Math.round(actualHours * 60));
+                  {/* 3. Línea Horizontal de Progreso con Nodos Circulares */}
+                  <div className="space-y-1.5 pt-1">
+                    <div
+                      className={`flex items-center justify-between text-[11px] font-medium tabular-nums ${visualState.metaTextClass}`}
+                    >
+                      <span className={isCurrentlyActive ? 'text-blue-700 font-bold' : ''}>
+                        {formatMinutesSexagesimal(totalActualMinutes)} ({percentConsumed}%)
+                      </span>
+                      <span>
+                        {allocatedMinutes > 0
+                          ? formatMinutesSexagesimal(allocatedMinutes)
+                          : 'Sin est.'}
+                        {task.dueDate ? ` • ${task.dueDate.slice(5)}` : ''}
+                      </span>
+                    </div>
 
-                      const isCurrentlyActive = myActiveWorker?.taskId === task.id;
-                      const runningSeconds = isCurrentlyActive ? computeActiveLiveSeconds(task.id) : 0;
-                      const liveMinutes = Math.floor(runningSeconds / 60);
-                      const totalActualMinutes = storedActualMinutes + liveMinutes;
-
-                      const percentConsumed =
-                        allocatedMinutes > 0
-                          ? Math.round((totalActualMinutes / allocatedMinutes) * 100)
-                          : 0;
-
-                      const canReviewThisTask = canUserReviewTaskInProject(
-                        { id: currentUserId || currentMember?.id, role: user?.role },
-                        project,
-                        task
-                      );
-                      const isDirectOwner = doesTaskBelongToUser(task, userIdentity);
-                      const isSupervisedAsEncargado =
-                        !isDirectOwner &&
-                        Boolean(
-                          project &&
-                            (isUserServiceLead(project, currentUserId) ||
-                              (currentMember?.id && isUserServiceLead(project, currentMember.id)))
-                        );
-                      const taskOwnerName =
-                        task.leadUserName ||
-                        task.assignedToName ||
-                        teamMembers.find((m) => m.id === (task.leadUserId || task.assignedToId || task.assigned_to))?.name ||
-                        '';
-
-                      return (
+                    <div className="flex items-center w-full">
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${visualState.leftDotClass}`}
+                      />
+                      <div className="flex-1 h-[2px] bg-slate-200/90 relative overflow-hidden">
                         <div
-                          key={task.id}
-                          onClick={() => setSelectedTaskForDetail(task)}
-                          className={`bg-white rounded-md p-4 border transition-all space-y-3 cursor-pointer ${
+                          className={`h-full transition-all duration-300 ${visualState.trackBarClass}`}
+                          style={{ width: `${progressBarWidth}%` }}
+                        />
+                      </div>
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full shrink-0 ${visualState.rightDotClass}`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* 4. Pie de Tarjeta: Avatar + Responsable + Acciones + Botón Circular > */}
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 select-none ${getAvatarTone(
+                          taskOwnerName
+                        )}`}
+                      >
+                        {getInitials(taskOwnerName)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {taskOwnerName}
+                        </div>
+                        <div className="text-[10.5px] text-slate-400 truncate">
+                          {task.rubro ? task.rubro : displayCompanyName}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {/* Control rápido de cronómetro (Iniciar / Pausar) */}
+                      {stageId !== 'completed' && stageId !== 'review' && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (isCurrentlyActive) {
+                              stopWorkerTimer(currentUserId);
+                              addToast(`Cronómetro en pausa para "${task.name}".`, 'info');
+                            } else {
+                              startWorkerTimer({
+                                userId: currentUserId,
+                                userName: currentMember?.name || user?.name || 'Usuario',
+                                taskId: task.id,
+                                taskName: task.name,
+                                projectId: task.projectId,
+                                projectName: displayProjectName,
+                                clientName: displayCompanyName,
+                                startedAtMs: Date.now(),
+                                startedAt: Date.now(),
+                                accumulatedSeconds: runningSeconds,
+                                isRunning: true,
+                                currentDurationStr: formatMinutesSexagesimal(liveMinutes),
+                              });
+                              addToast(`Cronómetro iniciado en "${task.name}".`, 'success');
+                            }
+                          }}
+                          title={
                             isCurrentlyActive
-                              ? 'border-blue-600 ring-2 ring-blue-700/20 bg-blue-50/10 shadow-xs'
-                              : 'border-slate-200 hover:border-slate-300 shadow-2xs'
+                              ? 'Pausar cronómetro'
+                              : 'Iniciar cronómetro en esta tarea'
+                          }
+                          className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+                            isCurrentlyActive
+                              ? 'bg-blue-700 text-white border-blue-700 hover:bg-blue-800'
+                              : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
                           }`}
                         >
-                          {/* Empresa (con logotipo/monograma) y Prioridad */}
-                          <div className="flex items-center justify-between text-[11px] gap-2">
-                            {task.isExtraordinary || task.projectId === 'prj-extraordinario' ? (
-                              <span className="font-semibold text-[11px] text-blue-700 uppercase tracking-wider truncate">
-                                Tarea Extraordinaria
-                              </span>
-                            ) : (
-                              <div className="flex items-center gap-2 min-w-0">
-                                <CompanyLogoBadge
-                                  name={client?.name || task.companyName}
-                                  commercialName={client?.commercialName}
-                                  logoUrl={client?.logoUrl}
-                                  size="sm"
-                                />
-                                <span className="font-semibold text-[11px] text-slate-600 uppercase tracking-wider truncate">
-                                  {displayCompanyName}
-                                </span>
-                              </div>
-                            )}
-
-                            <div className="flex items-center space-x-1.5 shrink-0">
-                              {Array.isArray(task.handoverHistory) &&
-                                task.handoverHistory.length > 0 && (() => {
-                                  const latest =
-                                    task.handoverHistory[task.handoverHistory.length - 1];
-                                  return (
-                                    <span
-                                      title={`De: ${latest.fromUserName} → Para: ${latest.toUserName} (${new Date(latest.date).toLocaleDateString('es-MX')}) — ${latest.notes}`}
-                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-sky-300 border border-blue-200 dark:border-blue-800 cursor-help"
-                                    >
-                                      Relevo aplicado
-                                    </span>
-                                  );
-                                })()}
-                              {task.isManuallyModified && (
-                                <span
-                                  title={
-                                    task.manualAdjustment?.reason
-                                      ? `Modificado manualmente por ${task.manualAdjustment.modifiedByName || 'Supervisor'}: "${task.manualAdjustment.reason}"`
-                                      : 'Modificado de manera manual'
-                                  }
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800 cursor-help"
-                                >
-                                  Modificado manual
-                                </span>
-                              )}
-                              {isCurrentlyActive && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-semibold tracking-wider bg-blue-700 text-white shadow-2xs">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                  <span>EN VIVO</span>
-                                </span>
-                              )}
-                              {task.priority && (
-                                <span
-                                  className={`text-[10px] font-medium uppercase tracking-wider ${
-                                    task.priority === 'urgent'
-                                      ? 'text-rose-700'
-                                      : task.priority === 'high'
-                                      ? 'text-amber-700'
-                                      : 'text-slate-500'
-                                  }`}
-                                >
-                                  {task.priority === 'urgent'
-                                    ? 'Urgente'
-                                    : task.priority === 'high'
-                                    ? 'Alta'
-                                    : task.priority === 'low'
-                                    ? 'Baja'
-                                    : 'Media'}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Nombre de la Tarea y Subtítulo */}
-                          <div>
-                            <h4
-                              className={`font-semibold text-sm leading-snug ${
-                                task.status === 'completed'
-                                  ? 'text-slate-400 line-through'
-                                  : 'text-slate-900'
-                              }`}
-                            >
-                              {task.name}
-                            </h4>
-                            <div className="text-xs text-slate-500 mt-1 truncate">
-                              {task.isExtraordinary || task.projectId === 'prj-extraordinario' ? (
-                                <span className="truncate">
-                                  {task.extraordinaryCategory || 'Actividad Extraordinaria'}
-                                </span>
-                              ) : (
-                                <span className="truncate">{displayProjectName}</span>
-                              )}
-                            </div>
-                            {isSupervisedAsEncargado && taskOwnerName && (
-                              <div className="mt-1">
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
-                                  Encargado • Revisa a {taskOwnerName}
-                                </span>
-                              </div>
-                            )}
-                            {task.locationMode && (
-                              <div className="text-xs text-slate-400 mt-1 truncate">
-                                {task.locationMode === 'client_site'
-                                  ? `En Oficina de Cliente${task.locationAddress ? ` • ${task.locationAddress}` : ''}`
-                                  : 'En Oficina (Despacho)'}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Alerta de Retorno por el Supervisor */}
-                          {stage.id === 'review' && task.supervisorReviewNote && (
-                            <div className="border-l-2 border-amber-500 pl-3 py-1.5 text-xs text-amber-900 space-y-0.5 bg-amber-50/50 rounded-r-md">
-                              <span className="font-semibold text-amber-900 block">
-                                Retornada por el Supervisor
-                              </span>
-                              <p className="text-xs text-amber-800 leading-relaxed">
-                                {task.supervisorReviewNote}
-                              </p>
-                            </div>
+                          {isCurrentlyActive ? (
+                            <Pause className="w-3 h-3 fill-current" />
+                          ) : (
+                            <Play className="w-3 h-3 fill-current ml-0.5" />
                           )}
+                        </button>
+                      )}
 
-                          {/* Avance en Tiempo: Presupuesto vs Invertido en formato sexagesimal (Xh Ym) */}
-                          <div className="space-y-1.5 pt-1">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="text-slate-500">
-                                {isCurrentlyActive ? (
-                                  <span className="text-[#1E3A8A] dark:text-sky-400 font-semibold flex items-center gap-1">
-                                    <span>En curso ahora:</span>
-                                    <span className="tabular-nums">
-                                      {formatMinutesSexagesimal(liveMinutes)}
-                                    </span>
-                                  </span>
-                                ) : (
-                                  'Avance de tiempo:'
-                                )}
-                              </span>
-                              <span className="font-medium text-slate-800 dark:text-slate-200 tabular-nums">
-                                {formatMinutesSexagesimal(totalActualMinutes)}{' '}
-                                <span className="text-slate-400 font-normal">
-                                  /{' '}
-                                  {allocatedMinutes > 0
-                                    ? formatMinutesSexagesimal(allocatedMinutes)
-                                    : 'Sin estimación'}
-                                </span>
-                              </span>
-                            </div>
+                      {/* Acción Finalizar (cuando está En Proceso) */}
+                      {stageId === 'progress' && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenFinalizeModal(task);
+                          }}
+                          title="Finalizar tarea y enviar a revisión"
+                          className="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer"
+                        >
+                          Finalizar
+                        </button>
+                      )}
 
-                            {/* Barra de Progreso Discreta */}
-                            <div className="w-full bg-slate-100 dark:bg-slate-800 h-1 rounded-full overflow-hidden">
-                              <div
-                                className={`h-full rounded-full transition-all duration-300 ${
-                                  task.status === 'completed'
-                                    ? 'bg-slate-400'
-                                    : percentConsumed > 100
-                                    ? 'bg-rose-600'
-                                    : 'bg-[#1E3A8A] dark:bg-blue-600'
-                                }`}
-                                style={{ width: `${Math.min(100, percentConsumed || 4)}%` }}
-                              />
-                            </div>
+                      {/* Acción Finalizar Revisión (Supervisor / Gerente / Socio / Encargado) */}
+                      {task.reviewStatus !== 'lead_reviewed' &&
+                        canReviewThisTask &&
+                        stageId !== 'completed' && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setReviewModalTask({
+                                task,
+                                projectName: displayProjectName,
+                                companyName: displayCompanyName,
+                              });
+                            }}
+                            title="Finalizar revisión y aprobar tarea al 100%"
+                            className="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors cursor-pointer"
+                          >
+                            Finalizar Revisión
+                          </button>
+                        )}
 
-                            <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
-                              <span>Consumo: {percentConsumed}%</span>
-                              {task.dueDate && <span>Vence: {task.dueDate}</span>}
-                            </div>
-                          </div>
-
-                          {/* Pie de la Tarjeta con Acción Única Sobria y Cronómetro */}
-                          <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs gap-2">
-                            <span className="text-xs text-slate-400 truncate">
-                              {task.notes && task.notes.length > 0
-                                ? `${task.notes.length} notas`
-                                : 'Ver detalle'}
-                            </span>
-
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {/* Iniciar / Pausar Cronómetro directo */}
-                              {stage.id !== 'completed' && stage.id !== 'review' && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (isCurrentlyActive) {
-                                      stopWorkerTimer(currentUserId);
-                                      addToast(`Cronómetro en pausa para "${task.name}".`, 'info');
-                                    } else {
-                                      startWorkerTimer({
-                                        userId: currentUserId,
-                                        userName: currentMember?.name || user?.name || 'Usuario',
-                                        taskId: task.id,
-                                        taskName: task.name,
-                                        projectId: task.projectId,
-                                        projectName: displayProjectName,
-                                        clientName: displayCompanyName,
-                                        startedAtMs: Date.now(),
-                                        startedAt: Date.now(),
-                                        accumulatedSeconds: runningSeconds,
-                                        isRunning: true,
-                                        currentDurationStr: formatMinutesSexagesimal(liveMinutes),
-                                      });
-                                      addToast(`Cronómetro iniciado en "${task.name}".`, 'success');
-                                    }
-                                  }}
-                                  className={`px-2 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1 border ${
-                                    isCurrentlyActive
-                                      ? 'bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-300'
-                                      : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200'
-                                  }`}
-                                  title={isCurrentlyActive ? 'Pausar cronómetro' : 'Iniciar cronómetro en esta tarea'}
-                                >
-                                  {isCurrentlyActive ? (
-                                    <>
-                                      <Pause className="w-3 h-3 fill-current" />
-                                      <span>Pausar</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Play className="w-3 h-3 fill-current" />
-                                      <span>Iniciar</span>
-                                    </>
-                                  )}
-                                </button>
-                              )}
-
-                              {/* En Proceso: Acción Única -> Finalizar */}
-                              {stage.id === 'progress' && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenFinalizeModal(task);
-                                  }}
-                                  className="px-3 py-1 text-xs font-medium text-white bg-[#1E3A8A] hover:bg-[#1D4ED8] rounded transition-colors cursor-pointer"
-                                  title="Finalizar tarea y enviar a revisión del supervisor"
-                                >
-                                  Finalizar
-                                </button>
-                              )}
-
-                              {/* Acción de Revisión para Encargado del Servicio / Supervisor / Gerente / Socio */}
-                              {task.reviewStatus === 'lead_reviewed' ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800" title={`Revisión aprobada por ${task.reviewedBy?.name || 'Encargado'}`}>
-                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                                  <span>Revisión Finalizada</span>
-                                </span>
-                              ) : canReviewThisTask ? (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setReviewModalTask({
-                                      task,
-                                      projectName: displayProjectName,
-                                      companyName: displayCompanyName,
-                                    });
-                                  }}
-                                  className="px-2.5 py-1 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 active:bg-blue-900 rounded shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
-                                  title="Finalizar revisión y aprobar tarea al 100%"
-                                >
-                                  <CheckCircle2 className="w-3.5 h-3.5 stroke-[2]" />
-                                  <span>Finalizar Revisión</span>
-                                </button>
-                              ) : (
-                                <>
-                                  {/* En Revisión: Tarjeta de solo lectura */}
-                                  {stage.id === 'review' && (
-                                    <span className="text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded">
-                                      En Revisión
-                                    </span>
-                                  )}
-
-                                  {/* Finalizadas: Tarjeta de solo lectura */}
-                                  {stage.id === 'completed' && (
-                                    <span className="text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded">
-                                      Concluida
-                                    </span>
-                                  )}
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {columnTasks.length === 0 && (
-                      <div className="h-28 rounded border border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400 text-xs text-center p-4">
-                        <span className="font-medium text-slate-500">Sin tareas en {stage.title}</span>
-                      </div>
-                    )}
+                      {/* Botón circular oscuro con chevron derecha (Abrir Expediente) */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedTaskForDetail(task);
+                        }}
+                        aria-label="Abrir detalle de la tarea"
+                        title="Abrir expediente y detalles de la tarea"
+                        className="w-8 h-8 rounded-full bg-slate-900 hover:bg-blue-700 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-2xs"
+                      >
+                        <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
-        </div>
+        )}
       </div>
     );
   };
 
   return (
-    <div className="w-full mt-4 animate-fade-in flex flex-col min-h-[75vh] bg-white rounded-md shadow-2xs border border-slate-200 overflow-hidden">
-      {/* Selector de Pestañas Editorial */}
-      <div className="flex items-center justify-between border-b border-slate-200 px-6 sm:px-8 py-2 bg-slate-50/60">
-        <div className="flex items-center space-x-6">
-          <button
-            onClick={() => setActiveTab('board')}
-            className={`flex items-center px-1 py-3 text-sm transition-all relative cursor-pointer ${
-              activeTab === 'board'
-                ? 'text-slate-900 font-bold'
-                : 'text-slate-500 hover:text-slate-800 font-medium'
-            }`}
-          >
-            <span>Tablero</span>
-            {activeTab === 'board' && (
-              <div className="absolute bottom-[-1px] left-0 right-0 h-0.5 bg-blue-700 rounded-t" />
-            )}
-          </button>
+    <div className="w-full mt-4 animate-fade-in flex flex-col min-h-[75vh] bg-white rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden">
+      {/* Cabecera Superior Minimalista (Estilo Referencia) */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 px-5 sm:px-6 py-3.5 bg-white">
+        {/* Izquierda: Título + Botón Primario */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+            Mis Tareas
+          </h2>
 
           <button
-            onClick={() => setActiveTab('calendar')}
-            className={`flex items-center px-1 py-3 text-sm transition-all relative cursor-pointer ${
-              activeTab === 'calendar'
-                ? 'text-slate-900 font-bold'
-                : 'text-slate-500 hover:text-slate-800 font-medium'
-            }`}
+            id="btn-extra-task"
+            data-tour="btn-new-task"
+            type="button"
+            onClick={() => setIsExtraordinaryModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-blue-800 text-white shadow-2xs transition-colors cursor-pointer"
+            title="Registrar una tarea o actividad extraordinaria no vinculada a empresas"
           >
-            <span>Calendario (Asistencia e Historial)</span>
-            {activeTab === 'calendar' && (
-              <div className="absolute bottom-[-1px] left-0 right-0 h-0.5 bg-blue-700 rounded-t" />
-            )}
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <span>Nueva Extraordinaria</span>
           </button>
         </div>
 
-        {/* Indicador del Colaborador */}
-        <div className="hidden sm:flex items-center space-x-2 text-xs text-slate-600 bg-white px-3 py-1.5 rounded-md border border-slate-200 shadow-2xs">
-          <span className="w-2 h-2 rounded-full bg-blue-700" />
-          <span className="font-semibold text-slate-800">
-            {currentMember?.name || user?.name || 'Colaborador'}
-          </span>
-          <span className="text-slate-300">•</span>
-          <span className="text-slate-500">{userAssignedTasks.length} tareas asignadas</span>
+        {/* Centro: Selector Segmentado Vista Tarjetas | Calendario */}
+        <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100/90 border border-slate-200/90">
+          <button
+            type="button"
+            onClick={() => setActiveTab('board')}
+            className={`px-4 py-1.5 text-xs rounded-[10px] transition-all cursor-pointer ${
+              activeTab === 'board'
+                ? 'bg-white text-slate-900 font-semibold border border-slate-900/80 shadow-2xs'
+                : 'text-slate-500 hover:text-slate-800 font-medium border border-transparent'
+            }`}
+          >
+            Vista Tarjetas
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('calendar')}
+            className={`px-4 py-1.5 text-xs rounded-[10px] transition-all cursor-pointer ${
+              activeTab === 'calendar'
+                ? 'bg-white text-slate-900 font-semibold border border-slate-900/80 shadow-2xs'
+                : 'text-slate-500 hover:text-slate-800 font-medium border border-transparent'
+            }`}
+          >
+            Calendario
+          </button>
+        </div>
+
+        {/* Derecha: Contador de Tareas + Colaborador */}
+        <div className="flex items-center gap-4">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-lg font-bold text-slate-900 tabular-nums">
+              {filteredTasks.length}
+            </span>
+            <span className="text-xs font-medium text-slate-400">
+              {filteredTasks.length === 1 ? 'Tarea' : 'Total de tareas'}
+            </span>
+          </div>
+
+          <div className="hidden md:flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80">
+            <span className="w-2 h-2 rounded-full bg-blue-700" />
+            <span className="font-semibold text-slate-800">
+              {currentMember?.name || user?.name || 'Colaborador'}
+            </span>
+          </div>
         </div>
       </div>
 
