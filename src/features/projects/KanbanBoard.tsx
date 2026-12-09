@@ -16,6 +16,10 @@ import {
   Layers,
   Filter,
   ArrowUpDown,
+  Send,
+  RotateCcw,
+  ArrowRightLeft,
+  FileEdit,
 } from 'lucide-react';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
@@ -135,6 +139,11 @@ export function KanbanBoard() {
     projectName?: string;
     companyName?: string;
   } | null>(null);
+
+  // Estado del Modal rápido para Devolver tarea a "En Proceso" desde Revisión / Finalizadas
+  const [returnModalTask, setReturnModalTask] = useState<TaskNode | null>(null);
+  const [returnModalReason, setReturnModalReason] = useState('');
+  const [isSubmittingReturnModal, setIsSubmittingReturnModal] = useState(false);
 
   // Modal para Tareas Extraordinarias Sin Empresa
   const [isExtraordinaryModalOpen, setIsExtraordinaryModalOpen] = useState(false);
@@ -872,10 +881,10 @@ export function KanbanBoard() {
                         <div
                           key={task.id}
                           onClick={() => setSelectedTaskForDetail(task)}
-                          className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 shadow-2xs hover:shadow-md transition-all cursor-pointer min-w-0 ${visualState.cardClass}`}
+                          className={`rounded-2xl border p-4 flex flex-col justify-between gap-3.5 shadow-2xs hover:shadow-md transition-all cursor-pointer min-w-0 ${visualState.cardClass}`}
                         >
-                          {/* 1. Cabecera: #Código | Estado + Badges discretos */}
-                          <div className="space-y-2.5">
+                          {/* 1. Cabecera minimalista: #Código | Estado + micro-iconos discretos */}
+                          <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="text-xs font-bold text-slate-600 tabular-nums shrink-0">
@@ -899,10 +908,10 @@ export function KanbanBoard() {
                                 )}
                                 {latestHandover && (
                                   <span
-                                    title={`De: ${latestHandover.fromUserName} → Para: ${latestHandover.toUserName} (${new Date(latestHandover.date).toLocaleDateString('es-MX')}) — ${latestHandover.notes}`}
-                                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-800 border border-blue-200 cursor-help"
+                                    title={`Relevo aplicado — De: ${latestHandover.fromUserName} → Para: ${latestHandover.toUserName} (${new Date(latestHandover.date).toLocaleDateString('es-MX')}): ${latestHandover.notes}`}
+                                    className="w-5 h-5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 inline-flex items-center justify-center cursor-help"
                                   >
-                                    Relevo aplicado
+                                    <ArrowRightLeft className="w-3 h-3" />
                                   </span>
                                 )}
                                 {task.isManuallyModified && (
@@ -912,16 +921,16 @@ export function KanbanBoard() {
                                         ? `Modificado manualmente por ${task.manualAdjustment.modifiedByName || 'Supervisor'}: "${task.manualAdjustment.reason}"`
                                         : 'Modificado de manera manual'
                                     }
-                                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 text-slate-700 border border-slate-300 cursor-help"
+                                    className="w-5 h-5 rounded-md bg-slate-100 text-slate-700 border border-slate-300 inline-flex items-center justify-center cursor-help"
                                   >
-                                    Manual
+                                    <FileEdit className="w-3 h-3" />
                                   </span>
                                 )}
                               </div>
                             </div>
 
-                            {/* 2. Título de Actividad y Contexto */}
-                            <div className="space-y-1">
+                            {/* 2. Título limpio y 1 sola línea de contexto */}
+                            <div className="space-y-0.5">
                               <h4
                                 className={`text-[13.5px] font-semibold leading-snug line-clamp-2 ${
                                   stageId === 'completed'
@@ -935,41 +944,37 @@ export function KanbanBoard() {
                                 {task.name}
                               </h4>
                               <p
-                                className="text-[11px] text-slate-500 truncate"
+                                className="text-[11px] text-slate-400 truncate"
                                 title={`${displayCompanyName} • ${displayProjectName}${task.rubro ? ` • ${task.rubro}` : ''}`}
                               >
                                 {task.isExtraordinary || task.projectId === 'prj-extraordinario'
-                                  ? `Extraordinaria • ${task.extraordinaryCategory || 'General'}`
-                                  : `${displayCompanyName} • ${displayProjectName}`}
+                                  ? task.extraordinaryCategory || 'Extraordinaria'
+                                  : displayCompanyName}
                               </p>
 
-                              {isSupervisedAsEncargado && taskOwnerName && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
-                                  Encargado • Revisa a {taskOwnerName}
-                                </span>
-                              )}
-
-                              {stageId === 'review' && task.supervisorReviewNote && (
-                                <div className="mt-1.5 border-l-2 border-amber-500 pl-2.5 py-1 text-[11px] text-amber-900 bg-amber-50/70 rounded-r-md line-clamp-2">
-                                  <span className="font-semibold">Observación:</span> {task.supervisorReviewNote}
-                                </div>
+                              {task.supervisorReviewNote && (stageId === 'progress' || stageId === 'review') && (
+                                <p
+                                  title={`Observación: ${task.supervisorReviewNote}`}
+                                  className="text-[10.5px] text-amber-800 bg-amber-50/80 border-l-2 border-amber-500 pl-2 py-0.5 rounded-r truncate mt-1"
+                                >
+                                  {task.supervisorReviewNote}
+                                </p>
                               )}
                             </div>
                           </div>
 
-                          {/* 3. Línea Horizontal de Progreso con Nodos Circulares */}
-                          <div className="space-y-1.5 pt-1">
+                          {/* 3. Línea Horizontal de Progreso con Nodos Circulares (Compacta) */}
+                          <div className="space-y-1.5">
                             <div
                               className={`flex items-center justify-between text-[11px] font-medium tabular-nums ${visualState.metaTextClass}`}
                             >
                               <span className={isCurrentlyActive ? 'text-blue-700 font-bold' : ''}>
-                                {formatMinutesSexagesimal(totalActualMinutes)} ({percentConsumed}%)
+                                {formatMinutesSexagesimal(totalActualMinutes)}
                               </span>
                               <span>
                                 {allocatedMinutes > 0
                                   ? formatMinutesSexagesimal(allocatedMinutes)
                                   : 'Sin est.'}
-                                {task.dueDate ? ` • ${task.dueDate.slice(5)}` : ''}
                               </span>
                             </div>
 
@@ -989,9 +994,9 @@ export function KanbanBoard() {
                             </div>
                           </div>
 
-                          {/* 4. Pie de Tarjeta: Avatar + Responsable + Acciones + Botón Circular > */}
-                          <div className="flex items-center justify-between gap-2 pt-1">
-                            <div className="flex items-center gap-2.5 min-w-0">
+                          {/* 4. Pie de Tarjeta: Avatar + Responsable + Botones de Icono Limpios */}
+                          <div className="flex items-center justify-between gap-2 pt-0.5">
+                            <div className="flex items-center gap-2 min-w-0">
                               <div
                                 className={`w-8 h-8 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 select-none ${getAvatarTone(
                                   taskOwnerName
@@ -1004,14 +1009,18 @@ export function KanbanBoard() {
                                   {taskOwnerName}
                                 </div>
                                 <div className="text-[10.5px] text-slate-400 truncate">
-                                  {task.rubro ? task.rubro : displayCompanyName}
+                                  {isSupervisedAsEncargado
+                                    ? 'Bajo tu revisión'
+                                    : task.dueDate
+                                    ? `Vence ${task.dueDate.slice(5)}`
+                                    : displayProjectName}
                                 </div>
                               </div>
                             </div>
 
                             <div className="flex items-center gap-1.5 shrink-0">
-                              {/* Control rápido de cronómetro (Iniciar / Pausar) */}
-                              {stageId !== 'completed' && stageId !== 'review' && (
+                              {/* Icono Cronómetro (Iniciar / Pausar) en Pendiente y En Proceso */}
+                              {(stageId === 'pending' || stageId === 'progress') && (
                                 <button
                                   type="button"
                                   onClick={(e) => {
@@ -1037,6 +1046,7 @@ export function KanbanBoard() {
                                       addToast(`Cronómetro iniciado en "${task.name}".`, 'success');
                                     }
                                   }}
+                                  aria-label={isCurrentlyActive ? 'Pausar cronómetro' : 'Iniciar cronómetro'}
                                   title={
                                     isCurrentlyActive
                                       ? 'Pausar cronómetro'
@@ -1056,7 +1066,7 @@ export function KanbanBoard() {
                                 </button>
                               )}
 
-                              {/* Acción Finalizar (cuando está En Proceso) */}
+                              {/* Icono Enviar a Revisión (solo en En Proceso) */}
                               {stageId === 'progress' && (
                                 <button
                                   type="button"
@@ -1064,17 +1074,35 @@ export function KanbanBoard() {
                                     e.stopPropagation();
                                     handleOpenFinalizeModal(task);
                                   }}
+                                  aria-label="Finalizar y enviar a revisión"
                                   title="Finalizar tarea y enviar a revisión"
-                                  className="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer"
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer"
                                 >
-                                  Finalizar
+                                  <Send className="w-3.5 h-3.5" />
                                 </button>
                               )}
 
-                              {/* Acción Finalizar Revisión (Supervisor / Gerente / Socio / Encargado) */}
-                              {task.reviewStatus !== 'lead_reviewed' &&
+                              {/* Icono Devolver a En Proceso (solo en En Revisión o Finalizadas para revisores) */}
+                              {(stageId === 'review' || stageId === 'completed') && canReviewThisTask && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setReturnModalTask(task);
+                                    setReturnModalReason('');
+                                  }}
+                                  aria-label="Devolver a En Proceso"
+                                  title="Devolver a En Proceso con observaciones"
+                                  className="w-7 h-7 rounded-full flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 hover:border-amber-300 transition-colors cursor-pointer"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+
+                              {/* Icono Finalizar Revisión (solo en En Revisión o Finalizadas si aún no está aprobada) */}
+                              {(stageId === 'review' || stageId === 'completed') &&
                                 canReviewThisTask &&
-                                stageId !== 'completed' && (
+                                task.reviewStatus !== 'lead_reviewed' && (
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -1085,10 +1113,11 @@ export function KanbanBoard() {
                                         companyName: displayCompanyName,
                                       });
                                     }}
+                                    aria-label="Finalizar Revisión"
                                     title="Finalizar revisión y aprobar tarea al 100%"
-                                    className="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors cursor-pointer"
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-white bg-blue-700 hover:bg-blue-800 transition-colors cursor-pointer shadow-2xs"
                                   >
-                                    Finalizar Revisión
+                                    <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
                                   </button>
                                 )}
 
@@ -1385,6 +1414,107 @@ export function KanbanBoard() {
           projectName={reviewModalTask.projectName}
           companyName={reviewModalTask.companyName}
         />
+      )}
+
+      {/* Modal Rápido para Devolver Tarea a En Proceso desde Revisión o Finalizadas */}
+      {returnModalTask && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 animate-fade-in"
+          onClick={() => !isSubmittingReturnModal && setReturnModalTask(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 max-w-md w-full shadow-2xl overflow-hidden animate-scale-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 block">
+                  Revisión de Actividad
+                </span>
+                <h3 className="text-base font-bold text-slate-900 mt-0.5">
+                  Devolver a En Proceso
+                </h3>
+                <p className="text-xs text-slate-500 truncate mt-0.5">
+                  {returnModalTask.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSubmittingReturnModal}
+                onClick={() => setReturnModalTask(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3">
+              <label className="text-xs font-semibold text-slate-700 block">
+                Observaciones de corrección <span className="text-blue-700">*</span>
+              </label>
+              <textarea
+                rows={3}
+                autoFocus
+                value={returnModalReason}
+                onChange={(e) => setReturnModalReason(e.target.value)}
+                placeholder="Indica qué correcciones o papeles de trabajo (PT) se requieren para volver a enviar a revisión..."
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 resize-none"
+              />
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isSubmittingReturnModal}
+                onClick={() => setReturnModalTask(null)}
+                className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={isSubmittingReturnModal || !returnModalReason.trim()}
+                onClick={async () => {
+                  if (!returnModalReason.trim()) return;
+                  setIsSubmittingReturnModal(true);
+                  try {
+                    const targetProj = projects.find((p) => p.id === returnModalTask.projectId);
+                    const reviewerRoleLabel =
+                      normRole === 'Colaborador' &&
+                      targetProj &&
+                      isUserServiceLead(targetProj, currentUserId || currentMember?.id)
+                        ? 'Encargado'
+                        : normRole;
+                    const res = await returnTaskReviewInFirestore({
+                      taskId: returnModalTask.id,
+                      projectId: returnModalTask.projectId,
+                      taskTitle: returnModalTask.name,
+                      reviewer: {
+                        uid: currentUserId || currentMember?.id || 'revisor',
+                        name: currentMember?.name || user?.name || 'Supervisor',
+                        role: reviewerRoleLabel,
+                      },
+                      returnNotes: returnModalReason.trim(),
+                    });
+                    if (res.success) {
+                      addToast('Actividad devuelta a "En Proceso" con observaciones.', 'info');
+                      setReturnModalTask(null);
+                      setReturnModalReason('');
+                    } else {
+                      addToast(res.error || 'No se pudo devolver la actividad.', 'error');
+                    }
+                  } finally {
+                    setIsSubmittingReturnModal(false);
+                  }
+                }}
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-lg cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{isSubmittingReturnModal ? 'Devolviendo...' : 'Regresar a En Proceso'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

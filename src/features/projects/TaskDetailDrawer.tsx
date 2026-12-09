@@ -825,30 +825,36 @@ export function TaskDetailDrawer({
               </button>
             )}
 
-            {canReview && task.reviewStatus !== 'lead_reviewed' && onReturnReview && !isReturningReview && (
-              <button
-                type="button"
-                onClick={() => setIsReturningReview(true)}
-                className="px-3.5 py-2 border border-blue-300 text-blue-800 hover:bg-blue-50 dark:border-blue-700 dark:text-sky-300 dark:hover:bg-blue-950/40 text-xs font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Devolver</span>
-              </button>
-            )}
+            {canReview &&
+              (task.status === 'review' || task.status === 'completed') &&
+              onReturnReview &&
+              !isReturningReview && (
+                <button
+                  type="button"
+                  onClick={() => setIsReturningReview(true)}
+                  className="px-3.5 py-2 border border-blue-300 text-blue-800 hover:bg-blue-50 dark:border-blue-700 dark:text-sky-300 dark:hover:bg-blue-950/40 text-xs font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Devolver a En Proceso</span>
+                </button>
+              )}
 
-            {canReview && task.reviewStatus !== 'lead_reviewed' && onFinalizeReview && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onFinalizeReview();
-                }}
-                className="px-4 py-2 bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
-              >
-                <CheckCircle2 className="w-4 h-4 stroke-[2]" />
-                <span>Finalizar Revisión</span>
-              </button>
-            )}
+            {canReview &&
+              (task.status === 'review' || task.status === 'completed') &&
+              task.reviewStatus !== 'lead_reviewed' &&
+              onFinalizeReview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onFinalizeReview();
+                  }}
+                  className="px-4 py-2 bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-4 h-4 stroke-[2]" />
+                  <span>Finalizar Revisión</span>
+                </button>
+              )}
           </div>
         </div>
       </div>
