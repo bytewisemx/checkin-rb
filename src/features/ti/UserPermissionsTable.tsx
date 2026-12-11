@@ -12,6 +12,7 @@ import { useRayonerStore } from '../../store/useRayonerStore';
 import { useTeamStore } from '../../store/useTeamStore';
 import { syncUserTeamAssignment } from '../../services/teamService';
 import { resolveFixedDemoId, buildCleanDisplayName, updateUserHourlyCostInFirestore } from '../../services/userService';
+import { logSystemMovement } from '../../services/auditLogger';
 import type { Team } from '../../types/team';
 import { UserAvatar } from '../../components/common/UserAvatar';
 import {
@@ -396,7 +397,39 @@ export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
         }
       }
 
-      // 5. Refresco inmediato de la lista de equipos en UI
+      // 5. Registrar cambio RBAC / equipo en `audit_logs`
+      const prevRole = normalizeRole(editingUser.role);
+      const prevTeam = getResolvedTeamName(editingUser, teams);
+      const nextTeamName =
+        draftRole === 'RH'
+          ? draftAssignedTeams.join(', ') || 'Sin equipos'
+          : draftRole === 'TI'
+          ? 'Acceso Global'
+          : draftTeam || prevTeam;
+
+      await logSystemMovement({
+        eventType: 'RBAC_UPDATE',
+        module: 'Consola TI y Accesos',
+        actorId: currentAuthUser?.id || 'ti-root-01',
+        actorName: currentAuthUser?.name || 'Admin TI Root',
+        actorEmail: currentAuthUser?.email || 'ti.root@russellbedford.mx',
+        actorRole: normalizeRole(currentAuthUser?.role || 'TI'),
+        targetResource: `Usuario: ${editingUser.name} (${editingUser.email})`,
+        targetUserId: editingUser.id,
+        targetUserName: editingUser.name,
+        previousValue: `Rol: ${prevRole} • Equipo: ${prevTeam}`,
+        newValue: `Rol: ${draftRole} • Equipo: ${nextTeamName}`,
+        details: `Actualización de permisos RBAC, rol o asignación de equipo para ${editingUser.name}.`,
+        metadata: {
+          previousRole: prevRole,
+          newRole: draftRole,
+          previousTeam: prevTeam,
+          newTeam: nextTeamName,
+          permissions: draftPermissions,
+        },
+      });
+
+      // 6. Refresco inmediato de la lista de equipos en UI
       await fetchTeams();
 
       addToast(`Perfil y permisos actualizados para ${editingUser.name}.`, 'success');

@@ -1,0 +1,918 @@
+{
+  "generatedAt": "2026-12-11T17:05:38.350Z",
+  "owner": "bytewisemx",
+  "repo": "checkin-rb",
+  "total": 91,
+  "commits": [
+    {
+      "hash": "d2a386f",
+      "fullHash": "d2a386f3fb38fb64a50d59ea0eaf2215ea93e50b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-12-09T12:25:45-06:00",
+      "message": "feat: tarjetas minimalistas con botones de icono y devolucion desde revision o finalizadas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d2a386f3fb38fb64a50d59ea0eaf2215ea93e50b"
+    },
+    {
+      "hash": "8b0a52c",
+      "fullHash": "8b0a52ce72465aff749576bc351e94d1aba56f36",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-12-09T12:12:04-06:00",
+      "message": "fix: mantener acomodo de 4 columnas Kanban con el nuevo diseño de tarjetas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/8b0a52ce72465aff749576bc351e94d1aba56f36"
+    },
+    {
+      "hash": "3757345",
+      "fullHash": "37573452bb89d0a675299a091b4225c55327f42f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-12-09T10:52:05-06:00",
+      "message": "feat: rediseño moderno en cuadricula de tarjetas para Mis Tareas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/37573452bb89d0a675299a091b4225c55327f42f"
+    },
+    {
+      "hash": "4cbed66",
+      "fullHash": "4cbed66b58bed2a8f11ec11c1dd2957ea2898184",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-12-08T12:02:46-06:00",
+      "message": "feat: flujo formal de traspaso y relevo de colaborador con integridad historica",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/4cbed66b58bed2a8f11ec11c1dd2957ea2898184"
+    },
+    {
+      "hash": "79233fa",
+      "fullHash": "79233fac4bcb5d69d697dcd5afe5a4361f145b53",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-12-08T11:15:10-06:00",
+      "message": "feat: checklist de aplicabilidad de actividades pre y post creacion con trazabilidad",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/79233fac4bcb5d69d697dcd5afe5a4361f145b53"
+    },
+    {
+      "hash": "a37e398",
+      "fullHash": "a37e398a5cd72ea9f48feab79ab77945f3930121",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-12-04T13:39:06-06:00",
+      "message": "feat: editor interactivo de rubros y actividades customizables antes y despues de crear servicio",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a37e398a5cd72ea9f48feab79ab77945f3930121"
+    },
+    {
+      "hash": "5d32440",
+      "fullHash": "5d324403f4292fc56c3c909d866f47c5118ece14",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-12-04T12:08:33-06:00",
+      "message": "feat: alta de servicios por supervisor, rol operativo encargado y costo por hora confidencial",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/5d324403f4292fc56c3c909d866f47c5118ece14"
+    },
+    {
+      "hash": "9901e1f",
+      "fullHash": "9901e1f0069c3bdfe7485651dba15423f7df7db9",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-24T11:43:32-06:00",
+      "message": "feat: reestructuracion de navegacion y visibilidad estricta para perfil supervisor",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/9901e1f0069c3bdfe7485651dba15423f7df7db9"
+    },
+    {
+      "hash": "5ad8350",
+      "fullHash": "5ad83506db455eeb95cca70ad108a63e08a6a264",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-24T11:32:58-06:00",
+      "message": "feat: rediseño compacto de catalogo de servicios, nomenclatura a nuevo servicio y correccion de autollenado",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/5ad83506db455eeb95cca70ad108a63e08a6a264"
+    },
+    {
+      "hash": "35e3a03",
+      "fullHash": "35e3a03f03629b64345be9ea3e783278a8bbf07d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-24T11:24:42-06:00",
+      "message": "feat: eliminacion de auditar jerarquia, finalizacion de revision en tareas, limpieza visual y drawer de detalles de proyecto",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/35e3a03f03629b64345be9ea3e783278a8bbf07d"
+    },
+    {
+      "hash": "d4af8bd",
+      "fullHash": "d4af8bd89e4662d583c57b856ea162b9ad6c37b5",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-24T11:05:46-06:00",
+      "message": "feat: flujo de solicitud de alta y aprovisionamiento por TI integrado con n8n y cambio forzoso de clave",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d4af8bd89e4662d583c57b856ea162b9ad6c37b5"
+    },
+    {
+      "hash": "ace6e2f",
+      "fullHash": "ace6e2fe89a5ef6bed8e9d98a3a46fd4d4727c4a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-24T10:47:13-06:00",
+      "message": "feat: persistencia en Firestore con service_catalog, catalogo de servicios, asignacion de equipo y nomenclatura responsable",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ace6e2fe89a5ef6bed8e9d98a3a46fd4d4727c4a"
+    },
+    {
+      "hash": "2d116b6",
+      "fullHash": "2d116b6b75bd5e9be16ed186dcb14b5ef9ddeba6",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-24T10:27:52-06:00",
+      "message": "fix: exclusion de socio y gerente de asignacion operativa y acceso por default a proyectos y tareas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/2d116b6b75bd5e9be16ed186dcb14b5ef9ddeba6"
+    },
+    {
+      "hash": "3ae866b",
+      "fullHash": "3ae866b26efb64dab1b74a77758d4c65df180bea",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-24T10:11:21-06:00",
+      "message": "fix(auth): Bloqueo estricto de renderizado con isProfileLoading, búsqueda dual por UID/Email y exención jerárquica para TI y Socio al refrescar F5",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/3ae866b26efb64dab1b74a77758d4c65df180bea"
+    },
+    {
+      "hash": "4391521",
+      "fullHash": "43915215bef9fd226f1825d65cb19f7b774dda15",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-24T09:49:17-06:00",
+      "message": "feat: Habilitar Mis Tareas en Supervisor y Gerente, ajuste manual de tiempo con trazabilidad y refinamiento de asignaciones de equipo",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/43915215bef9fd226f1825d65cb19f7b774dda15"
+    },
+    {
+      "hash": "c9eab61",
+      "fullHash": "c9eab615dca3ed3ea3d6d5989990f552896323da",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-23T12:38:21-06:00",
+      "message": "feat(audit-plan): Integrar plantilla oficial Auditoría de Estados Financieros con acordeón por rubros, asignación de actividades, cronómetro agrupado y exportación Excel de 2 hojas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/c9eab615dca3ed3ea3d6d5989990f552896323da"
+    },
+    {
+      "hash": "b1d2ab5",
+      "fullHash": "b1d2ab5c58118d3bfa92bd9cf15c34c1e86df2cc",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-23T11:59:03-06:00",
+      "message": "refactor(profile): eliminar disenador de avatares en perfil de usuario y mantener solo foto real",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b1d2ab5c58118d3bfa92bd9cf15c34c1e86df2cc"
+    },
+    {
+      "hash": "fd690d6",
+      "fullHash": "fd690d6572cf3c995f9e23a12f0ef6b42ddaf122",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-23T11:49:45-06:00",
+      "message": "feat(ui): marco de rango y estrella en avatar de usuario, eliminando recuadros grandes",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/fd690d6572cf3c995f9e23a12f0ef6b42ddaf122"
+    },
+    {
+      "hash": "e5adc90",
+      "fullHash": "e5adc90f66800dcda2676f2856863476e45db465",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-23T11:41:35-06:00",
+      "message": "feat(gamification): restaurar emblemas ejecutivos RankMedal SVG e insignias publicas con sincronizacion en Firestore",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e5adc90f66800dcda2676f2856863476e45db465"
+    },
+    {
+      "hash": "d5b6555",
+      "fullHash": "d5b6555a4eec87d5cfc4b1c981bfab142d1e5150",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-20T14:02:03-06:00",
+      "message": "fix(rbac): excluir a Socio y Gerente de la lista de asignacion operativa de proyectos y tareas (acceso por defecto)",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d5b6555a4eec87d5cfc4b1c981bfab142d1e5150"
+    },
+    {
+      "hash": "1c5897a",
+      "fullHash": "1c5897a87f7b5fd7c04a6aefabc19b5074c20cfc",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-20T13:50:42-06:00",
+      "message": "fix(ui): refinar boton de invitar miembro y remover simbolo + duplicado del texto",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/1c5897a87f7b5fd7c04a6aefabc19b5074c20cfc"
+    },
+    {
+      "hash": "ca4299e",
+      "fullHash": "ca4299e1178ec8bf055a76454db55c71a5ddf26d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-20T13:43:57-06:00",
+      "message": "feat(navigation): fusionar modulo de invitaciones dentro de Asistencia y Equipos y eliminar pestana superior independiente",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ca4299e1178ec8bf055a76454db55c71a5ddf26d"
+    },
+    {
+      "hash": "2cde0de",
+      "fullHash": "2cde0dead2eb8aac9c38d3d80516e417270db3bc",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-20T13:10:28-06:00",
+      "message": "feat(supervision): reestructuracion del tablero de proyectos con selector horizontal de empresas, filtrado estricto y acordeon de actividades",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/2cde0dead2eb8aac9c38d3d80516e417270db3bc"
+    },
+    {
+      "hash": "eda0ec0",
+      "fullHash": "eda0ec057416e5252779fb348e7d1ac0837eabab",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-20T12:27:09-06:00",
+      "message": "fix(permissions): resolver error Missing or insufficient permissions en cierre de jornada y refactorizar gestion de proyectos/tareas sin costos monetarios",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/eda0ec057416e5252779fb348e7d1ac0837eabab"
+    },
+    {
+      "hash": "2b2366f",
+      "fullHash": "2b2366f5a40fe26c05babba89f1a3f60f86fc38b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-20T09:19:11-06:00",
+      "message": "feat(ui): rediseño y pulido visual del tablero de Supervisión de Proyectos (monogramas limpios, barra unificada, avatares alineados y horas redondeadas)",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/2b2366f5a40fe26c05babba89f1a3f60f86fc38b"
+    },
+    {
+      "hash": "831213d",
+      "fullHash": "831213d49b8a0cce0c85a93c8f6e9459f43906a2",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T16:49:03-06:00",
+      "message": "fix(permissions): resolver rechazo de permisos en cierre de jornada y actualizar firestore.rules para colaboradores",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/831213d49b8a0cce0c85a93c8f6e9459f43906a2"
+    },
+    {
+      "hash": "e1f6b6e",
+      "fullHash": "e1f6b6e9658dcef81ffa54b4e1994f84d47a6a1e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T13:05:14-06:00",
+      "message": "fix(firestore): resolver permisos de cierre de jornada y anadir control tactil 3d",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e1f6b6e9658dcef81ffa54b4e1994f84d47a6a1e"
+    },
+    {
+      "hash": "398ed19",
+      "fullHash": "398ed19ae54a4515f44328bbfc9387e66c7a8636",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T12:36:03-06:00",
+      "message": "style: limpieza tipografica global, erradicacion de font-mono, nuevo boton minimalista y tablas abiertas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/398ed19ae54a4515f44328bbfc9387e66c7a8636"
+    },
+    {
+      "hash": "7a535ca",
+      "fullHash": "7a535ca6ca0cadc2142392caecade6d2ea89e1bc",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T12:03:36-06:00",
+      "message": "feat(kanban): fuente unica de tiempo en tarjetas, boton finalizar a revision y TaskDetailDrawer con bitacora de notas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/7a535ca6ca0cadc2142392caecade6d2ea89e1bc"
+    },
+    {
+      "hash": "c2d3385",
+      "fullHash": "c2d338552bd257222d90b47493e09697f0f8db69",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T11:41:42-06:00",
+      "message": "feat(rbac): arquitectura multi-equipo (teamIds, assignedToIds), projectService y firestore.rules endurecidas para produccion",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/c2d338552bd257222d90b47493e09697f0f8db69"
+    },
+    {
+      "hash": "a61f1f8",
+      "fullHash": "a61f1f853a2be70539dcbe09df7af28c65af88d8",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T11:32:20-06:00",
+      "message": "fix(rules): eliminar cascada de lecturas get()/exists() y proteger safeLower() en firestore.rules",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a61f1f853a2be70539dcbe09df7af28c65af88d8"
+    },
+    {
+      "hash": "92f0433",
+      "fullHash": "92f04331a70d8d1f5ab2cf62e247a1cc0518b6f1",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T11:26:58-06:00",
+      "message": "fix(checkout): resolver permisos de cierre de jornada en firestore.rules, taskService y attendanceService",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/92f04331a70d8d1f5ab2cf62e247a1cc0518b6f1"
+    },
+    {
+      "hash": "32c99fd",
+      "fullHash": "32c99fd6e0218959b7642dd7741fc0c2f70cbb4b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T11:14:46-06:00",
+      "message": "fix(tasks): unificar ID/email en tiempo real para Colaborador y simplificar modal de tareas a 2 pestañas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/32c99fd6e0218959b7642dd7741fc0c2f70cbb4b"
+    },
+    {
+      "hash": "25d7ab0",
+      "fullHash": "25d7ab0f72ece4e89f65dce9920d7f05dc8e840a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T10:02:58-06:00",
+      "message": "feat(clients): pestaña Directorio de Clientes y Empresas (RBAC Socio/Gerente/TI) y edicion de expedientes",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/25d7ab0f72ece4e89f65dce9920d7f05dc8e840a"
+    },
+    {
+      "hash": "33f797a",
+      "fullHash": "33f797a3d7a24324fa92e49d9e1f02fe50c4d9b6",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T09:35:27-06:00",
+      "message": "fix(auth): sincronizar Firebase Auth al guardar empresas demo y blindar firestore.rules",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/33f797a3d7a24324fa92e49d9e1f02fe50c4d9b6"
+    },
+    {
+      "hash": "91710f8",
+      "fullHash": "91710f8c63307fdf5589c13654486a7009ac167b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T09:25:59-06:00",
+      "message": "feat(companies): boton 3D sobrio con SVG centrado, expediente corporativo ampliado con logotipo y vigencia",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/91710f8c63307fdf5589c13654486a7009ac167b"
+    },
+    {
+      "hash": "237a34d",
+      "fullHash": "237a34d6864355767aeacd5eab1dc655bc0a385a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-18T09:11:49-06:00",
+      "message": "feat(companies): modal sobrio alta de empresas, companyService Firestore real-time y flujo Empresa->Proyecto->Tarea",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/237a34d6864355767aeacd5eab1dc655bc0a385a"
+    },
+    {
+      "hash": "f6aa503",
+      "fullHash": "f6aa5032d4b634d15563b9190cc68dfddb96cd18",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T17:48:35-06:00",
+      "message": "fix(rh): eliminar generador pseudo-aleatorio de asistencias, metricas simuladas y pines falsos en RH",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f6aa5032d4b634d15563b9190cc68dfddb96cd18"
+    },
+    {
+      "hash": "063df4a",
+      "fullHash": "063df4aadad35b96770d5cc3ce000faa88adf707",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T17:37:38-06:00",
+      "message": "chore(clean-slate): erradicacion total de mocks, timers falsos y asistencias ficticias; 100% Firestore real-time",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/063df4aadad35b96770d5cc3ce000faa88adf707"
+    },
+    {
+      "hash": "e8548e5",
+      "fullHash": "e8548e5ae87bcbcd06985c35380bd8e100c96fcb",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T17:19:40-06:00",
+      "message": "fix(hierarchy): IDs deterministicos demo_*, exclusion de TI y diagrama visual jerarquico",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e8548e5ae87bcbcd06985c35380bd8e100c96fcb"
+    },
+    {
+      "hash": "a3bc0cb",
+      "fullHash": "a3bc0cb9b147d01b9763e8d40214cabe19b000d6",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T16:51:53-06:00",
+      "message": "feat(hierarchy): nuevo organigrama oficial 5 niveles, reasignacion en TI y purga clean slate",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a3bc0cb9b147d01b9763e8d40214cabe19b000d6"
+    },
+    {
+      "hash": "22a5a80",
+      "fullHash": "22a5a803c3b889543208be5d9756e45d5c4b8971",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T16:27:35-06:00",
+      "message": "feat(time-cap): validacion estricta hard cap en minutos y barra visual segmentada TimeDistributionBar",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/22a5a803c3b889543208be5d9756e45d5c4b8971"
+    },
+    {
+      "hash": "d5e2bb7",
+      "fullHash": "d5e2bb7c230d65b25a22d5d4af75c862ace30f03",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T13:07:52-06:00",
+      "message": "feat(checkin): cierre sin tareas, corte automatico 12h (720m) y modal obligatorio de regularizacion",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d5e2bb7c230d65b25a22d5d4af75c862ace30f03"
+    },
+    {
+      "hash": "c46ab5b",
+      "fullHash": "c46ab5b4c06a57cc7c44e41035916c27dbb50999",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T12:39:09-06:00",
+      "message": "feat(ti): modulo de diagnostico de infraestructura y auditoria de servicios y firestore.rules",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/c46ab5b4c06a57cc7c44e41035916c27dbb50999"
+    },
+    {
+      "hash": "0a92724",
+      "fullHash": "0a927244e1c3d7b5dbc0f3cf83276f13e5794e08",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T12:10:12-06:00",
+      "message": "chore: depuracion de supabase, blindaje de firestore.rules y optimizacion de login demo",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/0a927244e1c3d7b5dbc0f3cf83276f13e5794e08"
+    },
+    {
+      "hash": "edfbaf7",
+      "fullHash": "edfbaf7032a44ac8f581d170fea38880377ff5e9",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-17T09:58:36-06:00",
+      "message": "fix(auth): acceso instantaneo para perfiles de prueba y proteccion contra base de datos no encontrada",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/edfbaf7032a44ac8f581d170fea38880377ff5e9"
+    },
+    {
+      "hash": "ad80ad4",
+      "fullHash": "ad80ad459721011197c96125c6fcde4b463fcb62",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T14:00:15-06:00",
+      "message": "feat(auth): agregar accesos rapidos de Gerente y Socio en Login y perfil base de Socio",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ad80ad459721011197c96125c6fcde4b463fcb62"
+    },
+    {
+      "hash": "8bebd70",
+      "fullHash": "8bebd70c291732ea39a96eea5040f11bad48616e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T13:39:02-06:00",
+      "message": "feat(clean-slate): blindaje de aislamiento de datos y reinicio limpio a 5 cuentas base",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/8bebd70c291732ea39a96eea5040f11bad48616e"
+    },
+    {
+      "hash": "a163f33",
+      "fullHash": "a163f33e5cc4386fbe6df90643adc0ab51d19205",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T12:53:00-06:00",
+      "message": "fix(auth): orden estricto de login, validacion prioritaria en users y busqueda case-insensitive",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a163f33e5cc4386fbe6df90643adc0ab51d19205"
+    },
+    {
+      "hash": "9b6d8eb",
+      "fullHash": "9b6d8ebd1b540c3420aa14da2e9c90f000d3988b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T12:32:04-06:00",
+      "message": "feat(supervisor): cronometraje en tiempo real onSnapshot y sincronizacion de equipos TI",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/9b6d8ebd1b540c3420aa14da2e9c90f000d3988b"
+    },
+    {
+      "hash": "b287f5f",
+      "fullHash": "b287f5fd329993b134d8cd9b9c3aef0a1a710bfb",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T12:18:40-06:00",
+      "message": "feat(checkin): limite de corte diario 23:59 y regularizacion de salida real",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b287f5fd329993b134d8cd9b9c3aef0a1a710bfb"
+    },
+    {
+      "hash": "90d768c",
+      "fullHash": "90d768cc59b8938c5e5ac2b20557369ec9b26342",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T11:56:11-06:00",
+      "message": "fix(ti): resolucion dinamica y sincronizacion atomica de equipos en tabla TI",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/90d768cc59b8938c5e5ac2b20557369ec9b26342"
+    },
+    {
+      "hash": "9933195",
+      "fullHash": "99331958218138e2f23761438ea951950c0c7bcb",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T11:13:19-06:00",
+      "message": "feat(help): reconstruccion no bloqueante de guias interactivas segmentadas por rol",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/99331958218138e2f23761438ea951950c0c7bcb"
+    },
+    {
+      "hash": "8e63296",
+      "fullHash": "8e6329693002cdcc6ac5d93301e29aabe96cc9a7",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T10:56:15-06:00",
+      "message": "fix: normalizacion de Firestore, cruce dinamico en jerarquia y preseleccion de Equipo Prueba",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/8e6329693002cdcc6ac5d93301e29aabe96cc9a7"
+    },
+    {
+      "hash": "d9d55e8",
+      "fullHash": "d9d55e81ce0b6693a228b6ae721dc621c2bad1e3",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T10:26:05-06:00",
+      "message": "fix: eliminacion de equipos en cascada, inhabilitacion de miembros y bloqueo operativo",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d9d55e81ce0b6693a228b6ae721dc621c2bad1e3"
+    },
+    {
+      "hash": "bbbbc64",
+      "fullHash": "bbbbc64862e14fe471566bab35dd78b10d0920d9",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T09:34:02-06:00",
+      "message": "fix(teams): unificacion y respaldo de equipos desde coleccion users, modal rapido de creacion en TI y trazabilidad en consola",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/bbbbc64862e14fe471566bab35dd78b10d0920d9"
+    },
+    {
+      "hash": "99eea55",
+      "fullHash": "99eea55787251e09bbae27641656dd1735336348",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-13T09:21:21-06:00",
+      "message": "fix(invitations): seleccion global de equipos para TI, asignacion por defecto para socios/gerentes y validacion de teamId y teamName en n8n",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/99eea55787251e09bbae27641656dd1735336348"
+    },
+    {
+      "hash": "f68c9c1",
+      "fullHash": "f68c9c1c3f46a397cd1c9a646d63edc1d214d245",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-12T17:45:52-06:00",
+      "message": "feat(hierarchy): gestion real de equipos, organigrama interactivo sin datos ficticios y conexion con firestore",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f68c9c1c3f46a397cd1c9a646d63edc1d214d245"
+    },
+    {
+      "hash": "b1f926b",
+      "fullHash": "b1f926baddce386bb688b80777538a3f8022317a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-12T17:32:04-06:00",
+      "message": "fix(invitations): canal exclusivo por correo n8n, timeout no bloqueante firestore y eliminacion de enlaces manuales",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b1f926baddce386bb688b80777538a3f8022317a"
+    },
+    {
+      "hash": "46d7146",
+      "fullHash": "46d7146461a3ac54d716a7efd33fc3901179d953",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-12T17:04:13-06:00",
+      "message": "refactor(invitations): reemplazar selector Titulo / Cargo por Perfil / Rol con 4 opciones exactas y visibilidad por rol emisor",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/46d7146461a3ac54d716a7efd33fc3901179d953"
+    },
+    {
+      "hash": "05bcea2",
+      "fullHash": "05bcea2472c9a31fad0e4c830d131cf35c352145",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-12T16:54:03-06:00",
+      "message": "fix(invitations): integracion n8n en consola ti, acceso publico a /activar-cuenta y persistencia en firestore",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/05bcea2472c9a31fad0e4c830d131cf35c352145"
+    },
+    {
+      "hash": "1d10998",
+      "fullHash": "1d10998523a1b1f5b2a826452b88b88d2fd0300f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-12T16:29:43-06:00",
+      "message": "feat(rbac): arquitectura de 6 roles corporativos con permisos personalizables, aislamiento rh y bitacora ejecutiva",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/1d10998523a1b1f5b2a826452b88b88d2fd0300f"
+    },
+    {
+      "hash": "75e51e2",
+      "fullHash": "75e51e2b4a383af160b621b9852670494ce0b519",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-12T13:09:14-06:00",
+      "message": "perf(auth): optimizacion de carga inmediata en google sign-in y eliminacion de pantalla bloqueante de credenciales",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/75e51e2b4a383af160b621b9852670494ce0b519"
+    },
+    {
+      "hash": "3d7e1f2",
+      "fullHash": "3d7e1f278d846ab91bb719961e38b467b5320a24",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-12T12:49:57-06:00",
+      "message": "fix(auth): captura y persistencia de avatar google y solucion a bucle de re-registro",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/3d7e1f278d846ab91bb719961e38b467b5320a24"
+    },
+    {
+      "hash": "5a6c414",
+      "fullHash": "5a6c414720b9843abcfc934930b57a05994b936b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-11T12:56:27-06:00",
+      "message": "fix(auth): flujo de registro directo en 2 pasos por invitacion, invalidacion one-time token y eliminacion de selectores de rol y caricaturas",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/5a6c414720b9843abcfc934930b57a05994b936b"
+    },
+    {
+      "hash": "6a013a9",
+      "fullHash": "6a013a97d4582a46ab1f6a3f0896cf5ef6231ea9",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-11T09:37:54-06:00",
+      "message": "feat(rh-ti-qa): sabana quincenal con alineacion estricta y justificacion de inasistencias, kardex laboral, consola TI y matriz QA",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6a013a97d4582a46ab1f6a3f0896cf5ef6231ea9"
+    },
+    {
+      "hash": "023c47e",
+      "fullHash": "023c47e3db3decec10e09dc71018740b8becc9d5",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-04T17:35:28-06:00",
+      "message": "feat: minimal line and dot time progress indicators, remove harsh color shifts",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/023c47e3db3decec10e09dc71018740b8becc9d5"
+    },
+    {
+      "hash": "1db43aa",
+      "fullHash": "1db43aa167e16b10723e59db62ada6ec8edb478d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-04T17:19:16-06:00",
+      "message": "feat: sexagesimal time standard Xh Ym, sober button groups and analytics dashboard",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/1db43aa167e16b10723e59db62ada6ec8edb478d"
+    },
+    {
+      "hash": "39a71af",
+      "fullHash": "39a71afff7d3aec04cdbdb72d25c88734a9c0063",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-04T12:55:38-06:00",
+      "message": "feat: refactor UI design system, RH attendance drawer with dark map, TI matrix, and supervisor team table",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/39a71afff7d3aec04cdbdb72d25c88734a9c0063"
+    },
+    {
+      "hash": "b4c2586",
+      "fullHash": "b4c2586ddc0d161b1c1d83c44202d9879e85195f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-04T10:47:14-06:00",
+      "message": "feat(rbac): jerarquia suprema TI, asignacion de equipos a RH y equipo unico de prueba",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b4c2586ddc0d161b1c1d83c44202d9879e85195f"
+    },
+    {
+      "hash": "df1f5d1",
+      "fullHash": "df1f5d1cf1c0dcc1dad37c2f174c98e599a2c3b0",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-04T09:46:15-06:00",
+      "message": "feat(auth): restringir acceso estricto a correos con invitacion corporativa y autollenar codigo de supervisor",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/df1f5d1cf1c0dcc1dad37c2f174c98e599a2c3b0"
+    },
+    {
+      "hash": "ba22f54",
+      "fullHash": "ba22f54a805897d6f1914992c44e5d8ceb6884b3",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-04T09:24:31-06:00",
+      "message": "fix(auth): mejorar mensaje en espanol para error auth/unauthorized-domain de Firebase",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ba22f54a805897d6f1914992c44e5d8ceb6884b3"
+    },
+    {
+      "hash": "f7ad98c",
+      "fullHash": "f7ad98c8fc749ee5e6fde6f4f4d236c51a76f397",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-04T09:03:50-06:00",
+      "message": "fix(routing): agregar 404.html y enrutador SPA para permitir compartir enlaces directos en GitHub Pages",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f7ad98c8fc749ee5e6fde6f4f4d236c51a76f397"
+    },
+    {
+      "hash": "eb6b140",
+      "fullHash": "eb6b14019d0338f7ab7990552a74eb7e0d9e9afa",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-03T13:19:12-06:00",
+      "message": "feat(rayoner): optimizar distribucion del arbol para alta concurrencia y agregar recuadro de informe ejecutivo con descargas PDF y Excel",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/eb6b14019d0338f7ab7990552a74eb7e0d9e9afa"
+    },
+    {
+      "hash": "b0cdc51",
+      "fullHash": "b0cdc513b16ffd9ba48d50eb58f4f6ec2fe5999f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-03T12:56:10-06:00",
+      "message": "refactor(supervisor): move supervisor assignment code banner from dashboard to invitations tab",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b0cdc513b16ffd9ba48d50eb58f4f6ec2fe5999f"
+    },
+    {
+      "hash": "e59788e",
+      "fullHash": "e59788e50ba85aa821406b4bf54b79fda730111b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-03T12:48:44-06:00",
+      "message": "refactor(auth): move demo profiles from login page to user permissions assignment panel",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e59788e50ba85aa821406b4bf54b79fda730111b"
+    },
+    {
+      "hash": "ff9de72",
+      "fullHash": "ff9de72129496580b0d0c396d9687af5b2607204",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-03T12:31:04-06:00",
+      "message": "fix(search): contrast and legible text styles for light theme in GlobalSearchBar",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ff9de72129496580b0d0c396d9687af5b2607204"
+    },
+    {
+      "hash": "276e136",
+      "fullHash": "276e1366d62be9004521f32b3fa7f1c6a1aa2854",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T17:41:10-06:00",
+      "message": "fix(timer): persistir contadores y jornadas activas internamente entre cambios de sesion y perfil",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/276e1366d62be9004521f32b3fa7f1c6a1aa2854"
+    },
+    {
+      "hash": "66b731b",
+      "fullHash": "66b731bf547581308e803748009aba9bad701597",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T17:19:18-06:00",
+      "message": "fix(search): requerir texto antes de desplegar buscador y restringir estrictamente visibilidad por rol RBAC",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/66b731bf547581308e803748009aba9bad701597"
+    },
+    {
+      "hash": "ae9b6bd",
+      "fullHash": "ae9b6bd68bedf96281a15d55bcfb634debb489d8",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T17:08:56-06:00",
+      "message": "fix(ui): transformar notificaciones toast a píldora flotante minimalista sin bordes ni recuadros",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ae9b6bd68bedf96281a15d55bcfb634debb489d8"
+    },
+    {
+      "hash": "e93664a",
+      "fullHash": "e93664afb5e881c786b6cf9e5e52a7291a69b7a2",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T17:04:15-06:00",
+      "message": "feat(auth): implementar animacion de transicion de hoja con scroll GSAP, fondo blanco y tonos azules",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e93664afb5e881c786b6cf9e5e52a7291a69b7a2"
+    },
+    {
+      "hash": "c2f4bdc",
+      "fullHash": "c2f4bdc05bf18a5655b245525759c1409c0f3040",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T16:36:49-06:00",
+      "message": "fix(auth): corregir marco de login, ocultar perfiles de prueba y tachita flotante blanca",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/c2f4bdc05bf18a5655b245525759c1409c0f3040"
+    },
+    {
+      "hash": "ef353c3",
+      "fullHash": "ef353c3bc3a2fad459933d33d50dbb955e225912",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T12:41:56-06:00",
+      "message": "feat: restaurar video en vivo de la camara facial con encuadre HUD y deteccion biometrica real precisa",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ef353c3bc3a2fad459933d33d50dbb955e225912"
+    },
+    {
+      "hash": "9b065f6",
+      "fullHash": "9b065f6ddd878d63cce9282b588d3b6a901071a6",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T12:36:42-06:00",
+      "message": "fix: requerir camara real obligatoria y deteccion real del rostro sin simulaciones, auto-aceptando solo con coincidencia real >= 70%",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/9b065f6ddd878d63cce9282b588d3b6a901071a6"
+    },
+    {
+      "hash": "7d77553",
+      "fullHash": "7d77553524d6ea71623b02b9e49442fc2241baa5",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T12:26:13-06:00",
+      "message": "feat: sustituir visor de camara por animacion red 3D, auto-aceptar al superar 70% de coincidencia y quitar calibracion del icono facial",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/7d77553524d6ea71623b02b9e49442fc2241baa5"
+    },
+    {
+      "hash": "d2a95c2",
+      "fullHash": "d2a95c298000faf4244adf3a445263840e7d0847",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T12:13:55-06:00",
+      "message": "feat: buscador universal funcional con proyectos, clientes, tareas, personas, accesos directos y consulta de asistencia por fecha",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d2a95c298000faf4244adf3a445263840e7d0847"
+    },
+    {
+      "hash": "6c61004",
+      "fullHash": "6c61004dcef7fd0c98159195bad96f6aadc5948f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-11-02T11:28:43-06:00",
+      "message": "feat: reemplazar texto de biometria facial por icono con estado verde/rojo y limpieza de cabecera",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6c61004dcef7fd0c98159195bad96f6aadc5948f"
+    },
+    {
+      "hash": "bcdb643",
+      "fullHash": "bcdb6435b489258247b2253dc52c53728b91f30d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-10-30T14:12:39-06:00",
+      "message": "feat: implementacion completa de biometria facial, roles RBAC, gamificacion mensual, rediseno sobrio y centro de ayuda interactivo",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/bcdb6435b489258247b2253dc52c53728b91f30d"
+    },
+    {
+      "hash": "1ae63c3",
+      "fullHash": "1ae63c33c5f352ee233311174205c02bb64c9b7f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-08-12T11:08:29-06:00",
+      "message": "Fix Typescript errors",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/1ae63c33c5f352ee233311174205c02bb64c9b7f"
+    },
+    {
+      "hash": "788f017",
+      "fullHash": "788f017062076c3114b6ef41b15c590fe385d4fc",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-08-12T11:04:07-06:00",
+      "message": "Update UI (Tabs, Checkin Panel minimal, GlobalHeader)",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/788f017062076c3114b6ef41b15c590fe385d4fc"
+    },
+    {
+      "hash": "db0d18d",
+      "fullHash": "db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "date": "2026-06-16T16:53:58-06:00",
+      "message": "Initial commit for Github Pages",
+      "body": "",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9"
+    }
+  ]
+}

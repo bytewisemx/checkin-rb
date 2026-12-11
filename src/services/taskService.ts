@@ -904,6 +904,28 @@ export async function adjustTaskTimeInFirestore(
       console.warn('[taskService] No se pudo guardar en time_adjustments_log:', err);
     });
 
+    // 3. Registrar también en `audit_logs` para la Bitácora Cronológica Unificada
+    await logSystemMovement({
+      eventType: 'MANUAL_TIME_EDIT',
+      module: 'Mis Tareas y Tiempos',
+      actorId: modifiedByUid,
+      actorName: modifiedByName,
+      actorEmail: actor.email || '',
+      actorRole: 'Operativo / Supervisión',
+      targetResource: `Tarea: ${taskMeta?.title || taskId}`,
+      details: `Modificación manual de tiempo en "${taskMeta?.title || taskId}". Motivo: "${reason.trim()}".`,
+      previousValue: `${Math.round(taskCurrentMinutes)} min`,
+      newValue: `${Math.round(adjustedMinutes)} min`,
+      metadata: {
+        taskId,
+        projectId: taskMeta?.projectId || '',
+        projectName: taskMeta?.projectName || '',
+        previousMinutes: taskCurrentMinutes,
+        adjustedMinutes,
+        reason: reason.trim(),
+      },
+    });
+
     return { success: true, adjustment };
   } catch (err: any) {
     console.warn('[taskService] Error al ajustar tiempo manualmente en Firestore:', err);

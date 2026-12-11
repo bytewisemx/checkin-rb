@@ -49,31 +49,31 @@ const STAGES: {
   subtitle: string;
   dot: string;
 }[] = [
-  {
-    id: 'pending',
-    title: 'Nueva Tarea Asignada',
-    subtitle: 'Tareas no iniciadas',
-    dot: 'bg-slate-400',
-  },
-  {
-    id: 'progress',
-    title: 'En Proceso',
-    subtitle: 'Actividades en desarrollo',
-    dot: 'bg-blue-700',
-  },
-  {
-    id: 'review',
-    title: 'En Revisión',
-    subtitle: 'Esperando visto bueno del supervisor',
-    dot: 'bg-amber-500',
-  },
-  {
-    id: 'completed',
-    title: 'Finalizadas',
-    subtitle: 'Concluidas y cerradas',
-    dot: 'bg-emerald-600',
-  },
-];
+    {
+      id: 'pending',
+      title: 'Nueva Tarea Asignada',
+      subtitle: 'Tareas no iniciadas',
+      dot: 'bg-slate-400',
+    },
+    {
+      id: 'progress',
+      title: 'En Proceso',
+      subtitle: 'Actividades en desarrollo',
+      dot: 'bg-blue-700',
+    },
+    {
+      id: 'review',
+      title: 'En Revisión',
+      subtitle: 'Esperando visto bueno del supervisor',
+      dot: 'bg-amber-500',
+    },
+    {
+      id: 'completed',
+      title: 'Finalizadas',
+      subtitle: 'Concluidas y cerradas',
+      dot: 'bg-emerald-600',
+    },
+  ];
 
 function getInitials(name: string): string {
   const parts = (name || 'U').trim().split(/\s+/).filter(Boolean);
@@ -208,8 +208,8 @@ export function KanbanBoard() {
       typeof myActiveWorker.startedAt === 'number'
         ? myActiveWorker.startedAt
         : myActiveWorker.startedAt
-        ? new Date(myActiveWorker.startedAt).getTime()
-        : Date.now()
+          ? new Date(myActiveWorker.startedAt).getTime()
+          : Date.now()
     );
     const elapsedSinceStart = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
     return (myActiveWorker.accumulatedSeconds || 0) + elapsedSinceStart;
@@ -757,10 +757,10 @@ export function KanbanBoard() {
                         allocatedMinutes > 0
                           ? Math.round((totalActualMinutes / allocatedMinutes) * 100)
                           : stageId === 'completed'
-                          ? 100
-                          : totalActualMinutes > 0
-                          ? 35
-                          : 0;
+                            ? 100
+                            : totalActualMinutes > 0
+                              ? 35
+                              : 0;
 
                       const isOverTime =
                         stageId !== 'completed' && allocatedMinutes > 0 && totalActualMinutes > allocatedMinutes;
@@ -775,8 +775,8 @@ export function KanbanBoard() {
                         !isDirectOwner &&
                         Boolean(
                           project &&
-                            (isUserServiceLead(project, currentUserId) ||
-                              (currentMember?.id && isUserServiceLead(project, currentMember.id)))
+                          (isUserServiceLead(project, currentUserId) ||
+                            (currentMember?.id && isUserServiceLead(project, currentMember.id)))
                         );
                       const taskOwnerName =
                         task.leadUserName ||
@@ -869,8 +869,8 @@ export function KanbanBoard() {
                         stageId === 'completed'
                           ? 100
                           : stageId === 'pending' && totalActualMinutes === 0
-                          ? 0
-                          : Math.min(100, Math.max(6, percentConsumed));
+                            ? 0
+                            : Math.min(100, Math.max(6, percentConsumed));
 
                       const latestHandover =
                         Array.isArray(task.handoverHistory) && task.handoverHistory.length > 0
@@ -932,13 +932,12 @@ export function KanbanBoard() {
                             {/* 2. Título limpio y 1 sola línea de contexto */}
                             <div className="space-y-0.5">
                               <h4
-                                className={`text-[13.5px] font-semibold leading-snug line-clamp-2 ${
-                                  stageId === 'completed'
+                                className={`text-[13.5px] font-semibold leading-snug line-clamp-2 ${stageId === 'completed'
                                     ? 'text-slate-500'
                                     : stageId === 'pending'
-                                    ? 'text-slate-600'
-                                    : 'text-slate-900'
-                                }`}
+                                      ? 'text-slate-600'
+                                      : 'text-slate-900'
+                                  }`}
                                 title={task.name}
                               >
                                 {task.name}
@@ -1012,8 +1011,8 @@ export function KanbanBoard() {
                                   {isSupervisedAsEncargado
                                     ? 'Bajo tu revisión'
                                     : task.dueDate
-                                    ? `Vence ${task.dueDate.slice(5)}`
-                                    : displayProjectName}
+                                      ? `Vence ${task.dueDate.slice(5)}`
+                                      : displayProjectName}
                                 </div>
                               </div>
                             </div>
@@ -1052,11 +1051,10 @@ export function KanbanBoard() {
                                       ? 'Pausar cronómetro'
                                       : 'Iniciar cronómetro en esta tarea'
                                   }
-                                  className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-                                    isCurrentlyActive
+                                  className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${isCurrentlyActive
                                       ? 'bg-blue-700 text-white border-blue-700 hover:bg-blue-800'
                                       : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                                  }`}
+                                    }`}
                                 >
                                   {isCurrentlyActive ? (
                                     <Pause className="w-3 h-3 fill-current" />
@@ -1183,11 +1181,10 @@ export function KanbanBoard() {
           <button
             type="button"
             onClick={() => setActiveTab('board')}
-            className={`px-4 py-1.5 text-xs rounded-[10px] transition-all cursor-pointer ${
-              activeTab === 'board'
+            className={`px-4 py-1.5 text-xs rounded-[10px] transition-all cursor-pointer ${activeTab === 'board'
                 ? 'bg-white text-slate-900 font-semibold border border-slate-900/80 shadow-2xs'
                 : 'text-slate-500 hover:text-slate-800 font-medium border border-transparent'
-            }`}
+              }`}
           >
             Tablero
           </button>
@@ -1195,11 +1192,10 @@ export function KanbanBoard() {
           <button
             type="button"
             onClick={() => setActiveTab('calendar')}
-            className={`px-4 py-1.5 text-xs rounded-[10px] transition-all cursor-pointer ${
-              activeTab === 'calendar'
+            className={`px-4 py-1.5 text-xs rounded-[10px] transition-all cursor-pointer ${activeTab === 'calendar'
                 ? 'bg-white text-slate-900 font-semibold border border-slate-900/80 shadow-2xs'
                 : 'text-slate-500 hover:text-slate-800 font-medium border border-transparent'
-            }`}
+              }`}
           >
             Calendario
           </button>
@@ -1302,8 +1298,8 @@ export function KanbanBoard() {
             if (!activeDetailTaskLive) return;
             const reviewerRoleLabel =
               normRole === 'Colaborador' &&
-              detailProject &&
-              isUserServiceLead(detailProject, currentUserId || currentMember?.id)
+                detailProject &&
+                isUserServiceLead(detailProject, currentUserId || currentMember?.id)
                 ? 'Encargado'
                 : normRole;
             const res = await returnTaskReviewInFirestore({
@@ -1366,11 +1362,11 @@ export function KanbanBoard() {
             finalizingTask.isExtraordinary || finalizingTask.projectId === 'prj-extraordinario'
               ? 'Actividad Extraordinaria'
               : clients.find(
-                  (c) =>
-                    c.id ===
-                    (projects.find((p) => p.id === finalizingTask.projectId)?.clientId ||
-                      finalizingTask.companyId)
-                )?.name || 'Empresa'
+                (c) =>
+                  c.id ===
+                  (projects.find((p) => p.id === finalizingTask.projectId)?.clientId ||
+                    finalizingTask.companyId)
+              )?.name || 'Empresa'
           }
           projectName={
             finalizingTask.isExtraordinary || finalizingTask.projectId === 'prj-extraordinario'
@@ -1481,8 +1477,8 @@ export function KanbanBoard() {
                     const targetProj = projects.find((p) => p.id === returnModalTask.projectId);
                     const reviewerRoleLabel =
                       normRole === 'Colaborador' &&
-                      targetProj &&
-                      isUserServiceLead(targetProj, currentUserId || currentMember?.id)
+                        targetProj &&
+                        isUserServiceLead(targetProj, currentUserId || currentMember?.id)
                         ? 'Encargado'
                         : normRole;
                     const res = await returnTaskReviewInFirestore({

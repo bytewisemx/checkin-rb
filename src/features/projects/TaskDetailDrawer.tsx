@@ -95,8 +95,8 @@ export function TaskDetailDrawer({
   const shiftElapsedMinutes = activeCheckin?.checkInTimeMs
     ? Math.floor((Date.now() - activeCheckin.checkInTimeMs) / 60000)
     : activeCheckin?.workdayTotalSeconds
-    ? Math.floor(activeCheckin.workdayTotalSeconds / 60)
-    : (activeCheckin?.totalDurationMinutes || 0);
+      ? Math.floor(activeCheckin.workdayTotalSeconds / 60)
+      : (activeCheckin?.totalDurationMinutes || 0);
   const unassignedShiftMinutes = Math.max(0, shiftElapsedMinutes - totalDisplayActualMinutes);
 
   const handleSubmitNote = (e: React.FormEvent) => {
@@ -190,11 +190,10 @@ export function TaskDetailDrawer({
           {/* ============================================================ */}
           {/* DESGLOSE CLARO DE HORAS Y BOTÓN MODIFICAR TIEMPO */}
           {/* ============================================================ */}
-          <div className={`p-4 rounded-xl border transition-all space-y-3 ${
-            isCurrentlyActive
+          <div className={`p-4 rounded-xl border transition-all space-y-3 ${isCurrentlyActive
               ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-600/40'
               : 'bg-slate-50 dark:bg-[#0D1320] border-slate-200 dark:border-slate-800/80'
-          }`}>
+            }`}>
             <div className="flex items-center justify-between text-xs pb-1 border-b border-slate-200/60 dark:border-slate-700/60">
               <div className="flex items-center gap-2">
                 <span className="font-bold text-slate-700 dark:text-slate-300">
@@ -222,7 +221,7 @@ export function TaskDetailDrawer({
 
             {/* Cuadrícula de Desglose de Horas */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              
+
               {/* 1. Tiempo registrado por cronómetro */}
               <div className="p-2.5 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
                 <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold uppercase tracking-wider">
@@ -273,11 +272,10 @@ export function TaskDetailDrawer({
 
               <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    percentConsumed > 100
+                  className={`h-full rounded-full transition-all duration-300 ${percentConsumed > 100
                       ? 'bg-rose-600'
                       : 'bg-blue-700 dark:bg-sky-400'
-                  }`}
+                    }`}
                   style={{ width: `${Math.min(100, percentConsumed || 4)}%` }}
                 />
               </div>
@@ -571,10 +569,10 @@ export function TaskDetailDrawer({
               {task.priority === 'urgent'
                 ? 'Urgente'
                 : task.priority === 'high'
-                ? 'Alta'
-                : task.priority === 'low'
-                ? 'Baja'
-                : 'Media'}
+                  ? 'Alta'
+                  : task.priority === 'low'
+                    ? 'Baja'
+                    : 'Media'}
             </span>
           </div>
 
@@ -596,10 +594,10 @@ export function TaskDetailDrawer({
               {task.status === 'completed'
                 ? 'Finalizada'
                 : task.status === 'review'
-                ? 'En Revisión (Supervisor)'
-                : task.status === 'progress' || task.status === 'in_progress'
-                ? 'En Proceso'
-                : 'Nueva Tarea Asignada'}
+                  ? 'En Revisión (Supervisor)'
+                  : task.status === 'progress' || task.status === 'in_progress'
+                    ? 'En Proceso'
+                    : 'Nueva Tarea Asignada'}
             </span>
           </div>
         </div>

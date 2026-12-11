@@ -6,6 +6,7 @@
   "homepage": "https://bytewisemx.github.io/checkin-rb",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/generate-github-changelog.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",

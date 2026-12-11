@@ -14,6 +14,7 @@ import { ClientsDirectoryView } from '../manager/rayoner/ClientsDirectoryView';
 import { UserPermissionsTable } from './UserPermissionsTable';
 import { ITAccountRequestsView } from './ITAccountRequestsView';
 import { SystemDiagnostics } from './SystemDiagnostics';
+import { ITDocumentationVersionsView } from './ITDocumentationVersionsView';
 import { ExecutiveAuditLogView } from '../audit/ExecutiveAuditLogView';
 import { InviteMemberModal } from '../manager/rayoner/InviteMemberModal';
 import { normalizeCorporateDatabase } from '../../services/dataNormalizationService';
@@ -23,7 +24,7 @@ import { subscribePendingAccountRequests, type AccountRequest } from '../../serv
 import { Send, Loader2, X, RefreshCw, Trash2, AlertTriangle } from 'lucide-react';
 
 export interface TIDashboardProps {
-  initialTab?: 'account_requests' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics';
+  initialTab?: 'account_requests' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics' | 'docs_versions';
 }
 
 export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardProps) {
@@ -49,7 +50,11 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
   // Carga global de todos los equipos activos (TI no pertenece a un equipo operativo)
   const activeTeams = useMemo(() => teams.filter((t) => t.status !== 'inactive'), [teams]);
 
-  const [activeTab, setActiveTab] = useState<'account_requests' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics'>(initialTab);
+  const isStrictTI =
+    normalizeRole(user?.role) === 'TI' ||
+    String(user?.role || '').trim().toLowerCase() === 'ti';
+
+  const [activeTab, setActiveTab] = useState<'account_requests' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics' | 'docs_versions'>(initialTab);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [accountRequests, setAccountRequests] = useState<AccountRequest[]>([]);
 
@@ -453,11 +458,23 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
           >
             Diagnóstico de Sistema
           </button>
+          {isStrictTI && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('docs_versions')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${activeTab === 'docs_versions'
+                  ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+            >
+              Documentación y Versiones
+            </button>
+          )}
         </div>
       </div>
 
       {/* 2. Tarjetas de Métricas (KPIs) */}
-      {activeTab !== 'system_diagnostics' && activeTab !== 'clients_directory' && (
+      {activeTab !== 'system_diagnostics' && activeTab !== 'clients_directory' && activeTab !== 'docs_versions' && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-white dark:bg-[#0B111E] p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-xs">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -794,6 +811,9 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
 
       {/* PESTAÑA 5: DIAGNÓSTICO DE INFRAESTRUCTURA Y BASE DE DATOS (EXCLUSIVO TI) */}
       {activeTab === 'system_diagnostics' && <SystemDiagnostics />}
+
+      {/* PESTAÑA 6: DOCUMENTACIÓN DEL SISTEMA Y CONTROL DE VERSIONES (EXCLUSIVO TI ROOT) */}
+      {activeTab === 'docs_versions' && isStrictTI && <ITDocumentationVersionsView />}
 
       {/* MODAL RÁPIDO: CREAR NUEVO EQUIPO */}
       {isQuickCreateOpen && (
