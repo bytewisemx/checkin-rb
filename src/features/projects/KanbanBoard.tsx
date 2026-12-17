@@ -116,32 +116,27 @@ function getPriorityWeight(priority?: string): number {
 function getPriorityBadgeMeta(priority?: string): {
   label: string;
   textClass: string;
-  dotClass: string;
 } {
   switch ((priority || 'medium').toLowerCase()) {
     case 'urgent':
       return {
         label: 'Urgente',
         textClass: 'text-rose-700 dark:text-rose-400/90',
-        dotClass: 'bg-rose-500 dark:bg-rose-400/80',
       };
     case 'high':
       return {
         label: 'Alta',
         textClass: 'text-rose-700 dark:text-rose-400/90',
-        dotClass: 'bg-rose-500 dark:bg-rose-400/80',
       };
     case 'low':
       return {
         label: 'Baja',
-        textClass: 'text-slate-500 dark:text-slate-400',
-        dotClass: 'bg-slate-400 dark:bg-slate-500',
+        textClass: 'text-slate-600 dark:text-slate-400',
       };
     default:
       return {
         label: 'Media',
         textClass: 'text-amber-700 dark:text-amber-300/80',
-        dotClass: 'bg-amber-500 dark:bg-amber-400/70',
       };
   }
 }
@@ -826,8 +821,8 @@ export function KanbanBoard() {
 
         {/* Estado vacío por filtros aplicados */}
         {userAssignedTasks.length > 0 && filteredTasks.length === 0 && (
-          <div className="p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-center space-y-2">
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+          <div className="p-8 bg-white dark:bg-[#121826] border border-slate-200 dark:border-white/[0.05] rounded-2xl text-center space-y-2">
+            <p className="text-sm font-medium text-slate-800 dark:text-[#E2E8F0]">
               No hay tareas que coincidan con los filtros seleccionados
             </p>
             <button
@@ -893,15 +888,6 @@ export function KanbanBoard() {
                 hiddenPendingCount = Math.max(0, allColumnTasks.length - visibleColumnTasks.length);
               }
 
-              const columnDotColor =
-                stage.id === 'pending'
-                  ? 'bg-slate-400 dark:bg-slate-500'
-                  : stage.id === 'progress'
-                  ? 'bg-blue-600 dark:bg-blue-500/70'
-                  : stage.id === 'review'
-                  ? 'bg-amber-500 dark:bg-amber-400/70'
-                  : 'bg-emerald-600 dark:bg-emerald-500/60';
-
               return (
                 <div
                   key={stage.id}
@@ -911,12 +897,9 @@ export function KanbanBoard() {
                 >
                   {/* Cabecera Limpia de la Columna */}
                   <div className="flex items-center justify-between mb-3 px-1">
-                    <div className="flex items-center space-x-2">
-                      <span className={`w-2 h-2 rounded-full ${columnDotColor}`} />
-                      <h3 className="font-medium text-slate-800 dark:text-[#E2E8F0] text-xs uppercase tracking-wider">
-                        {stage.title}
-                      </h3>
-                    </div>
+                    <h3 className="font-medium text-slate-800 dark:text-[#E2E8F0] text-xs uppercase tracking-wider">
+                      {stage.title}
+                    </h3>
                     <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-[#94A3B8] tabular-nums">
                       {allColumnTasks.length}
                     </span>
@@ -1083,9 +1066,8 @@ export function KanbanBoard() {
                             </div>
 
                             <span
-                              className={`inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 ${priorityMeta.textClass}`}
+                              className={`text-xs font-medium shrink-0 ${priorityMeta.textClass}`}
                             >
-                              <span className={`w-1.5 h-1.5 rounded-full ${priorityMeta.dotClass}`} />
                               {priorityMeta.label}
                             </span>
                           </div>
@@ -1293,7 +1275,7 @@ export function KanbanBoard() {
                                   }}
                                   aria-label="Abrir detalle de la tarea"
                                   title="Abrir expediente y detalles de la tarea"
-                                  className="w-7 h-7 rounded-full bg-slate-900 hover:bg-blue-700 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] text-slate-100 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                  className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] dark:text-slate-200 dark:border-transparent flex items-center justify-center transition-colors cursor-pointer shrink-0"
                                 >
                                   <ChevronRight className="w-4 h-4 stroke-[2]" />
                                 </button>
@@ -1359,10 +1341,10 @@ export function KanbanBoard() {
             data-tour="btn-new-task"
             type="button"
             onClick={() => setIsExtraordinaryModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-blue-800 dark:bg-blue-700/80 dark:hover:bg-blue-700 text-slate-100 transition-colors cursor-pointer"
+            className="bg-blue-700 hover:bg-blue-800 text-white dark:bg-blue-700/80 dark:hover:bg-blue-700 dark:text-slate-100 font-medium text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Registrar una tarea o actividad extraordinaria no vinculada a empresas"
           >
-            <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
+            <Plus className="w-3.5 h-3.5" />
             <span>Nueva Extraordinaria</span>
           </button>
         </div>
@@ -1403,8 +1385,7 @@ export function KanbanBoard() {
             </span>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 text-xs text-slate-600 dark:text-[#94A3B8] bg-slate-50 dark:bg-white/[0.03] px-3 py-1.5 rounded-lg border border-slate-200/70 dark:border-transparent">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400/80" />
+          <div className="hidden md:flex items-center text-xs text-slate-600 dark:text-[#94A3B8] bg-slate-50 dark:bg-white/[0.03] px-3 py-1.5 rounded-lg border border-slate-200/70 dark:border-transparent">
             <span className="font-medium text-slate-800 dark:text-[#E2E8F0]">
               {currentMember?.name || user?.name || 'Colaborador'}
             </span>
