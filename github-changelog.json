@@ -1,17 +1,57 @@
 {
-  "generatedAt": "2026-12-11T17:10:36.892Z",
+  "generatedAt": "2026-12-17T16:07:40.340Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 92,
+  "total": 143,
   "commits": [
+    {
+      "hash": "a7e1357",
+      "fullHash": "a7e135724821cfa0ec18631463b61dabda038c2e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-17T10:04:54-06:00",
+      "message": "feat: reconstruccion historica completa, manual tecnico integral y manuales de 6 perfiles para Admin TI",
+      "body": "",
+      "filesChanged": [
+        "package.json                                    |    2 +-",
+        "public/github-changelog.json                    | 2101 +++++++-",
+        "public/system-evolution-history.json            | 5845 +++++++++++++++++++++++",
+        "scripts/agent-session-milestones.json           | 2402 ++++++++++",
+        "scripts/generate-full-history.js                |  322 ++",
+        "src/features/ti/ITDocumentationVersionsView.tsx | 1537 +++---",
+        "src/features/ti/itTechnicalManualContent.ts     |  180 +-",
+        "src/features/ti/itUserManualsContent.ts         |  348 ++",
+        "src/services/githubChangelogService.ts          |  235 +"
+      ],
+      "statSummary": "9 files changed, 12357 insertions(+), 615 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a7e135724821cfa0ec18631463b61dabda038c2e"
+    },
     {
       "hash": "c1a8913",
       "fullHash": "c1a891335b100e8df34d7728ff1accc7d7c9d396",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-12-11T11:06:58-06:00",
       "message": "feat: modulo Documentacion y Versiones exclusivo para Admin TI Root",
       "body": "",
+      "filesChanged": [
+        ".env.example                                    |   6 +",
+        "package.json                                    |   1 +",
+        "public/github-changelog.json                    | 918 +++++++++++++++++++++++",
+        "scripts/generate-github-changelog.mjs           |  88 +++",
+        "src/features/projects/KanbanBoard.tsx           | 116 ++-",
+        "src/features/projects/TaskDetailDrawer.tsx      |  32 +-",
+        "src/features/ti/ITDocumentationVersionsView.tsx | 933 ++++++++++++++++++++++++",
+        "src/features/ti/TIDashboard.tsx                 |  26 +-",
+        "src/features/ti/UserPermissionsTable.tsx        |  35 +-",
+        "src/features/ti/itTechnicalManualContent.ts     | 165 +++++",
+        "src/services/auditLogger.ts                     | 243 +++++-",
+        "src/services/githubChangelogService.ts          | 287 ++++++++",
+        "src/services/taskService.ts                     |  22 +"
+      ],
+      "statSummary": "13 files changed, 2789 insertions(+), 83 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/c1a891335b100e8df34d7728ff1accc7d7c9d396"
     },
     {
@@ -19,9 +59,15 @@
       "fullHash": "d2a386f3fb38fb64a50d59ea0eaf2215ea93e50b",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-12-09T12:25:45-06:00",
       "message": "feat: tarjetas minimalistas con botones de icono y devolucion desde revision o finalizadas",
       "body": "",
+      "filesChanged": [
+        "src/features/projects/KanbanBoard.tsx      | 212 +++++++++++++++++++++++------",
+        "src/features/projects/TaskDetailDrawer.tsx |  52 +++----"
+      ],
+      "statSummary": "2 files changed, 200 insertions(+), 64 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d2a386f3fb38fb64a50d59ea0eaf2215ea93e50b"
     },
     {
@@ -29,9 +75,14 @@
       "fullHash": "8b0a52ce72465aff749576bc351e94d1aba56f36",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-12-09T12:12:04-06:00",
       "message": "fix: mantener acomodo de 4 columnas Kanban con el nuevo diseño de tarjetas",
       "body": "",
+      "filesChanged": [
+        "src/features/projects/KanbanBoard.tsx | 816 ++++++++++++++++++----------------"
+      ],
+      "statSummary": "1 file changed, 441 insertions(+), 375 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/8b0a52ce72465aff749576bc351e94d1aba56f36"
     },
     {
@@ -39,9 +90,14 @@
       "fullHash": "37573452bb89d0a675299a091b4225c55327f42f",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-12-09T10:52:05-06:00",
       "message": "feat: rediseño moderno en cuadricula de tarjetas para Mis Tareas",
       "body": "",
+      "filesChanged": [
+        "src/features/projects/KanbanBoard.tsx | 1164 ++++++++++++++++++---------------"
+      ],
+      "statSummary": "1 file changed, 630 insertions(+), 534 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/37573452bb89d0a675299a091b4225c55327f42f"
     },
     {
@@ -49,9 +105,29 @@
       "fullHash": "4cbed66b58bed2a8f11ec11c1dd2957ea2898184",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-12-08T12:02:46-06:00",
       "message": "feat: flujo formal de traspaso y relevo de colaborador con integridad historica",
       "body": "",
+      "filesChanged": [
+        "src/features/audit/ExecutiveAuditLogView.tsx       |  16 +",
+        ".../manager/rayoner/AuditServiceAccordionView.tsx  |  99 +++-",
+        ".../manager/rayoner/MemberHandoverModal.tsx        | 402 +++++++++++++",
+        ".../manager/rayoner/ProjectTasksDrawerModal.tsx    |  13 +",
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx |  79 ++-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |   1 +",
+        "src/features/projects/KanbanBoard.tsx              |  13 +",
+        "src/features/projects/TaskDetailDrawer.tsx         | 103 ++++",
+        "src/hooks/useLiveTeamTimers.ts                     |  21 +-",
+        "src/services/companyService.ts                     |  26 +",
+        "src/services/handoverService.ts                    | 659 +++++++++++++++++++++",
+        "src/services/projectService.ts                     |  15 +",
+        "src/services/taskService.ts                        |  74 ++-",
+        "src/store/useAuditStore.ts                         |   4 +-",
+        "src/store/useRayonerStore.ts                       |   1 +",
+        "src/types/rayoner.ts                               |  41 ++"
+      ],
+      "statSummary": "16 files changed, 1527 insertions(+), 40 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/4cbed66b58bed2a8f11ec11c1dd2957ea2898184"
     },
     {
@@ -59,9 +135,31 @@
       "fullHash": "79233fac4bcb5d69d697dcd5afe5a4361f145b53",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-12-08T11:15:10-06:00",
       "message": "feat: checklist de aplicabilidad de actividades pre y post creacion con trazabilidad",
       "body": "",
+      "filesChanged": [
+        "src/features/checkin/StartTaskModal.tsx            |  10 +-",
+        "src/features/manager/SupervisorDashboard.tsx       |   9 +-",
+        ".../manager/rayoner/AuditServiceAccordionView.tsx  | 230 ++++++++++++++-",
+        ".../manager/rayoner/ClientsDirectoryView.tsx       |   4 +-",
+        ".../rayoner/ProjectExecutiveReportModal.tsx        |   2 +-",
+        ".../manager/rayoner/ProjectTasksDrawerModal.tsx    |   2 +-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |  10 +-",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 198 ++++++++++++-",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx |   4 +-",
+        "src/features/manager/rayoner/RayonerTree.tsx       |   8 +-",
+        ".../rayoner/ServiceApplicabilityChecklist.tsx      | 324 +++++++++++++++++++++",
+        "src/features/projects/KanbanBoard.tsx              |   7 +-",
+        "src/services/projectService.ts                     |   1 +",
+        "src/services/serviceCatalogService.ts              |   3 +-",
+        "src/services/taskService.ts                        | 147 ++++++++++",
+        "src/store/useRayonerStore.ts                       |   4 +",
+        "src/types/rayoner.ts                               |   2 +",
+        "src/types/serviceTemplate.ts                       |   2 +"
+      ],
+      "statSummary": "18 files changed, 921 insertions(+), 46 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/79233fac4bcb5d69d697dcd5afe5a4361f145b53"
     },
     {
@@ -69,9 +167,19 @@
       "fullHash": "a37e398a5cd72ea9f48feab79ab77945f3930121",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-12-04T13:39:06-06:00",
       "message": "feat: editor interactivo de rubros y actividades customizables antes y despues de crear servicio",
       "body": "",
+      "filesChanged": [
+        ".../manager/rayoner/AuditServiceAccordionView.tsx  | 766 +++++++++++++++++++--",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 220 +-----",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 199 ++----",
+        ".../manager/rayoner/ServiceStructureEditor.tsx     | 494 +++++++++++++",
+        "src/services/taskService.ts                        |   5 +-",
+        "src/store/useRayonerStore.ts                       |  43 +-"
+      ],
+      "statSummary": "6 files changed, 1291 insertions(+), 436 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/a37e398a5cd72ea9f48feab79ab77945f3930121"
     },
     {
@@ -79,9 +187,34 @@
       "fullHash": "5d324403f4292fc56c3c909d866f47c5118ece14",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-12-04T12:08:33-06:00",
       "message": "feat: alta de servicios por supervisor, rol operativo encargado y costo por hora confidencial",
       "body": "",
+      "filesChanged": [
+        "src/features/manager/SupervisorDashboard.tsx       |   2 +",
+        ".../manager/rayoner/ProjectDetailsDrawer.tsx       |  22 +-",
+        ".../rayoner/ProjectExecutiveReportModal.tsx        |  76 +++++-",
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx | 217 +++++++++++----",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |  37 +--",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 297 +++++++++++++++++----",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx | 203 ++++++++++++--",
+        "src/features/manager/rayoner/TeamMembersView.tsx   |  94 ++++++-",
+        "src/features/projects/FinalizeReviewModal.tsx      |   5 +-",
+        "src/features/projects/KanbanBoard.tsx              | 122 ++++++++-",
+        "src/features/projects/TaskDetailDrawer.tsx         | 162 ++++++++---",
+        "src/features/ti/ITAccountRequestsView.tsx          |  35 +++",
+        "src/features/ti/UserPermissionsTable.tsx           |  57 +++-",
+        "src/services/accountRequestService.ts              |   4 +",
+        "src/services/companyService.ts                     |   6 +-",
+        "src/services/projectService.ts                     | 176 +++++++++++-",
+        "src/services/rbac.ts                               |  24 +-",
+        "src/services/taskService.ts                        |  96 +++++++",
+        "src/services/userService.ts                        | 120 ++++++++-",
+        "src/store/useCheckinStore.ts                       |   4 +",
+        "src/types/rayoner.ts                               |   8 +"
+      ],
+      "statSummary": "21 files changed, 1566 insertions(+), 201 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/5d324403f4292fc56c3c909d866f47c5118ece14"
     },
     {
@@ -89,9 +222,17 @@
       "fullHash": "9901e1f0069c3bdfe7485651dba15423f7df7db9",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-24T11:43:32-06:00",
       "message": "feat: reestructuracion de navegacion y visibilidad estricta para perfil supervisor",
       "body": "",
+      "filesChanged": [
+        "src/features/manager/SupervisorDashboard.tsx       | 341 ++++++++++++++-------",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 160 +++++++---",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |  59 ++--",
+        "src/store/useCheckinStore.ts                       |   1 +"
+      ],
+      "statSummary": "4 files changed, 373 insertions(+), 188 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/9901e1f0069c3bdfe7485651dba15423f7df7db9"
     },
     {
@@ -99,9 +240,16 @@
       "fullHash": "5ad83506db455eeb95cca70ad108a63e08a6a264",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-24T11:32:58-06:00",
       "message": "feat: rediseño compacto de catalogo de servicios, nomenclatura a nuevo servicio y correccion de autollenado",
       "body": "",
+      "filesChanged": [
+        "src/config/interactiveGuidesConfig.ts              |   4 +-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 441 ++++++++++-----------",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 289 +++++++++-----"
+      ],
+      "statSummary": "3 files changed, 407 insertions(+), 327 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/5ad83506db455eeb95cca70ad108a63e08a6a264"
     },
     {
@@ -109,9 +257,27 @@
       "fullHash": "35e3a03f03629b64345be9ea3e783278a8bbf07d",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-24T11:24:42-06:00",
       "message": "feat: eliminacion de auditar jerarquia, finalizacion de revision en tareas, limpieza visual y drawer de detalles de proyecto",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                                        |    2 +-",
+        "src/config/interactiveGuidesConfig.ts              |   27 -",
+        "src/features/hierarchy/AuditHierarchyView.tsx      | 1280 --------------------",
+        "src/features/manager/SupervisorDashboard.tsx       |   46 +-",
+        ".../manager/rayoner/ProjectDetailsDrawer.tsx       |  403 ++++++",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |   48 +-",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |    6 +-",
+        "src/features/manager/rayoner/TeamMembersView.tsx   |    4 +-",
+        "src/features/projects/FinalizeReviewModal.tsx      |  161 +++",
+        "src/features/projects/KanbanBoard.tsx              |   84 +-",
+        "src/features/projects/TaskDetailDrawer.tsx         |   40 +-",
+        "src/features/ti/TIDashboard.tsx                    |   25 +-",
+        "src/services/taskService.ts                        |  131 +-",
+        "src/types/rayoner.ts                               |   13 +"
+      ],
+      "statSummary": "14 files changed, 863 insertions(+), 1407 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/35e3a03f03629b64345be9ea3e783278a8bbf07d"
     },
     {
@@ -119,9 +285,28 @@
       "fullHash": "d4af8bd89e4662d583c57b856ea162b9ad6c37b5",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-24T11:05:46-06:00",
       "message": "feat: flujo de solicitud de alta y aprovisionamiento por TI integrado con n8n y cambio forzoso de clave",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                    |  13 +",
+        "src/App.tsx                                        |   6 +",
+        "src/features/auth/ForcePasswordChangeScreen.tsx    | 192 +++++++",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |  37 +-",
+        ".../manager/rayoner/RequestAccountModal.tsx        | 299 +++++++++++",
+        "src/features/manager/rayoner/TeamMembersView.tsx   | 142 +++++-",
+        "src/features/ti/ITAccountRequestsView.tsx          | 560 +++++++++++++++++++++",
+        "src/features/ti/TIDashboard.tsx                    |  41 +-",
+        "src/services/accountRequestService.ts              | 442 ++++++++++++++++",
+        "src/services/auditLogger.ts                        |  77 +++",
+        "src/services/firebase.ts                           |   2 +-",
+        "src/services/n8nWebhookService.ts                  |  87 ++++",
+        "src/services/projectService.ts                     |   4 +-",
+        "src/services/userService.ts                        |   6 +",
+        "src/store/useCheckinStore.ts                       |   6 +"
+      ],
+      "statSummary": "15 files changed, 1875 insertions(+), 39 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d4af8bd89e4662d583c57b856ea162b9ad6c37b5"
     },
     {
@@ -129,9 +314,25 @@
       "fullHash": "ace6e2fe89a5ef6bed8e9d98a3a46fd4d4727c4a",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-24T10:47:13-06:00",
       "message": "feat: persistencia en Firestore con service_catalog, catalogo de servicios, asignacion de equipo y nomenclatura responsable",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                    |   15 +",
+        "src/features/checkin/StartTaskModal.tsx            |    2 +-",
+        ".../manager/rayoner/AuditServiceAccordionView.tsx  |    8 +-",
+        ".../manager/rayoner/ProjectTasksDrawerModal.tsx    |    6 +-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |    8 +-",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 1184 +++++++++++++-------",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  |    8 +-",
+        "src/features/projects/TaskDetailDrawer.tsx         |   22 +-",
+        "src/services/projectService.ts                     |  163 ++-",
+        "src/services/serviceCatalogService.ts              |  930 +++++++++++++++",
+        "src/services/serviceTemplateService.ts             |    2 +-",
+        "src/store/useRayonerStore.ts                       |   10 +-"
+      ],
+      "statSummary": "12 files changed, 1921 insertions(+), 437 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ace6e2fe89a5ef6bed8e9d98a3a46fd4d4727c4a"
     },
     {
@@ -139,9 +340,20 @@
       "fullHash": "2d116b6b75bd5e9be16ed186dcb14b5ef9ddeba6",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-24T10:27:52-06:00",
       "message": "fix: exclusion de socio y gerente de asignacion operativa y acceso por default a proyectos y tareas",
       "body": "",
+      "filesChanged": [
+        "src/features/checkin/StartTaskModal.tsx            | 29 +++++++---",
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx | 61 +++++++++++++++++++---",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 45 +++++++++++++++-",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 45 +++++++++++++++-",
+        "src/features/projects/KanbanBoard.tsx              | 51 +++++++++++++++---",
+        "src/services/companyService.ts                     | 24 ++-------",
+        "src/services/projectService.ts                     | 24 ++-------"
+      ],
+      "statSummary": "7 files changed, 215 insertions(+), 64 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/2d116b6b75bd5e9be16ed186dcb14b5ef9ddeba6"
     },
     {
@@ -149,9 +361,16 @@
       "fullHash": "3ae866b26efb64dab1b74a77758d4c65df180bea",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-24T10:11:21-06:00",
       "message": "fix(auth): Bloqueo estricto de renderizado con isProfileLoading, búsqueda dual por UID/Email y exención jerárquica para TI y Socio al refrescar F5",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                  | 128 +++++++++++---",
+        "src/services/userService.ts  | 397 +++++++++++++++++++++++++++++--------------",
+        "src/store/useCheckinStore.ts |  53 +++++-"
+      ],
+      "statSummary": "3 files changed, 414 insertions(+), 164 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/3ae866b26efb64dab1b74a77758d4c65df180bea"
     },
     {
@@ -159,9 +378,25 @@
       "fullHash": "43915215bef9fd226f1825d65cb19f7b774dda15",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-24T09:49:17-06:00",
       "message": "feat: Habilitar Mis Tareas en Supervisor y Gerente, ajuste manual de tiempo con trazabilidad y refinamiento de asignaciones de equipo",
       "body": "",
+      "filesChanged": [
+        "src/features/manager/SupervisorDashboard.tsx       |  28 +-",
+        ".../manager/rayoner/AuditServiceAccordionView.tsx  |  16 +-",
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx |   8 +-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |  14 +-",
+        "src/features/manager/rayoner/TeamMembersView.tsx   |   4 +-",
+        "src/features/projects/KanbanBoard.tsx              | 259 ++++++++++++++---",
+        "src/features/projects/TaskDetailDrawer.tsx         | 317 +++++++++++++++++++--",
+        "src/features/ti/UserPermissionsTable.tsx           |   6 +",
+        "src/services/rbac.ts                               |   7 +",
+        "src/services/taskService.ts                        | 104 +++++++",
+        "src/store/useRayonerStore.ts                       |  66 +++++",
+        "src/types/rayoner.ts                               |   9 +"
+      ],
+      "statSummary": "12 files changed, 765 insertions(+), 73 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/43915215bef9fd226f1825d65cb19f7b774dda15"
     },
     {
@@ -169,9 +404,25 @@
       "fullHash": "c9eab615dca3ed3ea3d6d5989990f552896323da",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-23T12:38:21-06:00",
       "message": "feat(audit-plan): Integrar plantilla oficial Auditoría de Estados Financieros con acordeón por rubros, asignación de actividades, cronómetro agrupado y exportación Excel de 2 hojas",
       "body": "",
+      "filesChanged": [
+        "package-lock.json                                  | 198 +++--",
+        "package.json                                       |   1 +",
+        "src/features/checkin/StartTaskModal.tsx            | 260 ++++--",
+        ".../manager/rayoner/AuditServiceAccordionView.tsx  | 982 +++++++++++++++++++++",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |  22 +",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 249 +++++-",
+        "src/services/auditPlanExportService.ts             | 311 +++++++",
+        "src/services/serviceTemplateService.ts             | 646 ++++++++++++++",
+        "src/services/taskService.ts                        |  52 ++",
+        "src/store/useRayonerStore.ts                       |  70 ++",
+        "src/types/rayoner.ts                               |  17 +",
+        "src/types/serviceTemplate.ts                       |  50 ++"
+      ],
+      "statSummary": "12 files changed, 2684 insertions(+), 174 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/c9eab615dca3ed3ea3d6d5989990f552896323da"
     },
     {
@@ -179,9 +430,14 @@
       "fullHash": "b1d2ab5c58118d3bfa92bd9cf15c34c1e86df2cc",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-23T11:59:03-06:00",
       "message": "refactor(profile): eliminar disenador de avatares en perfil de usuario y mantener solo foto real",
       "body": "",
+      "filesChanged": [
+        "src/components/common/UserProfileModal.tsx | 28 ++++------------------------"
+      ],
+      "statSummary": "1 file changed, 4 insertions(+), 24 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/b1d2ab5c58118d3bfa92bd9cf15c34c1e86df2cc"
     },
     {
@@ -189,9 +445,18 @@
       "fullHash": "fd690d6572cf3c995f9e23a12f0ef6b42ddaf122",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-23T11:49:45-06:00",
       "message": "feat(ui): marco de rango y estrella en avatar de usuario, eliminando recuadros grandes",
       "body": "",
+      "filesChanged": [
+        "src/components/common/GlobalHeader.tsx           |  18 +---",
+        "src/components/common/UserAvatar.tsx             | 128 +++++++++++++++++++----",
+        "src/components/common/UserProfileModal.tsx       |  40 +++++--",
+        "src/features/manager/rayoner/TeamMembersView.tsx |  21 ++--",
+        "src/features/projects/UserCalendarView.tsx       |  41 ++++----"
+      ],
+      "statSummary": "5 files changed, 167 insertions(+), 81 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/fd690d6572cf3c995f9e23a12f0ef6b42ddaf122"
     },
     {
@@ -199,9 +464,22 @@
       "fullHash": "e5adc90f66800dcda2676f2856863476e45db465",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-23T11:41:35-06:00",
       "message": "feat(gamification): restaurar emblemas ejecutivos RankMedal SVG e insignias publicas con sincronizacion en Firestore",
       "body": "",
+      "filesChanged": [
+        "src/components/common/GlobalHeader.tsx           |  28 +-",
+        "src/components/common/RankMedal.tsx              | 320 ++++++++++++++++++++++-",
+        "src/components/common/UserProfileModal.tsx       |  47 +++-",
+        "src/features/manager/rayoner/TeamMembersView.tsx |  14 +-",
+        "src/services/gamification.ts                     | 120 +++++++++",
+        "src/services/userService.ts                      |  42 +++",
+        "src/store/useCheckinStore.ts                     |   4 +",
+        "src/store/useRayonerStore.ts                     |  12 +",
+        "src/types/rayoner.ts                             |   4 +"
+      ],
+      "statSummary": "9 files changed, 562 insertions(+), 29 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/e5adc90f66800dcda2676f2856863476e45db465"
     },
     {
@@ -209,9 +487,18 @@
       "fullHash": "d5b6555a4eec87d5cfc4b1c981bfab142d1e5150",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-20T14:02:03-06:00",
       "message": "fix(rbac): excluir a Socio y Gerente de la lista de asignacion operativa de proyectos y tareas (acceso por defecto)",
       "body": "",
+      "filesChanged": [
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx |  30 +++---",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |  27 +++++-",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |  26 +++---",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  |  12 +--",
+        "src/features/ti/TIDashboard.tsx                    | 103 ++++++++++-----------"
+      ],
+      "statSummary": "5 files changed, 111 insertions(+), 87 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d5b6555a4eec87d5cfc4b1c981bfab142d1e5150"
     },
     {
@@ -219,9 +506,17 @@
       "fullHash": "1c5897a87f7b5fd7c04a6aefabc19b5074c20cfc",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-20T13:50:42-06:00",
       "message": "fix(ui): refinar boton de invitar miembro y remover simbolo + duplicado del texto",
       "body": "",
+      "filesChanged": [
+        "src/features/manager/SupervisorDashboard.tsx       | 67 +++++++++-----------",
+        "src/features/manager/rayoner/InviteMemberModal.tsx |  2 +-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |  6 +-",
+        "src/features/manager/rayoner/TeamMembersView.tsx   | 73 ++++++++++------------"
+      ],
+      "statSummary": "4 files changed, 68 insertions(+), 80 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/1c5897a87f7b5fd7c04a6aefabc19b5074c20cfc"
     },
     {
@@ -229,9 +524,21 @@
       "fullHash": "ca4299e1178ec8bf055a76454db55c71a5ddf26d",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-20T13:43:57-06:00",
       "message": "feat(navigation): fusionar modulo de invitaciones dentro de Asistencia y Equipos y eliminar pestana superior independiente",
       "body": "",
+      "filesChanged": [
+        "src/config/interactiveGuidesConfig.ts              |  40 +-",
+        "src/features/manager/SupervisorDashboard.tsx       |  28 +-",
+        "src/features/manager/rayoner/InviteMemberModal.tsx | 410 +++++++++++",
+        "src/features/manager/rayoner/TeamMembersView.tsx   | 760 ++++++++++++++++-----",
+        "src/features/rh/RHDashboard.tsx                    |  13 +-",
+        "src/features/ti/TIDashboard.tsx                    |  23 +-",
+        "src/services/rbac.ts                               |   6 +",
+        "src/store/useAuditStore.ts                         |   3 +-"
+      ],
+      "statSummary": "8 files changed, 1031 insertions(+), 252 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ca4299e1178ec8bf055a76454db55c71a5ddf26d"
     },
     {
@@ -239,9 +546,15 @@
       "fullHash": "2cde0dead2eb8aac9c38d3d80516e417270db3bc",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-20T13:10:28-06:00",
       "message": "feat(supervision): reestructuracion del tablero de proyectos con selector horizontal de empresas, filtrado estricto y acordeon de actividades",
       "body": "",
+      "filesChanged": [
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 867 +++++++++++++++------",
+        "src/features/rh/RHDashboard.tsx                    |  32 +-"
+      ],
+      "statSummary": "2 files changed, 635 insertions(+), 264 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/2cde0dead2eb8aac9c38d3d80516e417270db3bc"
     },
     {
@@ -249,9 +562,24 @@
       "fullHash": "eda0ec057416e5252779fb348e7d1ac0837eabab",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-20T12:27:09-06:00",
       "message": "fix(permissions): resolver error Missing or insufficient permissions en cierre de jornada y refactorizar gestion de proyectos/tareas sin costos monetarios",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                    |   8 +-",
+        "src/features/checkin/EndDayAllocationModal.tsx     |  18 +-",
+        ".../rayoner/ProjectExecutiveReportModal.tsx        | 128 ++++----",
+        ".../manager/rayoner/ProjectTasksDrawerModal.tsx    | 157 ++++++---",
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx |  69 ++--",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 360 +++++++--------------",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  | 225 +++++++++----",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx |   8 +-",
+        "src/services/projectService.ts                     |   7 +-",
+        "src/services/taskService.ts                        |  11 +-",
+        "src/types/rayoner.ts                               |  12 +-"
+      ],
+      "statSummary": "11 files changed, 522 insertions(+), 481 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/eda0ec057416e5252779fb348e7d1ac0837eabab"
     },
     {
@@ -259,9 +587,17 @@
       "fullHash": "2b2366f5a40fe26c05babba89f1a3f60f86fc38b",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-20T09:19:11-06:00",
       "message": "feat(ui): rediseño y pulido visual del tablero de Supervisión de Proyectos (monogramas limpios, barra unificada, avatares alineados y horas redondeadas)",
       "body": "",
+      "filesChanged": [
+        "src/components/common/CompanyLogoBadge.tsx         |  14 +-",
+        "src/features/checkin/CheckinPanel.tsx              |  38 +++--",
+        "src/features/manager/SupervisorDashboard.tsx       |  18 ++-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 162 ++++++++++-----------"
+      ],
+      "statSummary": "4 files changed, 111 insertions(+), 121 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/2b2366f5a40fe26c05babba89f1a3f60f86fc38b"
     },
     {
@@ -269,9 +605,19 @@
       "fullHash": "831213d49b8a0cce0c85a93c8f6e9459f43906a2",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T16:49:03-06:00",
       "message": "fix(permissions): resolver rechazo de permisos en cierre de jornada y actualizar firestore.rules para colaboradores",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                   |  12 +-",
+        "src/features/checkin/EndDayAllocationModal.tsx    |  22 ++--",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx |  51 +++++++++",
+        "src/services/companyService.ts                    |  98 +++++++++-------",
+        "src/services/projectService.ts                    |  96 +++++++++++-----",
+        "src/services/taskService.ts                       | 130 +++++++++++++++-------"
+      ],
+      "statSummary": "6 files changed, 281 insertions(+), 128 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/831213d49b8a0cce0c85a93c8f6e9459f43906a2"
     },
     {
@@ -279,9 +625,18 @@
       "fullHash": "e1f6b6e9658dcef81ffa54b4e1994f84d47a6a1e",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T13:05:14-06:00",
       "message": "fix(firestore): resolver permisos de cierre de jornada y anadir control tactil 3d",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                | 109 ++--------",
+        "src/features/checkin/CheckinPanel.tsx          | 257 ++++------------------",
+        "src/features/checkin/EndDayAllocationModal.tsx |  30 ++-",
+        "src/features/checkin/TactileShiftTimer.tsx     | 284 +++++++++++++++++++++++++",
+        "src/services/taskService.ts                    |  98 +++++++--"
+      ],
+      "statSummary": "5 files changed, 442 insertions(+), 336 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/e1f6b6e9658dcef81ffa54b4e1994f84d47a6a1e"
     },
     {
@@ -289,9 +644,26 @@
       "fullHash": "398ed19ae54a4515f44328bbfc9387e66c7a8636",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T12:36:03-06:00",
       "message": "style: limpieza tipografica global, erradicacion de font-mono, nuevo boton minimalista y tablas abiertas",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                    | 188 +++-------",
+        ".../common/AttendanceDateDetailModal.tsx           |  16 +-",
+        "src/components/common/LiveTimerCell.tsx            |   4 +-",
+        "src/components/common/TimeInputSexagesimal.tsx     |  14 +-",
+        "src/components/common/UserProfileModal.tsx         | 134 ++++---",
+        "src/features/checkin/EndDayAllocationModal.tsx     |  82 ++---",
+        "src/features/checkin/FacialCheckinModal.tsx        |  52 ++-",
+        "src/features/checkin/TimeDistributionBar.tsx       |  18 +-",
+        ".../manager/rayoner/ClientsDirectoryView.tsx       | 406 ++++++++++-----------",
+        ".../manager/rayoner/CreateCompanyModal.tsx         |  82 ++---",
+        "src/features/projects/KanbanBoard.tsx              |  24 +-",
+        "src/features/projects/TaskDetailDrawer.tsx         |  56 +--",
+        "src/index.css                                      |  12 +-"
+      ],
+      "statSummary": "13 files changed, 472 insertions(+), 616 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/398ed19ae54a4515f44328bbfc9387e66c7a8636"
     },
     {
@@ -299,9 +671,19 @@
       "fullHash": "7a535ca6ca0cadc2142392caecade6d2ea89e1bc",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T12:03:36-06:00",
       "message": "feat(kanban): fuente unica de tiempo en tarjetas, boton finalizar a revision y TaskDetailDrawer con bitacora de notas",
       "body": "",
+      "filesChanged": [
+        "src/features/projects/KanbanBoard.tsx      | 633 ++++++++++++++---------------",
+        "src/features/projects/TaskDetailDrawer.tsx | 333 +++++++++++++++",
+        "src/services/companyService.ts             |  14 +",
+        "src/services/taskService.ts                |  62 ++-",
+        "src/store/useRayonerStore.ts               |  49 +++",
+        "src/types/rayoner.ts                       |  11 +"
+      ],
+      "statSummary": "6 files changed, 773 insertions(+), 329 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/7a535ca6ca0cadc2142392caecade6d2ea89e1bc"
     },
     {
@@ -309,9 +691,23 @@
       "fullHash": "c2d338552bd257222d90b47493e09697f0f8db69",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T11:41:42-06:00",
       "message": "feat(rbac): arquitectura multi-equipo (teamIds, assignedToIds), projectService y firestore.rules endurecidas para produccion",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                | 451 +++++++++++++++++++++++++++--------------",
+        "src/hooks/useLiveTeamTimers.ts |  33 ++-",
+        "src/services/companyService.ts | 370 +++++++++++++++------------------",
+        "src/services/projectService.ts | 356 ++++++++++++++++++++++++++++++++",
+        "src/services/taskService.ts    |  85 +++++++-",
+        "src/services/teamService.ts    | 157 +++++++-------",
+        "src/services/userService.ts    |  57 +++++-",
+        "src/store/useRayonerStore.ts   |  99 +++++++--",
+        "src/types/rayoner.ts           |  12 +-",
+        "src/types/team.ts              |   3 +-"
+      ],
+      "statSummary": "10 files changed, 1163 insertions(+), 460 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/c2d338552bd257222d90b47493e09697f0f8db69"
     },
     {
@@ -319,9 +715,14 @@
       "fullHash": "a61f1f853a2be70539dcbe09df7af28c65af88d8",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T11:32:20-06:00",
       "message": "fix(rules): eliminar cascada de lecturas get()/exists() y proteger safeLower() en firestore.rules",
       "body": "",
+      "filesChanged": [
+        "firestore.rules | 192 ++++++++++++++++++++++++--------------------------------"
+      ],
+      "statSummary": "1 file changed, 82 insertions(+), 110 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/a61f1f853a2be70539dcbe09df7af28c65af88d8"
     },
     {
@@ -329,9 +730,19 @@
       "fullHash": "92f04331a70d8d1f5ab2cf62e247a1cc0518b6f1",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T11:26:58-06:00",
       "message": "fix(checkout): resolver permisos de cierre de jornada en firestore.rules, taskService y attendanceService",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                | 192 ++++++++++++++++---------",
+        "src/features/checkin/EndDayAllocationModal.tsx |  83 +++++++----",
+        "src/services/attendanceService.ts              |   6 +-",
+        "src/services/taskService.ts                    |  60 ++++++--",
+        "src/store/useCheckinStore.ts                   |   7 +-",
+        "src/store/useRayonerStore.ts                   |  30 +++-"
+      ],
+      "statSummary": "6 files changed, 265 insertions(+), 113 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/92f04331a70d8d1f5ab2cf62e247a1cc0518b6f1"
     },
     {
@@ -339,9 +750,26 @@
       "fullHash": "32c99fd6e0218959b7642dd7741fc0c2f70cbb4b",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T11:14:46-06:00",
       "message": "fix(tasks): unificar ID/email en tiempo real para Colaborador y simplificar modal de tareas a 2 pestañas",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                    |   32 +-",
+        "src/features/checkin/CheckinPanel.tsx              |   30 +-",
+        "src/features/checkin/StartTaskModal.tsx            |  143 ++-",
+        ".../manager/rayoner/ProjectTasksDrawerModal.tsx    |   28 +-",
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx |    4 +",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |   32 +-",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  | 1273 +++++++++-----------",
+        "src/features/projects/KanbanBoard.tsx              |  168 ++-",
+        "src/hooks/useLiveTeamTimers.ts                     |   49 +-",
+        "src/services/companyService.ts                     |  172 ++-",
+        "src/services/taskService.ts                        |  280 ++++-",
+        "src/store/useRayonerStore.ts                       |  314 ++++-",
+        "src/types/rayoner.ts                               |   16 +-"
+      ],
+      "statSummary": "13 files changed, 1556 insertions(+), 985 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/32c99fd6e0218959b7642dd7741fc0c2f70cbb4b"
     },
     {
@@ -349,9 +777,21 @@
       "fullHash": "25d7ab0f72ece4e89f65dce9920d7f05dc8e840a",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T10:02:58-06:00",
       "message": "feat(clients): pestaña Directorio de Clientes y Empresas (RBAC Socio/Gerente/TI) y edicion de expedientes",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                                        |  44 +-",
+        "src/components/common/GlobalSearchBar.tsx          |  28 +-",
+        "src/features/manager/SupervisorDashboard.tsx       |  28 +-",
+        ".../manager/rayoner/ClientsDirectoryView.tsx       | 793 +++++++++++++++++++++",
+        ".../manager/rayoner/CreateCompanyModal.tsx         | 136 ++--",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |   4 +-",
+        "src/features/ti/TIDashboard.tsx                    |  22 +-",
+        "src/services/companyService.ts                     |   9 +"
+      ],
+      "statSummary": "8 files changed, 997 insertions(+), 67 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/25d7ab0f72ece4e89f65dce9920d7f05dc8e840a"
     },
     {
@@ -359,9 +799,17 @@
       "fullHash": "33f797a3d7a24324fa92e49d9e1f02fe50c4d9b6",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T09:35:27-06:00",
       "message": "fix(auth): sincronizar Firebase Auth al guardar empresas demo y blindar firestore.rules",
       "body": "",
+      "filesChanged": [
+        "backend/middleware/authorizeRole.js |  2 ++",
+        "firestore.rules                     | 35 ++++++++++++++++++++++++++++++-----",
+        "src/features/auth/AuthPage.tsx      | 20 ++++++++++++++++++++",
+        "src/services/companyService.ts      | 27 +++++++++++++++++++++++++--"
+      ],
+      "statSummary": "4 files changed, 77 insertions(+), 7 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/33f797a3d7a24324fa92e49d9e1f02fe50c4d9b6"
     },
     {
@@ -369,9 +817,25 @@
       "fullHash": "91710f8c63307fdf5589c13654486a7009ac167b",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T09:25:59-06:00",
       "message": "feat(companies): boton 3D sobrio con SVG centrado, expediente corporativo ampliado con logotipo y vigencia",
       "body": "",
+      "filesChanged": [
+        "src/components/common/CompanyLogoBadge.tsx         |  46 ++",
+        "src/features/hierarchy/AuditHierarchyView.tsx      |  45 +-",
+        ".../manager/rayoner/CreateCompanyModal.tsx         | 472 +++++++++++++++++----",
+        ".../rayoner/ProjectExecutiveReportModal.tsx        |  24 +-",
+        ".../manager/rayoner/ProjectTasksDrawerModal.tsx    |  33 +-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 114 +++--",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |  34 +-",
+        "src/hooks/useLiveTeamTimers.ts                     |  11 +",
+        "src/services/companyService.ts                     | 240 +++++++++--",
+        "src/services/firebase.ts                           |   2 +",
+        "src/styles/buttons-3d.css                          |  27 ++",
+        "src/types/rayoner.ts                               |  11 +"
+      ],
+      "statSummary": "12 files changed, 876 insertions(+), 183 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/91710f8c63307fdf5589c13654486a7009ac167b"
     },
     {
@@ -379,9 +843,24 @@
       "fullHash": "237a34d6864355767aeacd5eab1dc655bc0a385a",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-18T09:11:49-06:00",
       "message": "feat(companies): modal sobrio alta de empresas, companyService Firestore real-time y flujo Empresa->Proyecto->Tarea",
       "body": "",
+      "filesChanged": [
+        "src/features/checkin/CheckinPanel.tsx              |   2 +",
+        "src/features/manager/SupervisorDashboard.tsx       |   3 +-",
+        ".../manager/rayoner/CreateCompanyModal.tsx         | 280 +++++++++++++++",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |  96 +++++-",
+        ".../manager/rayoner/RayonerProjectModal.tsx        | 120 +++++--",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  |  83 ++++-",
+        "src/features/projects/KanbanBoard.tsx              |   2 +",
+        "src/hooks/useLiveTeamTimers.ts                     |  61 ++++",
+        "src/services/companyService.ts                     | 379 +++++++++++++++++++--",
+        "src/store/useRayonerStore.ts                       |  61 +++-",
+        "src/types/rayoner.ts                               |   5 +"
+      ],
+      "statSummary": "11 files changed, 1021 insertions(+), 71 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/237a34d6864355767aeacd5eab1dc655bc0a385a"
     },
     {
@@ -389,9 +868,17 @@
       "fullHash": "f6aa5032d4b634d15563b9190cc68dfddb96cd18",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T17:48:35-06:00",
       "message": "fix(rh): eliminar generador pseudo-aleatorio de asistencias, metricas simuladas y pines falsos en RH",
       "body": "",
+      "filesChanged": [
+        "src/features/rh/RHDashboard.tsx          |   2 +",
+        "src/features/rh/RHFortnightSheet.tsx     | 172 +++++++++++++++++++++----------",
+        "src/features/rh/RHIndividualAudit.tsx    |  45 +++++---",
+        "src/features/rh/UserAttendanceDrawer.tsx |  93 ++++++++++++-----"
+      ],
+      "statSummary": "4 files changed, 220 insertions(+), 92 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/f6aa5032d4b634d15563b9190cc68dfddb96cd18"
     },
     {
@@ -399,9 +886,32 @@
       "fullHash": "063df4aadad35b96770d5cc3ce000faa88adf707",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T17:37:38-06:00",
       "message": "chore(clean-slate): erradicacion total de mocks, timers falsos y asistencias ficticias; 100% Firestore real-time",
       "body": "",
+      "filesChanged": [
+        "src/components/common/GlobalSearchBar.tsx          |  23 +--",
+        "src/features/checkin/CheckinPanel.tsx              |   4 +-",
+        "src/features/history/StripCardCalendar.tsx         |  18 +-",
+        "src/features/manager/SupervisorDashboard.tsx       |   9 +-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |   4 +-",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  |   6 +-",
+        "src/features/manager/rayoner/TeamMembersView.tsx   | 113 +++++++++---",
+        "src/features/projects/TaskModal.tsx                |   4 +-",
+        "src/features/rh/RHDashboard.tsx                    | 192 +++++++--------------",
+        "src/features/rh/RHIndividualAudit.tsx              |   6 +-",
+        "src/features/rh/UserAttendanceDrawer.tsx           |   6 +-",
+        "src/hooks/useLiveTeamTimers.ts                     |  77 +++------",
+        "src/main.tsx                                       |   1 +",
+        "src/services/adminResetService.ts                  |   3 +-",
+        "src/services/attendanceService.ts                  |  78 ++++++++-",
+        "src/store/useCheckinStore.ts                       |   4 +-",
+        "src/store/useGamificationStore.ts                  |  17 +-",
+        "src/store/useRayonerStore.ts                       |  21 ++-",
+        "src/utils/cacheReset.ts                            |  75 ++++++++"
+      ],
+      "statSummary": "19 files changed, 378 insertions(+), 283 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/063df4aadad35b96770d5cc3ce000faa88adf707"
     },
     {
@@ -409,9 +919,22 @@
       "fullHash": "e8548e5ae87bcbcd06985c35380bd8e100c96fcb",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T17:19:40-06:00",
       "message": "fix(hierarchy): IDs deterministicos demo_*, exclusion de TI y diagrama visual jerarquico",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                               |  39 +-",
+        "src/features/hierarchy/AuditHierarchyView.tsx | 688 ++++++++++++--------------",
+        "src/features/ti/TIDashboard.tsx               |   9 +-",
+        "src/features/ti/UserPermissionsTable.tsx      | 132 +++--",
+        "src/services/adminResetService.ts             | 275 +++++-----",
+        "src/services/dataNormalizationService.ts      |   2 +-",
+        "src/services/userService.ts                   | 306 ++++++++++--",
+        "src/store/useCheckinStore.ts                  | 241 +++++----",
+        "src/store/useRayonerStore.ts                  |  72 +--"
+      ],
+      "statSummary": "9 files changed, 995 insertions(+), 769 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/e8548e5ae87bcbcd06985c35380bd8e100c96fcb"
     },
     {
@@ -419,9 +942,26 @@
       "fullHash": "a3bc0cb9b147d01b9763e8d40214cabe19b000d6",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T16:51:53-06:00",
       "message": "feat(hierarchy): nuevo organigrama oficial 5 niveles, reasignacion en TI y purga clean slate",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                    | 173 ++++---",
+        "src/components/common/UserProfileModal.tsx         |   4 +-",
+        "src/features/hierarchy/AuditHierarchyView.tsx      | 558 +++++++++++++++++++--",
+        ".../manager/rayoner/RayonerClientModal.tsx         |  12 +-",
+        "src/features/manager/rayoner/RayonerTree.tsx       |  23 +-",
+        "src/features/rh/RHDashboard.tsx                    |   2 +-",
+        "src/features/ti/TIDashboard.tsx                    |   8 +-",
+        "src/services/adminResetService.ts                  | 282 +++++++----",
+        "src/services/invitations.ts                        |   2 +-",
+        "src/services/rbac.ts                               |  43 ++",
+        "src/services/userService.ts                        | 135 ++++-",
+        "src/store/useCheckinStore.ts                       |  99 ++--",
+        "src/store/useRayonerStore.ts                       |   4 +-"
+      ],
+      "statSummary": "13 files changed, 1088 insertions(+), 257 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/a3bc0cb9b147d01b9763e8d40214cabe19b000d6"
     },
     {
@@ -429,9 +969,20 @@
       "fullHash": "22a5a803c3b889543208be5d9756e45d5c4b8971",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T16:27:35-06:00",
       "message": "feat(time-cap): validacion estricta hard cap en minutos y barra visual segmentada TimeDistributionBar",
       "body": "",
+      "filesChanged": [
+        "src/features/checkin/EndDayAllocationModal.tsx     | 291 ++++++++----",
+        ".../checkin/SessionRegularizationModal.tsx         | 218 +++++++--",
+        "src/features/checkin/TimeDistributionBar.tsx       | 166 +++++++",
+        "src/features/projects/EditTaskTimeModal.tsx        | 499 +++++++++++----------",
+        "src/services/attendanceService.ts                  |  72 ++-",
+        "src/services/taskService.ts                        |  60 ++-",
+        "src/store/useCheckinStore.ts                       |  45 +-"
+      ],
+      "statSummary": "7 files changed, 969 insertions(+), 382 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/22a5a803c3b889543208be5d9756e45d5c4b8971"
     },
     {
@@ -439,9 +990,21 @@
       "fullHash": "d5e2bb7c230d65b25a22d5d4af75c862ace30f03",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T13:07:52-06:00",
       "message": "feat(checkin): cierre sin tareas, corte automatico 12h (720m) y modal obligatorio de regularizacion",
       "body": "",
+      "filesChanged": [
+        "src/features/checkin/CheckinPanel.tsx              |  77 ++-",
+        "src/features/checkin/EndDayAllocationModal.tsx     | 749 ++++++++++-----------",
+        ".../checkin/SessionRegularizationModal.tsx         | 570 ++++++++++++++++",
+        "src/hooks/useLiveTeamTimers.ts                     |  19 +-",
+        "src/hooks/useTimer.ts                              |  39 +-",
+        "src/services/attendanceService.ts                  | 179 ++++-",
+        "src/store/useCheckinStore.ts                       | 282 ++++++--",
+        "src/store/useRayonerStore.ts                       |  15 +"
+      ],
+      "statSummary": "8 files changed, 1444 insertions(+), 486 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d5e2bb7c230d65b25a22d5d4af75c862ace30f03"
     },
     {
@@ -449,9 +1012,25 @@
       "fullHash": "c46ab5b4c06a57cc7c44e41035916c27dbb50999",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T12:39:09-06:00",
       "message": "feat(ti): modulo de diagnostico de infraestructura y auditoria de servicios y firestore.rules",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                       | 198 +++++++++++---------",
+        "src/features/ti/SystemDiagnostics.tsx | 326 +++++++++++++++++++++++++++++++++",
+        "src/features/ti/TIDashboard.tsx       |  21 ++-",
+        "src/hooks/useLiveTeamTimers.ts        |   9 +",
+        "src/services/adminResetService.ts     |   1 +",
+        "src/services/attendanceService.ts     | 172 ++++++++++++++++++",
+        "src/services/companyService.ts        | 100 +++++++++++",
+        "src/services/firestoreTelemetry.ts    | 328 ++++++++++++++++++++++++++++++++++",
+        "src/services/taskService.ts           | 172 ++++++++++++++++++",
+        "src/services/userService.ts           |  44 +++++",
+        "src/store/useCheckinStore.ts          |  37 ++++",
+        "src/store/useRayonerStore.ts          |  44 ++++-"
+      ],
+      "statSummary": "12 files changed, 1364 insertions(+), 88 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/c46ab5b4c06a57cc7c44e41035916c27dbb50999"
     },
     {
@@ -459,9 +1038,16 @@
       "fullHash": "0a927244e1c3d7b5dbc0f3cf83276f13e5794e08",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T12:10:12-06:00",
       "message": "chore: depuracion de supabase, blindaje de firestore.rules y optimizacion de login demo",
       "body": "",
+      "filesChanged": [
+        "firestore.rules          | 168 ++++++++++++++++++++++++++++++-----------------",
+        "package.json             |   1 -",
+        "src/services/supabase.ts |  11 ----"
+      ],
+      "statSummary": "3 files changed, 106 insertions(+), 74 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/0a927244e1c3d7b5dbc0f3cf83276f13e5794e08"
     },
     {
@@ -469,9 +1055,15 @@
       "fullHash": "edfbaf7032a44ac8f581d170fea38880377ff5e9",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-17T09:58:36-06:00",
       "message": "fix(auth): acceso instantaneo para perfiles de prueba y proteccion contra base de datos no encontrada",
       "body": "",
+      "filesChanged": [
+        "src/features/auth/AuthPage.tsx | 83 +++++++++++++++++-------------------------",
+        "src/services/userService.ts    | 52 ++++++++++++++++++++------"
+      ],
+      "statSummary": "2 files changed, 75 insertions(+), 60 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/edfbaf7032a44ac8f581d170fea38880377ff5e9"
     },
     {
@@ -479,9 +1071,19 @@
       "fullHash": "ad80ad459721011197c96125c6fcde4b463fcb62",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T14:00:15-06:00",
       "message": "feat(auth): agregar accesos rapidos de Gerente y Socio en Login y perfil base de Socio",
       "body": "",
+      "filesChanged": [
+        "src/features/auth/AuthPage.tsx           | 161 ++++++++++++++++++++++---------",
+        "src/services/adminResetService.ts        |  19 ++++",
+        "src/services/dataNormalizationService.ts |  32 ++++++",
+        "src/services/userService.ts              | 101 ++++++++++++++++---",
+        "src/store/useCheckinStore.ts             |  43 ++++++++-",
+        "src/store/useRayonerStore.ts             |  16 +++"
+      ],
+      "statSummary": "6 files changed, 307 insertions(+), 65 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ad80ad459721011197c96125c6fcde4b463fcb62"
     },
     {
@@ -489,9 +1091,27 @@
       "fullHash": "8bebd70c291732ea39a96eea5040f11bad48616e",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T13:39:02-06:00",
       "message": "feat(clean-slate): blindaje de aislamiento de datos y reinicio limpio a 5 cuentas base",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                         |  34 ++-",
+        "src/features/checkin/CheckinPanel.tsx   |  98 ++++---",
+        "src/features/checkin/StartTaskModal.tsx |  80 +++---",
+        "src/features/projects/KanbanBoard.tsx   |  49 +++-",
+        "src/features/ti/TIDashboard.tsx         | 119 +++++++-",
+        "src/services/adminResetService.ts       | 421 +++++++++++++++++++++++++++",
+        "src/services/rbac.ts                    |  90 +-----",
+        "src/services/userService.ts             |  36 +--",
+        "src/store/useAuditStore.ts              |  68 +----",
+        "src/store/useCheckinStore.ts            | 171 ++++++-----",
+        "src/store/useInvitationStore.ts         |  46 +--",
+        "src/store/useNotificationStore.ts       |  35 +--",
+        "src/store/useRayonerStore.ts            | 496 ++++++--------------------------",
+        "src/types/rayoner.ts                    |   4 +-"
+      ],
+      "statSummary": "14 files changed, 921 insertions(+), 826 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/8bebd70c291732ea39a96eea5040f11bad48616e"
     },
     {
@@ -499,9 +1119,18 @@
       "fullHash": "a163f33e5cc4386fbe6df90643adc0ab51d19205",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T12:53:00-06:00",
       "message": "fix(auth): orden estricto de login, validacion prioritaria en users y busqueda case-insensitive",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                         |   5 +-",
+        "src/components/common/LiveTimerCell.tsx |   1 +",
+        "src/features/auth/AuthPage.tsx          | 141 ++------",
+        "src/hooks/useLiveTeamTimers.ts          |   1 +",
+        "src/services/userService.ts             | 552 ++++++++++++++++++++++++++------"
+      ],
+      "statSummary": "5 files changed, 492 insertions(+), 208 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/a163f33e5cc4386fbe6df90643adc0ab51d19205"
     },
     {
@@ -509,9 +1138,22 @@
       "fullHash": "9b6d8ebd1b540c3420aa14da2e9c90f000d3988b",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T12:32:04-06:00",
       "message": "feat(supervisor): cronometraje en tiempo real onSnapshot y sincronizacion de equipos TI",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                    |  8 ++",
+        "src/components/common/LiveTimerCell.tsx            | 68 +++++++++++++++",
+        "src/features/manager/SupervisorDashboard.tsx       |  2 +",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 18 ++--",
+        "src/features/manager/rayoner/TeamMembersView.tsx   | 18 +++-",
+        "src/features/ti/UserPermissionsTable.tsx           |  9 +-",
+        "src/hooks/useLiveTeamTimers.ts                     | 99 ++++++++++++++++++++++",
+        "src/store/useRayonerStore.ts                       | 50 ++++++++++-",
+        "src/types/rayoner.ts                               |  4 +"
+      ],
+      "statSummary": "9 files changed, 262 insertions(+), 14 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/9b6d8ebd1b540c3420aa14da2e9c90f000d3988b"
     },
     {
@@ -519,9 +1161,18 @@
       "fullHash": "b287f5fd329993b134d8cd9b9c3aef0a1a710bfb",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T12:18:40-06:00",
       "message": "feat(checkin): limite de corte diario 23:59 y regularizacion de salida real",
       "body": "",
+      "filesChanged": [
+        ".../common/AttendanceDateDetailModal.tsx           |  51 ++-",
+        "src/features/checkin/CheckinPanel.tsx              | 205 ++++++++--",
+        "src/features/checkin/RealCheckoutModal.tsx         | 405 ++++++++++++++++++",
+        "src/hooks/useTimer.ts                              |  15 +-",
+        "src/store/useCheckinStore.ts                       | 455 ++++++++++++++++++++-"
+      ],
+      "statSummary": "5 files changed, 1079 insertions(+), 52 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/b287f5fd329993b134d8cd9b9c3aef0a1a710bfb"
     },
     {
@@ -529,9 +1180,18 @@
       "fullHash": "90d768cc59b8938c5e5ac2b20557369ec9b26342",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T11:56:11-06:00",
       "message": "fix(ti): resolucion dinamica y sincronizacion atomica de equipos en tabla TI",
       "body": "",
+      "filesChanged": [
+        "src/config/interactiveGuidesConfig.ts         |   1 +",
+        "src/features/hierarchy/AuditHierarchyView.tsx |  46 +++--",
+        "src/features/ti/UserPermissionsTable.tsx      | 261 ++++++++++++++++++--------",
+        "src/services/teamService.ts                   | 116 ++++++++++++",
+        "src/store/useCheckinStore.ts                  |  75 ++++++--"
+      ],
+      "statSummary": "5 files changed, 392 insertions(+), 107 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/90d768cc59b8938c5e5ac2b20557369ec9b26342"
     },
     {
@@ -539,9 +1199,33 @@
       "fullHash": "99331958218138e2f23761438ea951950c0c7bcb",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T11:13:19-06:00",
       "message": "feat(help): reconstruccion no bloqueante de guias interactivas segmentadas por rol",
       "body": "",
+      "filesChanged": [
+        "src/components/help/HelpDrawer.tsx                 |  78 ++-",
+        "src/components/help/ProductTour.tsx                | 220 ++++----",
+        "src/config/helpGuides.ts                           | 182 +------",
+        "src/config/interactiveGuidesConfig.ts              | 555 +++++++++++++++++++++",
+        "src/features/audit/ExecutiveAuditLogView.tsx       |   2 +-",
+        "src/features/checkin/CheckinPanel.tsx              |   4 +-",
+        "src/features/hierarchy/AuditHierarchyView.tsx      |   3 +-",
+        "src/features/manager/SupervisorDashboard.tsx       |   6 +",
+        ".../invitations/SupervisorInvitationsView.tsx      |   2 +",
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx |   1 +",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |   4 +-",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |   2 +-",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx |   2 +-",
+        "src/features/manager/rayoner/TeamMembersView.tsx   |   6 +-",
+        "src/features/projects/KanbanBoard.tsx              |   3 +",
+        "src/features/rh/RHDashboard.tsx                    |   1 +",
+        "src/features/rh/RHFortnightSheet.tsx               |   5 +-",
+        "src/features/rh/RHIndividualAudit.tsx              |   2 +",
+        "src/features/ti/TIDashboard.tsx                    |   9 +-",
+        "src/features/ti/UserPermissionsTable.tsx           |   3 +-"
+      ],
+      "statSummary": "20 files changed, 765 insertions(+), 325 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/99331958218138e2f23761438ea951950c0c7bcb"
     },
     {
@@ -549,9 +1233,20 @@
       "fullHash": "8e6329693002cdcc6ac5d93301e29aabe96cc9a7",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T10:56:15-06:00",
       "message": "fix: normalizacion de Firestore, cruce dinamico en jerarquia y preseleccion de Equipo Prueba",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                               |   1 +",
+        "src/features/hierarchy/AuditHierarchyView.tsx | 383 ++++++++++++++++----------",
+        "src/features/ti/TIDashboard.tsx               |  49 +++-",
+        "src/features/ti/UserPermissionsTable.tsx      |   4 +-",
+        "src/services/dataNormalizationService.ts      | 328 ++++++++++++++++++++++",
+        "src/services/teamService.ts                   |  19 ++",
+        "src/store/useCheckinStore.ts                  |  25 ++"
+      ],
+      "statSummary": "7 files changed, 653 insertions(+), 156 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/8e6329693002cdcc6ac5d93301e29aabe96cc9a7"
     },
     {
@@ -559,9 +1254,20 @@
       "fullHash": "d9d55e81ce0b6693a228b6ae721dc621c2bad1e3",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T10:26:05-06:00",
       "message": "fix: eliminacion de equipos en cascada, inhabilitacion de miembros y bloqueo operativo",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                                        |  57 ++-",
+        ".../common/PendingTeamAssignmentNotice.tsx         | 150 ++++++++",
+        "src/features/ti/UserPermissionsTable.tsx           | 122 +++++-",
+        "src/services/teamService.ts                        | 408 ++++++++++-----------",
+        "src/services/userService.ts                        |  20 +-",
+        "src/store/useCheckinStore.ts                       | 193 +++++++++-",
+        "src/store/useTeamStore.ts                          | 110 +-----"
+      ],
+      "statSummary": "7 files changed, 718 insertions(+), 342 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d9d55e81ce0b6693a228b6ae721dc621c2bad1e3"
     },
     {
@@ -569,9 +1275,17 @@
       "fullHash": "bbbbc64862e14fe471566bab35dd78b10d0920d9",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T09:34:02-06:00",
       "message": "fix(teams): unificacion y respaldo de equipos desde coleccion users, modal rapido de creacion en TI y trazabilidad en consola",
       "body": "",
+      "filesChanged": [
+        "src/features/ti/TIDashboard.tsx          | 154 ++++++++++++++++--",
+        "src/features/ti/UserPermissionsTable.tsx |   2 +-",
+        "src/services/teamService.ts              | 261 +++++++++++++++++++++++++++----",
+        "src/store/useTeamStore.ts                |  29 ++--"
+      ],
+      "statSummary": "4 files changed, 382 insertions(+), 64 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/bbbbc64862e14fe471566bab35dd78b10d0920d9"
     },
     {
@@ -579,9 +1293,21 @@
       "fullHash": "99eea55787251e09bbae27641656dd1735336348",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-13T09:21:21-06:00",
       "message": "fix(invitations): seleccion global de equipos para TI, asignacion por defecto para socios/gerentes y validacion de teamId y teamName en n8n",
       "body": "",
+      "filesChanged": [
+        ".../invitations/SupervisorInvitationsView.tsx      | 175 +++++++++++++++++----",
+        "src/features/ti/TIDashboard.tsx                    |  70 ++++++---",
+        "src/services/invitations.ts                        |   8 +-",
+        "src/services/n8nWebhookService.ts                  |   1 +",
+        "src/store/useCheckinStore.ts                       |   2 +",
+        "src/store/useInvitationStore.ts                    |  14 +-",
+        "src/store/useTeamStore.ts                          | 103 +++++++++++-",
+        "src/types/invitation.ts                            |   4 +"
+      ],
+      "statSummary": "8 files changed, 317 insertions(+), 60 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/99eea55787251e09bbae27641656dd1735336348"
     },
     {
@@ -589,9 +1315,23 @@
       "fullHash": "f68c9c1c3f46a397cd1c9a646d63edc1d214d245",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-12T17:45:52-06:00",
       "message": "feat(hierarchy): gestion real de equipos, organigrama interactivo sin datos ficticios y conexion con firestore",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                                    |   8 +",
+        "src/features/auth/CompleteProfilePage.tsx          |  32 +-",
+        "src/features/hierarchy/AuditHierarchyView.tsx      | 737 +++++++++++++++++++++",
+        "src/features/manager/SupervisorDashboard.tsx       |  31 +-",
+        ".../invitations/SupervisorInvitationsView.tsx      |  52 +-",
+        "src/features/ti/TIDashboard.tsx                    | 205 ++----",
+        "src/features/ti/UserPermissionsTable.tsx           |  90 +--",
+        "src/services/teamService.ts                        | 125 ++++",
+        "src/store/useTeamStore.ts                          | 154 +++++",
+        "src/types/team.ts                                  |  24 +"
+      ],
+      "statSummary": "10 files changed, 1241 insertions(+), 217 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/f68c9c1c3f46a397cd1c9a646d63edc1d214d245"
     },
     {
@@ -599,9 +1339,17 @@
       "fullHash": "b1f926baddce386bb688b80777538a3f8022317a",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-12T17:32:04-06:00",
       "message": "fix(invitations): canal exclusivo por correo n8n, timeout no bloqueante firestore y eliminacion de enlaces manuales",
       "body": "",
+      "filesChanged": [
+        ".../invitations/SupervisorInvitationsView.tsx      |  59 +++++------",
+        "src/features/ti/TIDashboard.tsx                    | 108 ++++++---------------",
+        "src/services/invitations.ts                        |  36 ++++++-",
+        "src/services/n8nWebhookService.ts                  |  11 ++-"
+      ],
+      "statSummary": "4 files changed, 105 insertions(+), 109 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/b1f926baddce386bb688b80777538a3f8022317a"
     },
     {
@@ -609,9 +1357,16 @@
       "fullHash": "46d7146461a3ac54d716a7efd33fc3901179d953",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-12T17:04:13-06:00",
       "message": "refactor(invitations): reemplazar selector Titulo / Cargo por Perfil / Rol con 4 opciones exactas y visibilidad por rol emisor",
       "body": "",
+      "filesChanged": [
+        ".../invitations/SupervisorInvitationsView.tsx      | 102 ++++++++++++---------",
+        "src/features/ti/TIDashboard.tsx                    |  69 +++++---------",
+        "src/services/rbac.ts                               |  28 +++---"
+      ],
+      "statSummary": "3 files changed, 93 insertions(+), 106 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/46d7146461a3ac54d716a7efd33fc3901179d953"
     },
     {
@@ -619,9 +1374,19 @@
       "fullHash": "05bcea2472c9a31fad0e4c830d131cf35c352145",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-12T16:54:03-06:00",
       "message": "fix(invitations): integracion n8n en consola ti, acceso publico a /activar-cuenta y persistencia en firestore",
       "body": "",
+      "filesChanged": [
+        "firestore.rules                    |  26 ++----",
+        "src/App.tsx                        |   5 +-",
+        "src/features/auth/RegisterPage.tsx |  12 +--",
+        "src/features/ti/TIDashboard.tsx    | 158 +++++++++++++++++++++++++++----------",
+        "src/services/invitations.ts        | 157 ++++++++++++++++++++++++++++++++++--",
+        "src/services/n8nWebhookService.ts  |  16 +++-"
+      ],
+      "statSummary": "6 files changed, 296 insertions(+), 78 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/05bcea2472c9a31fad0e4c830d131cf35c352145"
     },
     {
@@ -629,9 +1394,33 @@
       "fullHash": "1d10998523a1b1f5b2a826452b88b88d2fd0300f",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-12T16:29:43-06:00",
       "message": "feat(rbac): arquitectura de 6 roles corporativos con permisos personalizables, aislamiento rh y bitacora ejecutiva",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                                        |  12 +-",
+        "src/components/common/GlobalHeader.tsx             |  14 +-",
+        "src/components/common/GlobalSearchBar.tsx          |  38 +-",
+        "src/config/helpGuides.ts                           |  11 +-",
+        "src/features/audit/ExecutiveAuditLogView.tsx       | 414 ++++++++++",
+        "src/features/auth/AuthPage.tsx                     |  14 +-",
+        "src/features/auth/RegisterPage.tsx                 |  29 +-",
+        "src/features/manager/SupervisorDashboard.tsx       |  68 +-",
+        ".../invitations/SupervisorInvitationsView.tsx      |  56 +-",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx |  31 +-",
+        "src/features/rh/RHDashboard.tsx                    |  39 +-",
+        "src/features/rh/RHFortnightSheet.tsx               |  16 +",
+        "src/features/ti/TIDashboard.tsx                    |  82 +-",
+        "src/features/ti/UserPermissionsTable.tsx           | 893 +++++++++++----------",
+        "src/services/n8nWebhookService.ts                  |   6 +-",
+        "src/services/rbac.ts                               | 682 +++++++++-------",
+        "src/store/useAuditStore.ts                         | 130 +++",
+        "src/store/useCheckinStore.ts                       | 340 +++++++-",
+        "src/store/useInvitationStore.ts                    |  10 +-",
+        "src/types/invitation.ts                            |  25 +-"
+      ],
+      "statSummary": "20 files changed, 2049 insertions(+), 861 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/1d10998523a1b1f5b2a826452b88b88d2fd0300f"
     },
     {
@@ -639,9 +1428,16 @@
       "fullHash": "75e51e2b4a383af160b621b9852670494ce0b519",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-12T13:09:14-06:00",
       "message": "perf(auth): optimizacion de carga inmediata en google sign-in y eliminacion de pantalla bloqueante de credenciales",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                          |  31 ++--",
+        "src/components/common/UserAvatar.tsx |   1 +",
+        "src/services/userService.ts          | 342 ++++++++++++++++++++---------------"
+      ],
+      "statSummary": "3 files changed, 213 insertions(+), 161 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/75e51e2b4a383af160b621b9852670494ce0b519"
     },
     {
@@ -649,119 +1445,470 @@
       "fullHash": "3d7e1f278d846ab91bb719961e38b467b5320a24",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-12T12:49:57-06:00",
       "message": "fix(auth): captura y persistencia de avatar google y solucion a bucle de re-registro",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                                      |  79 +++++-",
+        "src/components/common/GlobalHeader.tsx           |  15 +-",
+        "src/components/common/UserAvatar.tsx             |  77 ++++++",
+        "src/components/common/UserProfileModal.tsx       |  15 +-",
+        "src/features/auth/AuthPage.tsx                   |  29 ++-",
+        "src/features/auth/RegisterPage.tsx               |  66 ++++-",
+        "src/features/manager/rayoner/TeamMembersView.tsx |  19 +-",
+        "src/features/ti/UserPermissionsTable.tsx         |  29 +--",
+        "src/services/firebase.ts                         |  17 +-",
+        "src/services/userService.ts                      | 313 +++++++++++++++++++++++",
+        "src/store/useCheckinStore.ts                     | 154 +++++++----",
+        "src/types/rayoner.ts                             |   1 +"
+      ],
+      "statSummary": "12 files changed, 698 insertions(+), 116 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/3d7e1f278d846ab91bb719961e38b467b5320a24"
+    },
+    {
+      "hash": "a6b8662",
+      "fullHash": "a6b8662812b512ede6722fd4e7178a1a45bb1788",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-12T12:00:05-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-wi7VdBw-.js => index--beP4Xn3.js} | 2606 +++++++++++------------",
+        "assets/index-Btn8CcMp.css                       |    2 -",
+        "assets/index-C7Ts0CLa.css                       |    2 +",
+        "index.html                                      |    4 +-"
+      ],
+      "statSummary": "4 files changed, 1307 insertions(+), 1307 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a6b8662812b512ede6722fd4e7178a1a45bb1788"
     },
     {
       "hash": "5a6c414",
       "fullHash": "5a6c414720b9843abcfc934930b57a05994b936b",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-11T12:56:27-06:00",
       "message": "fix(auth): flujo de registro directo en 2 pasos por invitacion, invalidacion one-time token y eliminacion de selectores de rol y caricaturas",
       "body": "",
+      "filesChanged": [
+        "src/features/auth/CompleteProfilePage.tsx | 217 +++----",
+        "src/features/auth/RegisterPage.tsx        | 915 ++++++++++++++++++++----------",
+        "src/store/useInvitationStore.ts           |   8 +-",
+        "src/types/invitation.ts                   |   2 +"
+      ],
+      "statSummary": "4 files changed, 713 insertions(+), 429 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/5a6c414720b9843abcfc934930b57a05994b936b"
+    },
+    {
+      "hash": "f4e8fd9",
+      "fullHash": "f4e8fd9970cf6333065ba44104440a2f86db30be",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-11T10:15:05-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BDAbEEfL.css |    2 -",
+        "assets/index-Btn8CcMp.css |    2 +",
+        "assets/index-LjLyXKVT.js  | 6073 --------------------------------------------",
+        "assets/index-wi7VdBw-.js  | 6081 +++++++++++++++++++++++++++++++++++++++++++++",
+        "index.html                |    6 +-"
+      ],
+      "statSummary": "5 files changed, 6086 insertions(+), 6078 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f4e8fd9970cf6333065ba44104440a2f86db30be"
     },
     {
       "hash": "6a013a9",
       "fullHash": "6a013a97d4582a46ab1f6a3f0896cf5ef6231ea9",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-11T09:37:54-06:00",
       "message": "feat(rh-ti-qa): sabana quincenal con alineacion estricta y justificacion de inasistencias, kardex laboral, consola TI y matriz QA",
       "body": "",
+      "filesChanged": [
+        ".env.example                                       |    3 +",
+        ".gitignore                                         |    1 +",
+        "Plan_Testing_Integral_Sistema.xlsx                 |  Bin 0 -> 14306 bytes",
+        "index.html                                         |    2 +-",
+        "src/App.tsx                                        |    4 +",
+        "src/components/common/CheckinLoader.tsx            |   41 +",
+        "src/components/common/GlobalHeader.tsx             |   64 +-",
+        "src/components/common/NotificationBell.tsx         |    4 +-",
+        "src/components/common/ToastContainer.tsx           |   19 +-",
+        "src/features/auth/RegisterPage.tsx                 |  375 ++++---",
+        "src/features/checkin/CheckinPanel.tsx              |  358 ++++---",
+        "src/features/checkin/FacialCheckinModal.tsx        |   35 +-",
+        "src/features/checkin/StartTaskModal.tsx            |  394 +++++---",
+        "src/features/history/StripCardCalendar.tsx         |  445 ++++++---",
+        "src/features/manager/SupervisorDashboard.tsx       |  217 ++--",
+        ".../invitations/SupervisorInvitationsView.tsx      |  859 ++++++----------",
+        ".../manager/rayoner/ProjectTasksDrawerModal.tsx    |  194 ++++",
+        ".../manager/rayoner/ProjectTeamAssignmentModal.tsx |  258 +++++",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   |  409 ++++++++",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx |  109 +-",
+        "src/features/manager/rayoner/TeamMembersView.tsx   |  493 ++++++----",
+        "src/features/rh/RHDashboard.tsx                    |  478 ++-------",
+        "src/features/rh/RHFortnightSheet.tsx               | 1038 ++++++++++++++++++++",
+        "src/features/rh/RHIndividualAudit.tsx              |  670 +++++++++++++",
+        "src/features/ti/TIDashboard.tsx                    |  904 +++++++----------",
+        "src/features/ti/UserPermissionsTable.tsx           | 1018 +++++++++----------",
+        "src/hooks/useTimer.ts                              |   33 +-",
+        "src/index.css                                      |  113 +++",
+        "src/services/n8nWebhookService.ts                  |  109 ++",
+        "src/store/useCheckinStore.ts                       |  194 +++-",
+        "src/store/useNotificationStore.ts                  |   68 +-",
+        "src/types/rayoner.ts                               |    1 +"
+      ],
+      "statSummary": "32 files changed, 5868 insertions(+), 3042 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/6a013a97d4582a46ab1f6a3f0896cf5ef6231ea9"
+    },
+    {
+      "hash": "0ac2fe7",
+      "fullHash": "0ac2fe77dbcb7d2d9edeedf82b85ffc75be8c719",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-04T17:36:59-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BBv_oML-.css                       |  2 --",
+        "assets/index-BDAbEEfL.css                       |  2 ++",
+        "assets/{index-Bz3C1DQF.js => index-LjLyXKVT.js} | 18 +++++++++---------",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 13 insertions(+), 13 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/0ac2fe77dbcb7d2d9edeedf82b85ffc75be8c719"
     },
     {
       "hash": "023c47e",
       "fullHash": "023c47e3db3decec10e09dc71018740b8becc9d5",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-04T17:35:28-06:00",
       "message": "feat: minimal line and dot time progress indicators, remove harsh color shifts",
       "body": "",
+      "filesChanged": [
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  | 29 +++----",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx | 99 ++++++++++++----------",
+        "src/features/manager/rayoner/TeamMembersView.tsx   | 10 ++-"
+      ],
+      "statSummary": "3 files changed, 73 insertions(+), 65 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/023c47e3db3decec10e09dc71018740b8becc9d5"
+    },
+    {
+      "hash": "b71b5b8",
+      "fullHash": "b71b5b8eecf7c249385de656d385a7a72e7cf94c",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-04T17:20:13-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-B0PLGbQd.css                       |   2 -",
+        "assets/index-BBv_oML-.css                       |   2 +",
+        "assets/{index-BAutxvgK.js => index-Bz3C1DQF.js} | 616 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 312 insertions(+), 312 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b71b5b8eecf7c249385de656d385a7a72e7cf94c"
     },
     {
       "hash": "1db43aa",
       "fullHash": "1db43aa167e16b10723e59db62ada6ec8edb478d",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-04T17:19:16-06:00",
       "message": "feat: sexagesimal time standard Xh Ym, sober button groups and analytics dashboard",
       "body": "",
+      "filesChanged": [
+        "src/components/common/TimeInputSexagesimal.tsx     |  91 ++++",
+        ".../rayoner/ProjectExecutiveReportModal.tsx        | 126 ++----",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |  19 +-",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  |  41 +-",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx | 482 ++++++++++++++-------",
+        "src/features/manager/rayoner/RayonerTree.tsx       |   9 +-",
+        "src/features/manager/rayoner/TeamMembersView.tsx   |   5 +-",
+        "src/features/rh/UserAttendanceDrawer.tsx           |   3 +-",
+        "src/services/reportExportService.ts                |  31 +-",
+        "src/utils/timeFormat.ts                            |  51 +++"
+      ],
+      "statSummary": "10 files changed, 549 insertions(+), 309 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/1db43aa167e16b10723e59db62ada6ec8edb478d"
+    },
+    {
+      "hash": "7fae628",
+      "fullHash": "7fae62847a128bf1378a0f5f711b8af126096f1b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-04T16:40:01-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-AhbwbV4c.css                       |   2 -",
+        "assets/index-B0PLGbQd.css                       |   2 +",
+        "assets/{index-Q0P9Nxe0.js => index-BAutxvgK.js} | 655 ++++++++++++------------",
+        "index.html                                      |   8 +-"
+      ],
+      "statSummary": "4 files changed, 336 insertions(+), 331 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/7fae62847a128bf1378a0f5f711b8af126096f1b"
     },
     {
       "hash": "39a71af",
       "fullHash": "39a71afff7d3aec04cdbdb72d25c88734a9c0063",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-04T12:55:38-06:00",
       "message": "feat: refactor UI design system, RH attendance drawer with dark map, TI matrix, and supervisor team table",
       "body": "",
+      "filesChanged": [
+        "index.html                                        |    4 +-",
+        "src/App.tsx                                       |   80 +-",
+        "src/components/common/GlobalHeader.tsx            |  116 ++-",
+        "src/components/common/GlobalSearchBar.tsx         |    8 +-",
+        "src/components/common/NotificationBell.tsx        |    8 +-",
+        "src/components/common/RankMedal.tsx               |  203 +---",
+        "src/components/common/UserProfileModal.tsx        |    8 +-",
+        "src/components/help/HelpDrawer.tsx                |    4 +-",
+        "src/features/auth/AuthPage.css                    |   15 +-",
+        "src/features/auth/AuthPage.tsx                    |   65 +-",
+        "src/features/manager/SupervisorDashboard.tsx      |  340 +++----",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx |   13 +-",
+        "src/features/manager/rayoner/RayonerTree.tsx      |  786 +++++++--------",
+        "src/features/manager/rayoner/TeamMembersView.tsx  |  989 +++++++-----------",
+        "src/features/rh/RHDashboard.tsx                   | 1035 ++++++++++---------",
+        "src/features/rh/UserAttendanceDrawer.tsx          |  446 ++++++++",
+        "src/features/ti/TIDashboard.tsx                   |  895 ++++++++--------",
+        "src/features/ti/UserPermissionsTable.tsx          | 1119 +++++++++++----------",
+        "src/index.css                                     |  340 ++++---",
+        "src/services/rbac.ts                              |   85 +-",
+        "src/styles/buttons-3d.css                         |   25 +-",
+        "tailwind.config.js                                |   29 +-",
+        "vite.config.ts                                    |   94 +-"
+      ],
+      "statSummary": "23 files changed, 3352 insertions(+), 3355 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/39a71afff7d3aec04cdbdb72d25c88734a9c0063"
+    },
+    {
+      "hash": "93af4fe",
+      "fullHash": "93af4fefd21c75571d9bfe387c7460db2d7ed829",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-04T10:58:21-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-AhbwbV4c.css                       |  2 ++",
+        "assets/index-BFN2-8lH.css                       |  2 --",
+        "assets/{index-jT3qgGmx.js => index-Q0P9Nxe0.js} | 26 ++++++++++++-------------",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 17 insertions(+), 17 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/93af4fefd21c75571d9bfe387c7460db2d7ed829"
     },
     {
       "hash": "b4c2586",
       "fullHash": "b4c2586ddc0d161b1c1d83c44202d9879e85195f",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-04T10:47:14-06:00",
       "message": "feat(rbac): jerarquia suprema TI, asignacion de equipos a RH y equipo unico de prueba",
       "body": "",
+      "filesChanged": [
+        "src/components/common/UserProfileModal.tsx         |   4 +-",
+        "src/features/auth/AuthPage.tsx                     |  45 +--",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |  10 +-",
+        "src/features/rh/RHDashboard.tsx                    | 100 ++++---",
+        "src/features/ti/TIDashboard.tsx                    | 306 +++++++++++++++++----",
+        "src/features/ti/UserPermissionsTable.tsx           | 162 ++++++++++-",
+        "src/store/useCheckinStore.ts                       | 295 ++++++++++++--------",
+        "src/store/useInvitationStore.ts                    |  66 ++---",
+        "src/store/useRayonerStore.ts                       | 175 +++---------",
+        "vite.config.ts                                     |  54 +---"
+      ],
+      "statSummary": "10 files changed, 752 insertions(+), 465 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/b4c2586ddc0d161b1c1d83c44202d9879e85195f"
+    },
+    {
+      "hash": "bc7d6ea",
+      "fullHash": "bc7d6eac14372669cd9c45cba11af8119b6e63bc",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-04T09:46:59-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-12t6nOi3.js | 6068 ----------------------------------------------",
+        "assets/index-jT3qgGmx.js | 6068 ++++++++++++++++++++++++++++++++++++++++++++++",
+        "index.html               |    2 +-"
+      ],
+      "statSummary": "3 files changed, 6069 insertions(+), 6069 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/bc7d6eac14372669cd9c45cba11af8119b6e63bc"
     },
     {
       "hash": "df1f5d1",
       "fullHash": "df1f5d1cf1c0dcc1dad37c2f174c98e599a2c3b0",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-04T09:46:15-06:00",
       "message": "feat(auth): restringir acceso estricto a correos con invitacion corporativa y autollenar codigo de supervisor",
       "body": "",
+      "filesChanged": [
+        "src/features/auth/AuthPage.tsx            |  92 +++++++++++++++++++++-",
+        "src/features/auth/CompleteProfilePage.tsx | 123 ++++++++++++++++++++++--------",
+        "src/features/auth/RegisterPage.tsx        |  36 ++++++---",
+        "src/store/useCheckinStore.ts              |   6 ++",
+        "src/store/useInvitationStore.ts           |  10 +++"
+      ],
+      "statSummary": "5 files changed, 220 insertions(+), 47 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/df1f5d1cf1c0dcc1dad37c2f174c98e599a2c3b0"
+    },
+    {
+      "hash": "cc9e6b5",
+      "fullHash": "cc9e6b58aefeeee081418c1177e5d57a5feb377b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-04T09:26:21-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-cSIvMExP.js => index-12t6nOi3.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/cc9e6b58aefeeee081418c1177e5d57a5feb377b"
     },
     {
       "hash": "ba22f54",
       "fullHash": "ba22f54a805897d6f1914992c44e5d8ceb6884b3",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-04T09:24:31-06:00",
       "message": "fix(auth): mejorar mensaje en espanol para error auth/unauthorized-domain de Firebase",
       "body": "",
+      "filesChanged": [
+        "src/services/firebase.ts | 2 ++"
+      ],
+      "statSummary": "1 file changed, 2 insertions(+)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ba22f54a805897d6f1914992c44e5d8ceb6884b3"
+    },
+    {
+      "hash": "1c2d167",
+      "fullHash": "1c2d167eda8879dddf0b788cf1c0def929f18b07",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-04T09:07:34-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "404.html   | 42 ++++++++++++++++++++++++++++++++++++++++++",
+        "index.html | 14 ++++++++++++++"
+      ],
+      "statSummary": "2 files changed, 56 insertions(+)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/1c2d167eda8879dddf0b788cf1c0def929f18b07"
     },
     {
       "hash": "f7ad98c",
       "fullHash": "f7ad98c8fc749ee5e6fde6f4f4d236c51a76f397",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-04T09:03:50-06:00",
       "message": "fix(routing): agregar 404.html y enrutador SPA para permitir compartir enlaces directos en GitHub Pages",
       "body": "",
+      "filesChanged": [
+        "index.html      | 14 ++++++++++++++",
+        "public/404.html | 42 ++++++++++++++++++++++++++++++++++++++++++"
+      ],
+      "statSummary": "2 files changed, 56 insertions(+)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/f7ad98c8fc749ee5e6fde6f4f4d236c51a76f397"
+    },
+    {
+      "hash": "a71f687",
+      "fullHash": "a71f687d9e431184e13908dbddd67b0986254ddd",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-03T13:25:33-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BFN2-8lH.css                       |    2 +",
+        "assets/index-Bjqcpeyr.css                       |    2 -",
+        "assets/{index-CFvEse3k.js => index-cSIvMExP.js} | 1322 ++++++++++++++++++-----",
+        "index.html                                      |    4 +-"
+      ],
+      "statSummary": "4 files changed, 1039 insertions(+), 291 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a71f687d9e431184e13908dbddd67b0986254ddd"
     },
     {
       "hash": "eb6b140",
       "fullHash": "eb6b14019d0338f7ab7990552a74eb7e0d9e9afa",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-03T13:19:12-06:00",
       "message": "feat(rayoner): optimizar distribucion del arbol para alta concurrencia y agregar recuadro de informe ejecutivo con descargas PDF y Excel",
       "body": "",
+      "filesChanged": [
+        ".../rayoner/ProjectExecutiveReportModal.tsx        |  644 +++++++++++",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx |   76 +-",
+        "src/features/manager/rayoner/RayonerTree.tsx       | 1165 +++++++++++++-------",
+        "src/services/reportExportService.ts                | 1006 +++++++++++++++++"
+      ],
+      "statSummary": "4 files changed, 2468 insertions(+), 423 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/eb6b14019d0338f7ab7990552a74eb7e0d9e9afa"
+    },
+    {
+      "hash": "e6e07c1",
+      "fullHash": "e6e07c1d68e85349337d7911859c2b992e00afee",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-03T12:57:15-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-B6PWJdvt.css => index-Bjqcpeyr.css} | 2 +-",
+        "assets/{index-DU-2qaoU.js => index-CFvEse3k.js}   | 2 +-",
+        "index.html                                        | 4 ++--"
+      ],
+      "statSummary": "3 files changed, 4 insertions(+), 4 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e6e07c1d68e85349337d7911859c2b992e00afee"
     },
     {
       "hash": "b0cdc51",
       "fullHash": "b0cdc513b16ffd9ba48d50eb58f4f6ec2fe5999f",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-03T12:56:10-06:00",
       "message": "refactor(supervisor): move supervisor assignment code banner from dashboard to invitations tab",
       "body": "",
+      "filesChanged": [
+        "src/features/auth/AuthPage.tsx                     |  68 +++++++++++-",
+        "src/features/manager/SupervisorDashboard.tsx       | 122 ---------------------",
+        ".../invitations/SupervisorInvitationsView.tsx      | 120 +++++++++++++++++++-",
+        "src/features/ti/UserPermissionsTable.tsx           |  87 ---------------"
+      ],
+      "statSummary": "4 files changed, 185 insertions(+), 212 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/b0cdc513b16ffd9ba48d50eb58f4f6ec2fe5999f"
     },
     {
@@ -769,139 +1916,584 @@
       "fullHash": "e59788e50ba85aa821406b4bf54b79fda730111b",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-03T12:48:44-06:00",
       "message": "refactor(auth): move demo profiles from login page to user permissions assignment panel",
       "body": "",
+      "filesChanged": [
+        "src/features/auth/AuthPage.tsx           | 68 +------------------------",
+        "src/features/ti/UserPermissionsTable.tsx | 87 ++++++++++++++++++++++++++++++++"
+      ],
+      "statSummary": "2 files changed, 88 insertions(+), 67 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/e59788e50ba85aa821406b4bf54b79fda730111b"
+    },
+    {
+      "hash": "6609441",
+      "fullHash": "660944187bef94aa6fdaa980bd29191228301ac4",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-03T12:32:16-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-B6PWJdvt.css                       | 2 ++",
+        "assets/index-BO8XeHSH.css                       | 2 --",
+        "assets/{index-B-bvJ6EW.js => index-DU-2qaoU.js} | 2 +-",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 5 insertions(+), 5 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/660944187bef94aa6fdaa980bd29191228301ac4"
     },
     {
       "hash": "ff9de72",
       "fullHash": "ff9de72129496580b0d0c396d9687af5b2607204",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-03T12:31:04-06:00",
       "message": "fix(search): contrast and legible text styles for light theme in GlobalSearchBar",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                                        |   6 +-",
+        ".../common/AttendanceDateDetailModal.tsx           |  90 +++++++-------",
+        "src/components/common/GlobalHeader.tsx             |   4 +-",
+        "src/components/common/GlobalSearchBar.tsx          | 134 ++++++++++-----------"
+      ],
+      "statSummary": "4 files changed, 117 insertions(+), 117 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ff9de72129496580b0d0c396d9687af5b2607204"
+    },
+    {
+      "hash": "a5993ae",
+      "fullHash": "a5993ae0f0734d5b6b49b641575370a2272934a7",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T17:42:39-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-Bsn--udq.js => index-B-bvJ6EW.js} | 22 +++++++++++-----------",
+        "index.html                                      |  2 +-"
+      ],
+      "statSummary": "2 files changed, 12 insertions(+), 12 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a5993ae0f0734d5b6b49b641575370a2272934a7"
     },
     {
       "hash": "276e136",
       "fullHash": "276e1366d62be9004521f32b3fa7f1c6a1aa2854",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T17:41:10-06:00",
       "message": "fix(timer): persistir contadores y jornadas activas internamente entre cambios de sesion y perfil",
       "body": "",
+      "filesChanged": [
+        "src/features/checkin/CheckinPanel.tsx | 28 +++++++---",
+        "src/store/useCheckinStore.ts          | 98 ++++++++++++++++++++++++++++++++---"
+      ],
+      "statSummary": "2 files changed, 111 insertions(+), 15 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/276e1366d62be9004521f32b3fa7f1c6a1aa2854"
+    },
+    {
+      "hash": "31f727f",
+      "fullHash": "31f727fc6110487d80cdf1fca9a054d45f796f61",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T17:20:57-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BO8XeHSH.css                       | 2 ++",
+        "assets/{index-CCOMaCHm.js => index-Bsn--udq.js} | 2 +-",
+        "assets/index-DyezC_9N.css                       | 2 --",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 5 insertions(+), 5 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/31f727fc6110487d80cdf1fca9a054d45f796f61"
     },
     {
       "hash": "66b731b",
       "fullHash": "66b731bf547581308e803748009aba9bad701597",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T17:19:18-06:00",
       "message": "fix(search): requerir texto antes de desplegar buscador y restringir estrictamente visibilidad por rol RBAC",
       "body": "",
+      "filesChanged": [
+        "src/components/common/GlobalSearchBar.tsx | 554 +++++++++++++++++++++---------"
+      ],
+      "statSummary": "1 file changed, 391 insertions(+), 163 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/66b731bf547581308e803748009aba9bad701597"
+    },
+    {
+      "hash": "d89d1c5",
+      "fullHash": "d89d1c541229bb0b458d265c901f59eb0a8c40c5",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T17:10:46-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-CW3ZxeBk.js => index-CCOMaCHm.js} | 570 ++++++++++++------------",
+        "assets/index-DyezC_9N.css                       |   2 +",
+        "assets/index-OfRBUIcM.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 289 insertions(+), 289 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d89d1c541229bb0b458d265c901f59eb0a8c40c5"
     },
     {
       "hash": "ae9b6bd",
       "fullHash": "ae9b6bd68bedf96281a15d55bcfb634debb489d8",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T17:08:56-06:00",
       "message": "fix(ui): transformar notificaciones toast a píldora flotante minimalista sin bordes ni recuadros",
       "body": "",
+      "filesChanged": [
+        "src/components/common/ToastContainer.tsx | 54 +++++++++++++++++++-------------"
+      ],
+      "statSummary": "1 file changed, 33 insertions(+), 21 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ae9b6bd68bedf96281a15d55bcfb634debb489d8"
+    },
+    {
+      "hash": "18c3e49",
+      "fullHash": "18c3e49d45f990647faba697bbaa272677bb2e3f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T17:05:31-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BmnYtWbG.css |    2 -",
+        "assets/index-CW3ZxeBk.js  | 5320 +++++++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-DE0hTGD5.js  | 5320 ---------------------------------------------",
+        "assets/index-OfRBUIcM.css |    2 +",
+        "index.html                |    4 +-"
+      ],
+      "statSummary": "5 files changed, 5324 insertions(+), 5324 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/18c3e49d45f990647faba697bbaa272677bb2e3f"
     },
     {
       "hash": "e93664a",
       "fullHash": "e93664afb5e881c786b6cf9e5e52a7291a69b7a2",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T17:04:15-06:00",
       "message": "feat(auth): implementar animacion de transicion de hoja con scroll GSAP, fondo blanco y tonos azules",
       "body": "",
+      "filesChanged": [
+        "package-lock.json              |   7 +",
+        "package.json                   |   1 +",
+        "src/features/auth/AuthPage.css | 586 ++++++++++++++++++++---------------------",
+        "src/features/auth/AuthPage.tsx | 331 ++++++++++++++++-------"
+      ],
+      "statSummary": "4 files changed, 531 insertions(+), 394 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/e93664afb5e881c786b6cf9e5e52a7291a69b7a2"
+    },
+    {
+      "hash": "37500a6",
+      "fullHash": "37500a698d71324a67eb9707ee874a2ec7424572",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T16:38:47-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BXmfz5B2.css                       | 2 --",
+        "assets/index-BmnYtWbG.css                       | 2 ++",
+        "assets/{index-Ck7Y2Thv.js => index-DE0hTGD5.js} | 2 +-",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 5 insertions(+), 5 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/37500a698d71324a67eb9707ee874a2ec7424572"
     },
     {
       "hash": "c2f4bdc",
       "fullHash": "c2f4bdc05bf18a5655b245525759c1409c0f3040",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T16:36:49-06:00",
       "message": "fix(auth): corregir marco de login, ocultar perfiles de prueba y tachita flotante blanca",
       "body": "",
+      "filesChanged": [
+        "src/features/auth/AuthPage.css |  37 +++--------",
+        "src/features/auth/AuthPage.tsx | 140 +++++++++++++++++++++++------------------"
+      ],
+      "statSummary": "2 files changed, 86 insertions(+), 91 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/c2f4bdc05bf18a5655b245525759c1409c0f3040"
+    },
+    {
+      "hash": "056c6d2",
+      "fullHash": "056c6d2f93d7632807ba0df5ffdd64cfe7877634",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T12:42:45-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BXmfz5B2.css                       | 2 ++",
+        "assets/index-CYQW1xVm.css                       | 2 --",
+        "assets/{index-D2e1mNv8.js => index-Ck7Y2Thv.js} | 6 +++---",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 7 insertions(+), 7 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/056c6d2f93d7632807ba0df5ffdd64cfe7877634"
     },
     {
       "hash": "ef353c3",
       "fullHash": "ef353c3bc3a2fad459933d33d50dbb955e225912",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T12:41:56-06:00",
       "message": "feat: restaurar video en vivo de la camara facial con encuadre HUD y deteccion biometrica real precisa",
       "body": "",
+      "filesChanged": [
+        "src/features/checkin/FacialCheckinModal.tsx    | 170 +++++++++---",
+        "src/features/checkin/FacialEnrollmentModal.tsx | 363 ++++++++++++-------------",
+        "src/services/facialBiometrics.ts               |  48 ++--"
+      ],
+      "statSummary": "3 files changed, 328 insertions(+), 253 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ef353c3bc3a2fad459933d33d50dbb955e225912"
+    },
+    {
+      "hash": "a4c7e85",
+      "fullHash": "a4c7e85ed8166a50d60e37b1e26d5178cd7f2b4d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T12:37:39-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CYQW1xVm.css                       | 2 ++",
+        "assets/{index-CQAl5x14.js => index-D2e1mNv8.js} | 6 +++---",
+        "assets/index-XalKo568.css                       | 2 --",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 7 insertions(+), 7 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a4c7e85ed8166a50d60e37b1e26d5178cd7f2b4d"
     },
     {
       "hash": "9b065f6",
       "fullHash": "9b065f6ddd878d63cce9282b588d3b6a901071a6",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T12:36:42-06:00",
       "message": "fix: requerir camara real obligatoria y deteccion real del rostro sin simulaciones, auto-aceptando solo con coincidencia real >= 70%",
       "body": "",
+      "filesChanged": [
+        ".../biometrics/Facial3DMeshVisualizer.tsx          | 241 ++++++++++++++-------",
+        "src/features/checkin/FacialCheckinModal.tsx        | 207 +++++++++++-------",
+        "src/features/checkin/FacialEnrollmentModal.tsx     | 205 +++++++++++-------"
+      ],
+      "statSummary": "3 files changed, 416 insertions(+), 237 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/9b065f6ddd878d63cce9282b588d3b6a901071a6"
+    },
+    {
+      "hash": "228fae7",
+      "fullHash": "228fae78baf33b49d14709d55bd866db2e9380c3",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T12:29:21-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-zBEi6goB.js => index-CQAl5x14.js} | 524 ++++++++++++------------",
+        "assets/index-DsemC_Iv.css                       |   2 -",
+        "assets/index-XalKo568.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 266 insertions(+), 266 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/228fae78baf33b49d14709d55bd866db2e9380c3"
     },
     {
       "hash": "7d77553",
       "fullHash": "7d77553524d6ea71623b02b9e49442fc2241baa5",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T12:26:13-06:00",
       "message": "feat: sustituir visor de camara por animacion red 3D, auto-aceptar al superar 70% de coincidencia y quitar calibracion del icono facial",
       "body": "",
+      "filesChanged": [
+        ".../biometrics/Facial3DMeshVisualizer.tsx          | 382 ++++++++++++++++++",
+        "src/features/checkin/CheckinPanel.tsx              |  15 +-",
+        "src/features/checkin/FacialCheckinModal.tsx        | 430 ++++++---------------",
+        "src/features/checkin/FacialEnrollmentModal.tsx     | 349 +++++++++--------"
+      ],
+      "statSummary": "4 files changed, 689 insertions(+), 487 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/7d77553524d6ea71623b02b9e49442fc2241baa5"
+    },
+    {
+      "hash": "9dc365c",
+      "fullHash": "9dc365c0200c90d138c382474f7debfce8f3651d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T12:15:28-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CwdQIoFl.js  | 5320 ---------------------------------------------",
+        "assets/index-D5MFoavz.css |    2 -",
+        "assets/index-DsemC_Iv.css |    2 +",
+        "assets/index-zBEi6goB.js  | 5320 +++++++++++++++++++++++++++++++++++++++++++++",
+        "index.html                |    4 +-"
+      ],
+      "statSummary": "5 files changed, 5324 insertions(+), 5324 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/9dc365c0200c90d138c382474f7debfce8f3651d"
     },
     {
       "hash": "d2a95c2",
       "fullHash": "d2a95c298000faf4244adf3a445263840e7d0847",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T12:13:55-06:00",
       "message": "feat: buscador universal funcional con proyectos, clientes, tareas, personas, accesos directos y consulta de asistencia por fecha",
       "body": "",
+      "filesChanged": [
+        ".../common/AttendanceDateDetailModal.tsx           | 254 ++++++",
+        "src/components/common/GlobalHeader.tsx             |  31 +-",
+        "src/components/common/GlobalSearchBar.tsx          | 892 +++++++++++++++++++++"
+      ],
+      "statSummary": "3 files changed, 1154 insertions(+), 23 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d2a95c298000faf4244adf3a445263840e7d0847"
+    },
+    {
+      "hash": "d566c3f",
+      "fullHash": "d566c3f9effadb1fa50d6c052b315576ef02b595",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-02T11:30:36-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DCOIZDDp.js => index-CwdQIoFl.js}   |  4 +-",
+        "assets/{index-CQ0WNuJs.css => index-D5MFoavz.css} |  2 +-",
+        "favicon.svg                                       | 81 ++++++++++++++++++++++-",
+        "index.html                                        |  7 +-"
+      ],
+      "statSummary": "4 files changed, 87 insertions(+), 7 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d566c3f9effadb1fa50d6c052b315576ef02b595"
     },
     {
       "hash": "6c61004",
       "fullHash": "6c61004dcef7fd0c98159195bad96f6aadc5948f",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-11-02T11:28:43-06:00",
       "message": "feat: reemplazar texto de biometria facial por icono con estado verde/rojo y limpieza de cabecera",
       "body": "",
+      "filesChanged": [
+        "index.html                                 |  3 +-",
+        "public/favicon.svg                         | 81 +++++++++++++++++++++++++++++-",
+        "src/components/common/GlobalHeader.tsx     | 67 +++++++++---------------",
+        "src/components/common/NotificationBell.tsx |  4 +-",
+        "src/features/checkin/CheckinPanel.tsx      | 36 ++++++-------"
+      ],
+      "statSummary": "5 files changed, 126 insertions(+), 65 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/6c61004dcef7fd0c98159195bad96f6aadc5948f"
+    },
+    {
+      "hash": "a84a80f",
+      "fullHash": "a84a80ffbae6b0c14759c21f581c4603c461df86",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-10-30T14:16:47-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-99gkibop.css                          |    1 -",
+        "assets/index-CQ0WNuJs.css                          |    2 +",
+        "assets/index-D1GvNBVf.js                           |   21 -",
+        "assets/index-DCOIZDDp.js                           | 5320 ++++++++++++++++++++",
+        "index.html                                         |   65 +-",
+        "models/age_gender_model-weights_manifest.json      |   62 +",
+        "models/age_gender_model.bin                        |  Bin 0 -> 429708 bytes",
+        "models/face_expression_model-weights_manifest.json |   60 +",
+        "models/face_expression_model.bin                   |  Bin 0 -> 329468 bytes",
+        ".../face_landmark_68_model-weights_manifest.json   |   60 +",
+        "models/face_landmark_68_model.bin                  |  Bin 0 -> 356840 bytes",
+        "...ce_landmark_68_tiny_model-weights_manifest.json |   39 +",
+        "models/face_landmark_68_tiny_model.bin             |  Bin 0 -> 77224 bytes",
+        ".../face_recognition_model-weights_manifest.json   |  128 +",
+        "models/face_recognition_model.bin                  |  Bin 0 -> 6444032 bytes",
+        "models/ssd_mobilenetv1_model-weights_manifest.json |  162 +",
+        "models/ssd_mobilenetv1_model.bin                   |  Bin 0 -> 5616957 bytes",
+        ".../tiny_face_detector_model-weights_manifest.json |   30 +",
+        "models/tiny_face_detector_model.bin                |  Bin 0 -> 193321 bytes",
+        "playrusssell.png                                   |  Bin 0 -> 154193 bytes"
+      ],
+      "statSummary": "20 files changed, 5908 insertions(+), 42 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a84a80ffbae6b0c14759c21f581c4603c461df86"
     },
     {
       "hash": "bcdb643",
       "fullHash": "bcdb6435b489258247b2253dc52c53728b91f30d",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-10-30T14:12:39-06:00",
       "message": "feat: implementacion completa de biometria facial, roles RBAC, gamificacion mensual, rediseno sobrio y centro de ayuda interactivo",
       "body": "",
+      "filesChanged": [
+        ".env.example                                       |   17 +",
+        ".gitignore                                         |    2 +",
+        "backend/middleware/authorizeRole.js                |   42 +",
+        "backend/routes/clients.js                          |   27 +",
+        "backend/routes/reports.js                          |  140 ++",
+        "backend/routes/tasks.js                            |  139 ++",
+        "backend/routes/users.js                            |  163 +++",
+        "firestore.rules                                    |  172 +++",
+        "index.html                                         |   33 +-",
+        "package-lock.json                                  | 1062 +++++++++++++-",
+        "package.json                                       |    2 +",
+        ".../models/age_gender_model-weights_manifest.json  |   62 +",
+        "public/models/age_gender_model.bin                 |  Bin 0 -> 429708 bytes",
+        ".../face_expression_model-weights_manifest.json    |   60 +",
+        "public/models/face_expression_model.bin            |  Bin 0 -> 329468 bytes",
+        ".../face_landmark_68_model-weights_manifest.json   |   60 +",
+        "public/models/face_landmark_68_model.bin           |  Bin 0 -> 356840 bytes",
+        "...ce_landmark_68_tiny_model-weights_manifest.json |   39 +",
+        "public/models/face_landmark_68_tiny_model.bin      |  Bin 0 -> 77224 bytes",
+        ".../face_recognition_model-weights_manifest.json   |  128 ++",
+        "public/models/face_recognition_model.bin           |  Bin 0 -> 6444032 bytes",
+        ".../ssd_mobilenetv1_model-weights_manifest.json    |  162 +++",
+        "public/models/ssd_mobilenetv1_model.bin            |  Bin 0 -> 5616957 bytes",
+        ".../tiny_face_detector_model-weights_manifest.json |   30 +",
+        "public/models/tiny_face_detector_model.bin         |  Bin 0 -> 193321 bytes",
+        "public/playrusssell.png                            |  Bin 0 -> 154193 bytes",
+        "src/App.tsx                                        |  271 +++-",
+        "src/assets/playButtonBase64.ts                     |    1 +",
+        "src/assets/playrusssell.avif                       |  Bin 0 -> 12773 bytes",
+        "src/assets/playrusssell.png                        |  Bin 0 -> 154193 bytes",
+        "src/components/avatar/AvatarCreatorModal.tsx       |  676 +++++++++",
+        "src/components/avatar/AvatarRenderer.tsx           |   31 +",
+        "src/components/avatar/avatarConfig.ts              |  335 +++++",
+        "src/components/avatar/generateAvatarSvg.ts         |  383 +++++",
+        "src/components/avatar/index.ts                     |    4 +",
+        "src/components/common/Button.tsx                   |   18 +-",
+        "src/components/common/DailyQuoteCard.tsx           |   45 +",
+        "src/components/common/GlobalHeader.tsx             |  316 ++--",
+        "src/components/common/NotificationBell.tsx         |  285 ++++",
+        "src/components/common/RankMedal.tsx                |  211 +++",
+        "src/components/common/UserProfileModal.tsx         | 1026 +++++++++++++",
+        "src/components/help/HelpDrawer.tsx                 |  130 ++",
+        "src/components/help/ProductTour.tsx                |  257 ++++",
+        "src/config/helpGuides.ts                           |  168 +++",
+        "src/features/auth/AuthMinimalistHills.tsx          |  205 +++",
+        "src/features/auth/AuthModalSideIllustration.tsx    |  171 +++",
+        "src/features/auth/AuthPage.css                     |  355 +++--",
+        "src/features/auth/AuthPage.tsx                     |  253 +++-",
+        "src/features/auth/CompleteProfilePage.tsx          |  893 +++++++++++-",
+        "src/features/auth/ForgotPasswordPage.tsx           |    2 +-",
+        "src/features/auth/RegisterPage.tsx                 |  464 +++++-",
+        "src/features/checkin/CheckinPanel.tsx              |  581 ++++++--",
+        "src/features/checkin/EndDayAllocationModal.tsx     |  489 +++++++",
+        "src/features/checkin/FaceCalibrationModal.tsx      |    0",
+        "src/features/checkin/FacialCheckinModal.tsx        |  486 +++++++",
+        "src/features/checkin/FacialEnrollmentModal.tsx     |  297 ++++",
+        "src/features/checkin/StartTaskModal.tsx            |  339 +++++",
+        "src/features/history/StripCardCalendar.tsx         |  299 +++-",
+        "src/features/manager/SupervisorDashboard.tsx       |  586 ++++++--",
+        ".../invitations/SupervisorInvitationsView.tsx      |  593 ++++++++",
+        ".../manager/rayoner/RayonerClientModal.tsx         |  270 ++++",
+        ".../manager/rayoner/RayonerProjectModal.tsx        |  484 +++++++",
+        "src/features/manager/rayoner/RayonerTaskModal.tsx  |  895 ++++++++++++",
+        "src/features/manager/rayoner/RayonerTimeReport.tsx |  390 +++++",
+        "src/features/manager/rayoner/RayonerTree.tsx       |  762 ++++++++++",
+        "src/features/manager/rayoner/TeamMembersView.tsx   |  696 +++++++++",
+        ".../projects/CreateExtraordinaryTaskModal.tsx      |  205 +++",
+        "src/features/projects/EditTaskTimeModal.tsx        |  352 +++++",
+        "src/features/projects/FinalizeTaskModal.tsx        |  272 ++++",
+        "src/features/projects/KanbanBoard.tsx              | 1010 +++++++++----",
+        "src/features/projects/TaskModal.tsx                |  102 +-",
+        "src/features/projects/UserCalendarView.tsx         |  349 +++++",
+        "src/features/rh/RHDashboard.tsx                    |  592 ++++++++",
+        "src/features/ti/TIDashboard.tsx                    |  717 +++++++++",
+        "src/features/ti/UserPermissionsTable.tsx           |  497 +++++++",
+        "src/index.css                                      |  290 +++-",
+        "src/services/facialBiometrics.ts                   |  235 +++",
+        "src/services/firebase.ts                           |  192 +++",
+        "src/services/gamification.ts                       |  371 +++++",
+        "src/services/invitations.ts                        |  103 ++",
+        "src/services/quotes.ts                             |  123 ++",
+        "src/services/rbac.ts                               |  358 +++++",
+        "src/store/useCheckinStore.ts                       | 1030 ++++++++++---",
+        "src/store/useGamificationStore.ts                  |  115 ++",
+        "src/store/useHelpTourStore.ts                      |   58 +",
+        "src/store/useInvitationStore.ts                    |  457 ++++++",
+        "src/store/useNotificationStore.ts                  |  251 ++++",
+        "src/store/useRayonerStore.ts                       | 1514 ++++++++++++++++++++",
+        "src/styles/buttons-3d.css                          |  119 ++",
+        "src/types/invitation.ts                            |   46 +",
+        "src/types/rayoner.ts                               |  127 ++",
+        "supabase_schema.sql                                |  303 +++-",
+        "tailwind.config.js                                 |   33 +-",
+        "vite.config.ts                                     |  366 ++++-"
+      ],
+      "statSummary": "94 files changed, 24915 insertions(+), 1279 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/bcdb6435b489258247b2253dc52c53728b91f30d"
+    },
+    {
+      "hash": "a6b03b9",
+      "fullHash": "a6b03b9aa0d2dc8e948251b73f355ee4311e5a04",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-08-12T11:08:45-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-99gkibop.css |  1 +",
+        "assets/index-D1GvNBVf.js  | 21 +++++++++++++++++++++",
+        "assets/index-D1k9uAYM.css |  2 --",
+        "assets/index-bn4kNu7r.js  | 47 -----------------------------------------------",
+        "index.html                | 35 +++++++++++++++++++----------------"
+      ],
+      "statSummary": "5 files changed, 41 insertions(+), 65 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a6b03b9aa0d2dc8e948251b73f355ee4311e5a04"
     },
     {
       "hash": "1ae63c3",
       "fullHash": "1ae63c33c5f352ee233311174205c02bb64c9b7f",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-08-12T11:08:29-06:00",
       "message": "Fix Typescript errors",
       "body": "",
+      "filesChanged": [
+        "src/App.tsx                                  |  4 +---",
+        "src/components/common/Button.tsx             |  2 +-",
+        "src/features/auth/RegisterPage.tsx           |  2 +-",
+        "src/features/auth/VerificationPage.tsx       |  2 +-",
+        "src/features/checkin/CheckinPanel.tsx        |  2 +-",
+        "src/features/history/CalendarView.tsx        |  3 +--",
+        "src/features/history/TimelineView.tsx        | 11 +++++------",
+        "src/features/manager/SupervisorDashboard.tsx |  7 ++-----",
+        "src/hooks/useTimer.ts                        |  2 --",
+        "src/store/useCheckinStore.ts                 | 21 +++++++++++++++++++++"
+      ],
+      "statSummary": "10 files changed, 34 insertions(+), 22 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/1ae63c33c5f352ee233311174205c02bb64c9b7f"
     },
     {
@@ -909,19 +2501,537 @@
       "fullHash": "788f017062076c3114b6ef41b15c590fe385d4fc",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-08-12T11:04:07-06:00",
       "message": "Update UI (Tabs, Checkin Panel minimal, GlobalHeader)",
       "body": "",
+      "filesChanged": [
+        "index.html                                |   3 +",
+        "package-lock.json                         |   6 +-",
+        "src/App.tsx                               |  67 +++---",
+        "src/components/common/Button.tsx          |   8 +-",
+        "src/components/common/GlobalHeader.tsx    | 146 ++++++++++++",
+        "src/features/auth/AuthPage.css            | 251 ++++++++++++++++++++",
+        "src/features/auth/AuthPage.tsx            | 163 ++++++++-----",
+        "src/features/auth/CompleteProfilePage.tsx |   9 +-",
+        "src/features/checkin/CheckinPanel.tsx     | 196 ++++++++--------",
+        "src/features/projects/KanbanBoard.tsx     | 370 ++++++++++++++++++++++++++++++",
+        "src/features/projects/TaskModal.tsx       | 130 +++++++++++",
+        "src/index.css                             |   2 +-",
+        "src/store/useCheckinStore.ts              |  83 ++++++-",
+        "tailwind.config.js                        |   8 +-"
+      ],
+      "statSummary": "14 files changed, 1242 insertions(+), 200 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/788f017062076c3114b6ef41b15c590fe385d4fc"
+    },
+    {
+      "hash": "4bd3746",
+      "fullHash": "4bd374670191d1e11733d3d5f5ee7401390f5087",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T17:17:22-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-CV0_nSGK.js => index-bn4kNu7r.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/4bd374670191d1e11733d3d5f5ee7401390f5087"
+    },
+    {
+      "hash": "a35478d",
+      "fullHash": "a35478d4a6cfbab741fd4188fd3bbd1daa003988",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T17:14:40-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-wDvX-axx.js => index-CV0_nSGK.js} | 36 ++++++++++++-------------",
+        "index.html                                      |  2 +-"
+      ],
+      "statSummary": "2 files changed, 19 insertions(+), 19 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a35478d4a6cfbab741fd4188fd3bbd1daa003988"
+    },
+    {
+      "hash": "6a44ed5",
+      "fullHash": "6a44ed57fbe4f83931232540faf8782a77be7ce1",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T17:06:02-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-WKPl0etB.js => index-wDvX-axx.js} | 4 ++--",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 3 insertions(+), 3 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6a44ed57fbe4f83931232540faf8782a77be7ce1"
+    },
+    {
+      "hash": "d6b03e9",
+      "fullHash": "d6b03e900ec90cd9e6f513f4961aaa0147e3488e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T17:03:01-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-BycDeZw4.js => index-WKPl0etB.js} | 4 ++--",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 3 insertions(+), 3 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d6b03e900ec90cd9e6f513f4961aaa0147e3488e"
+    },
+    {
+      "hash": "a653db1",
+      "fullHash": "a653db16785394e17158534e427d703d98e719d3",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T17:02:00-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BycDeZw4.js  | 47 +++++++++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-CCwxb5iV.css |  2 --",
+        "assets/index-D1k9uAYM.css |  2 ++",
+        "assets/index-Dau_jnSY.js  | 46 ----------------------------------------------",
+        "index.html                |  4 ++--"
+      ],
+      "statSummary": "5 files changed, 51 insertions(+), 50 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a653db16785394e17158534e427d703d98e719d3"
+    },
+    {
+      "hash": "b0ccf03",
+      "fullHash": "b0ccf03372d5401d7277e74dc13b3bfbb7edf10a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T16:51:45-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CCwxb5iV.css                       |  2 ++",
+        "assets/{index-CTZ1eEMY.js => index-Dau_jnSY.js} | 10 +++++-----",
+        "assets/index-uxAO6uG7.css                       |  2 --",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 9 insertions(+), 9 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b0ccf03372d5401d7277e74dc13b3bfbb7edf10a"
+    },
+    {
+      "hash": "e9c1bb3",
+      "fullHash": "e9c1bb398dcdd955695407a7b9d3479660838f9b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T16:50:00-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-BeL5ZnI0.js => index-CTZ1eEMY.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e9c1bb398dcdd955695407a7b9d3479660838f9b"
+    },
+    {
+      "hash": "67dff88",
+      "fullHash": "67dff886741db0891c7dc7d484b9a5da7033bcfd",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T16:48:27-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-ziGbivu2.js => index-BeL5ZnI0.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/67dff886741db0891c7dc7d484b9a5da7033bcfd"
+    },
+    {
+      "hash": "266e3b1",
+      "fullHash": "266e3b175301b1d55d573b030ddee145810281ad",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T16:46:18-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-ntxbY4Ad.js => index-ziGbivu2.js} | 10 +++++-----",
+        "index.html                                      |  2 +-"
+      ],
+      "statSummary": "2 files changed, 6 insertions(+), 6 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/266e3b175301b1d55d573b030ddee145810281ad"
+    },
+    {
+      "hash": "ff78e6f",
+      "fullHash": "ff78e6fb79466e7b4efd37505626c445c810f34e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T16:44:40-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-BzWJMGd-.js => index-ntxbY4Ad.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ff78e6fb79466e7b4efd37505626c445c810f34e"
+    },
+    {
+      "hash": "2c09794",
+      "fullHash": "2c09794a6602badcccc4a4be9b060f3c971be3a2",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T16:42:45-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BzWJMGd-.js  | 46 +++++++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-C1DZAZGi.css |  2 --",
+        "assets/index-uxAO6uG7.css |  2 ++",
+        "assets/index-ygFze0uE.js  | 48 -----------------------------------------------",
+        "index.html                |  4 ++--"
+      ],
+      "statSummary": "5 files changed, 50 insertions(+), 52 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/2c09794a6602badcccc4a4be9b060f3c971be3a2"
+    },
+    {
+      "hash": "d2f22fd",
+      "fullHash": "d2f22fd242e6c0079ec858e4e6f6df453b503119",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T16:39:36-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-C1DZAZGi.css |  2 ++",
+        "assets/index-D8QG-X_t.css |  2 --",
+        "assets/index-FMFvBCoR.js  | 48 -----------------------------------------------",
+        "assets/index-ygFze0uE.js  | 48 +++++++++++++++++++++++++++++++++++++++++++++++",
+        "index.html                |  4 ++--"
+      ],
+      "statSummary": "5 files changed, 52 insertions(+), 52 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d2f22fd242e6c0079ec858e4e6f6df453b503119"
+    },
+    {
+      "hash": "d856010",
+      "fullHash": "d8560109f2b634cb1f07dda581d7a4a0eeea94e6",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T16:34:06-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-D8QG-X_t.css                       | 2 ++",
+        "assets/index-DdjosJkK.css                       | 2 --",
+        "assets/{index-BoTlXMPH.js => index-FMFvBCoR.js} | 6 ++++--",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 8 insertions(+), 6 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d8560109f2b634cb1f07dda581d7a4a0eeea94e6"
+    },
+    {
+      "hash": "7eded8f",
+      "fullHash": "7eded8fc76858edd268208eb2535ce8a2cdabe8c",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T13:28:36-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-CPuGg0bk.js => index-BoTlXMPH.js} | 28 ++++++++++++-------------",
+        "assets/index-DdjosJkK.css                       |  2 ++",
+        "assets/index-NyNf8iLL.css                       |  2 --",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 18 insertions(+), 18 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/7eded8fc76858edd268208eb2535ce8a2cdabe8c"
+    },
+    {
+      "hash": "cfba1b5",
+      "fullHash": "cfba1b549760a00f63a156aa3bd7c02bbf0b18ca",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T13:06:02-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BA0khHN1.css                       |  2 --",
+        "assets/{index-CMlQsicz.js => index-CPuGg0bk.js} | 15 ++++++++-------",
+        "assets/index-NyNf8iLL.css                       |  2 ++",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 12 insertions(+), 11 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/cfba1b549760a00f63a156aa3bd7c02bbf0b18ca"
+    },
+    {
+      "hash": "640f4fc",
+      "fullHash": "640f4fcc1cb6f392f18975418364a3aab08c6fab",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T12:52:51-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BA0khHN1.css |  2 ++",
+        "assets/index-BZDQU0Vz.js  | 41 -----------------------------------------",
+        "assets/index-BakNKT0S.css |  2 --",
+        "assets/index-CMlQsicz.js  | 45 +++++++++++++++++++++++++++++++++++++++++++++",
+        "index.html                |  4 ++--"
+      ],
+      "statSummary": "5 files changed, 49 insertions(+), 45 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/640f4fcc1cb6f392f18975418364a3aab08c6fab"
+    },
+    {
+      "hash": "382afdb",
+      "fullHash": "382afdbcf1df2bbe473f476c3b23de20243e6fa5",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T12:15:35-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BZDQU0Vz.js  | 41 +++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-BakNKT0S.css |  2 ++",
+        "assets/index-Bsfgu4ST.css |  2 --",
+        "assets/index-Dx5AYLZn.js  | 40 ----------------------------------------",
+        "index.html                |  4 ++--"
+      ],
+      "statSummary": "5 files changed, 45 insertions(+), 44 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/382afdbcf1df2bbe473f476c3b23de20243e6fa5"
+    },
+    {
+      "hash": "6ab3762",
+      "fullHash": "6ab3762b18f9bbe0c855f86b6be191a585946580",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T12:10:30-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-Bsfgu4ST.css                       |  2 ++",
+        "assets/index-DSQJQvKN.css                       |  2 --",
+        "assets/{index-BDx8Wu-D.js => index-Dx5AYLZn.js} | 14 +++++++-------",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 11 insertions(+), 11 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6ab3762b18f9bbe0c855f86b6be191a585946580"
+    },
+    {
+      "hash": "6e2a942",
+      "fullHash": "6e2a94254141ae03c687185be0aa2da57e20b9af",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T11:40:14-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DXQYTiI1.js => index-BDx8Wu-D.js} | 2 +-",
+        "assets/index-Cx5K3l9L.css                       | 2 --",
+        "assets/index-DSQJQvKN.css                       | 2 ++",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 5 insertions(+), 5 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6e2a94254141ae03c687185be0aa2da57e20b9af"
+    },
+    {
+      "hash": "187b77d",
+      "fullHash": "187b77d5e10ca82a973c86ed078fcd093349a01a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T11:37:05-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-Cx5K3l9L.css                       | 2 ++",
+        "assets/{index-DwdstZTO.js => index-DXQYTiI1.js} | 2 +-",
+        "assets/index-Qv2w6SbI.css                       | 2 --",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 5 insertions(+), 5 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/187b77d5e10ca82a973c86ed078fcd093349a01a"
+    },
+    {
+      "hash": "3e076d5",
+      "fullHash": "3e076d52b4c5ed8cd1c92c928b341250ecc1bd02",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T11:31:03-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-i_6eESwK.js => index-DwdstZTO.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/3e076d52b4c5ed8cd1c92c928b341250ecc1bd02"
+    },
+    {
+      "hash": "7d9dd59",
+      "fullHash": "7d9dd59be884ddef3486ff9bbc7923508d6138a8",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T11:28:25-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CbfSB5jL.css                       |  2 --",
+        "assets/index-Qv2w6SbI.css                       |  2 ++",
+        "assets/{index-BANolaX_.js => index-i_6eESwK.js} | 20 ++++++++++----------",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 14 insertions(+), 14 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/7d9dd59be884ddef3486ff9bbc7923508d6138a8"
+    },
+    {
+      "hash": "4a06e3a",
+      "fullHash": "4a06e3aa0da714ef7e347b4b340f25f9ff1faf73",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-18T11:23:29-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-8OMVp2MN.js => index-BANolaX_.js} | 4 ++--",
+        "assets/index-CElNLSUn.css                       | 2 --",
+        "assets/index-CbfSB5jL.css                       | 2 ++",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 6 insertions(+), 6 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/4a06e3aa0da714ef7e347b4b340f25f9ff1faf73"
+    },
+    {
+      "hash": "225b9cb",
+      "fullHash": "225b9cb2b52e42c6defc337f62eb58be4ff9e19c",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-16T17:10:09-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-CC9x6CFV.js => index-8OMVp2MN.js} | 33 +++++++++++++++++++------",
+        "assets/index-CElNLSUn.css                       |  2 ++",
+        "assets/index-DpjrMHjQ.css                       |  2 --",
+        "index.html                                      |  4 +--"
+      ],
+      "statSummary": "4 files changed, 29 insertions(+), 12 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/225b9cb2b52e42c6defc337f62eb58be4ff9e19c"
+    },
+    {
+      "hash": "dc773e6",
+      "fullHash": "dc773e6d3c251a65421e92267bdde430e4819759",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-16T17:06:51-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-BPoL8Q62.js => index-CC9x6CFV.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/dc773e6d3c251a65421e92267bdde430e4819759"
+    },
+    {
+      "hash": "f6b4a85",
+      "fullHash": "f6b4a856d676ebac856bec537c9d0aca8088b710",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-06-16T16:54:43-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        ".gitignore                | 24 ++++++++++++++++++++++++",
+        "assets/index-BPoL8Q62.js  | 23 +++++++++++++++++++++++",
+        "assets/index-DpjrMHjQ.css |  2 ++",
+        "favicon.svg               |  1 +",
+        "icons.svg                 | 24 ++++++++++++++++++++++++",
+        "index.html                | 17 +++++++++++++++++"
+      ],
+      "statSummary": "6 files changed, 91 insertions(+)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f6b4a856d676ebac856bec537c9d0aca8088b710"
     },
     {
       "hash": "db0d18d",
       "fullHash": "db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9",
       "author": "OscarThomason",
       "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
       "date": "2026-06-16T16:53:58-06:00",
       "message": "Initial commit for Github Pages",
       "body": "",
+      "filesChanged": [
+        ".gitignore                                   |   24 +",
+        "README.md                                    |   73 +",
+        "eslint.config.js                             |   22 +",
+        "index.html                                   |   16 +",
+        "package-lock.json                            | 4009 ++++++++++++++++++++++++++",
+        "package.json                                 |   48 +",
+        "postcss.config.js                            |    6 +",
+        "public/favicon.svg                           |    1 +",
+        "public/icons.svg                             |   24 +",
+        "src/App.css                                  |  184 ++",
+        "src/App.tsx                                  |  109 +",
+        "src/assets/hero.png                          |  Bin 0 -> 13057 bytes",
+        "src/assets/react.svg                         |    1 +",
+        "src/assets/vite.svg                          |    1 +",
+        "src/components/common/Button.tsx             |   55 +",
+        "src/components/common/MiniPlayerWidget.tsx   |   81 +",
+        "src/components/common/ToastContainer.tsx     |   42 +",
+        "src/features/auth/AuthPage.tsx               |   91 +",
+        "src/features/auth/CompleteProfilePage.tsx    |  115 +",
+        "src/features/auth/ForgotPasswordPage.tsx     |   69 +",
+        "src/features/auth/RegisterPage.tsx           |   98 +",
+        "src/features/auth/ResetPasswordPage.tsx      |   91 +",
+        "src/features/auth/VerificationPage.tsx       |  105 +",
+        "src/features/checkin/CheckinPanel.tsx        |  177 ++",
+        "src/features/history/CalendarView.tsx        |  233 ++",
+        "src/features/history/StripCardCalendar.tsx   |   83 +",
+        "src/features/history/TimelineView.tsx        |   90 +",
+        "src/features/manager/SupervisorDashboard.tsx |  154 +",
+        "src/hooks/useTimer.ts                        |   58 +",
+        "src/index.css                                |   19 +",
+        "src/main.tsx                                 |   10 +",
+        "src/services/geocoding.ts                    |   40 +",
+        "src/services/security.ts                     |   85 +",
+        "src/services/supabase.ts                     |   11 +",
+        "src/store/useCheckinStore.ts                 |  424 +++",
+        "supabase_schema.sql                          |   82 +",
+        "tailwind.config.js                           |   36 +",
+        "tsconfig.app.json                            |   25 +",
+        "tsconfig.json                                |    7 +",
+        "tsconfig.node.json                           |   24 +",
+        "vite.config.ts                               |    8 +"
+      ],
+      "statSummary": "41 files changed, 6831 insertions(+)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9"
     }
   ]
