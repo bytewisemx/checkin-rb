@@ -1,9 +1,71 @@
 {
-  "generatedAt": "2026-12-17T16:04:02.623Z",
+  "generatedAt": "2026-12-17T22:46:43.814Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 142,
+  "total": 207,
   "commits": [
+    {
+      "hash": "ad7adb9",
+      "fullHash": "ad7adb9899ccf9c50884ab82217fd348d0504c1b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-17T10:07:58-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BuTN7E_8.css                       |    2 +",
+        "assets/{index-CxoGfJsR.js => index-Cx-jSyCZ.js} |  926 ++--",
+        "assets/index-UJ7IAqdN.css                       |    2 -",
+        "github-changelog.json                           | 2114 +++++++-",
+        "index.html                                      |    4 +-",
+        "system-evolution-history.json                   | 5871 +++++++++++++++++++++++"
+      ],
+      "statSummary": "6 files changed, 8482 insertions(+), 437 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ad7adb9899ccf9c50884ab82217fd348d0504c1b"
+    },
+    {
+      "hash": "a7e1357",
+      "fullHash": "a7e135724821cfa0ec18631463b61dabda038c2e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-17T10:04:54-06:00",
+      "message": "feat: reconstruccion historica completa, manual tecnico integral y manuales de 6 perfiles para Admin TI",
+      "body": "",
+      "filesChanged": [
+        "package.json                                    |    2 +-",
+        "public/github-changelog.json                    | 2101 +++++++-",
+        "public/system-evolution-history.json            | 5845 +++++++++++++++++++++++",
+        "scripts/agent-session-milestones.json           | 2402 ++++++++++",
+        "scripts/generate-full-history.js                |  322 ++",
+        "src/features/ti/ITDocumentationVersionsView.tsx | 1537 +++---",
+        "src/features/ti/itTechnicalManualContent.ts     |  180 +-",
+        "src/features/ti/itUserManualsContent.ts         |  348 ++",
+        "src/services/githubChangelogService.ts          |  235 +"
+      ],
+      "statSummary": "9 files changed, 12357 insertions(+), 615 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a7e135724821cfa0ec18631463b61dabda038c2e"
+    },
+    {
+      "hash": "4059a7d",
+      "fullHash": "4059a7d89dae6fbcc592105b8251507cfd614eb8",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-11T11:10:57-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DFNq6a5X.js => index-CxoGfJsR.js} | 780 ++++++++++----------",
+        "assets/index-UJ7IAqdN.css                       |   2 +",
+        "assets/index-esYDYWyK.css                       |   2 -",
+        "github-changelog.json                           | 928 ++++++++++++++++++++++++",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "5 files changed, 1345 insertions(+), 371 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/4059a7d89dae6fbcc592105b8251507cfd614eb8"
+    },
     {
       "hash": "c1a8913",
       "fullHash": "c1a891335b100e8df34d7728ff1accc7d7c9d396",
@@ -32,6 +94,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/c1a891335b100e8df34d7728ff1accc7d7c9d396"
     },
     {
+      "hash": "de3f31f",
+      "fullHash": "de3f31f1a3fcfb67fa71eb2970ea326ee6a01e4a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-09T12:28:36-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-CZ4GIud7.js => index-DFNq6a5X.js} | 204 ++++++++++++------------",
+        "assets/index-Dz7GQ3Uy.css                       |   2 -",
+        "assets/index-esYDYWyK.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 106 insertions(+), 106 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/de3f31f1a3fcfb67fa71eb2970ea326ee6a01e4a"
+    },
+    {
       "hash": "d2a386f",
       "fullHash": "d2a386f3fb38fb64a50d59ea0eaf2215ea93e50b",
       "author": "OscarThomason",
@@ -46,6 +126,24 @@
       ],
       "statSummary": "2 files changed, 200 insertions(+), 64 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d2a386f3fb38fb64a50d59ea0eaf2215ea93e50b"
+    },
+    {
+      "hash": "4842956",
+      "fullHash": "4842956ab88c4ca73b49977135b67207b14e8b1d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-09T12:17:30-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CCUDJnpK.css                       | 2 --",
+        "assets/{index-BHs_K6lH.js => index-CZ4GIud7.js} | 8 ++++----",
+        "assets/index-Dz7GQ3Uy.css                       | 2 ++",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 8 insertions(+), 8 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/4842956ab88c4ca73b49977135b67207b14e8b1d"
     },
     {
       "hash": "8b0a52c",
@@ -63,6 +161,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/8b0a52ce72465aff749576bc351e94d1aba56f36"
     },
     {
+      "hash": "82a94da",
+      "fullHash": "82a94daf184ca635d7c54c700c9e7a3a16de1020",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-09T10:53:08-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DCDSkOys.js => index-BHs_K6lH.js} | 64 ++++++++++++-------------",
+        "assets/index-BzetfSgV.css                       |  2 -",
+        "assets/index-CCUDJnpK.css                       |  2 +",
+        "index.html                                      |  4 +-"
+      ],
+      "statSummary": "4 files changed, 36 insertions(+), 36 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/82a94daf184ca635d7c54c700c9e7a3a16de1020"
+    },
+    {
       "hash": "3757345",
       "fullHash": "37573452bb89d0a675299a091b4225c55327f42f",
       "author": "OscarThomason",
@@ -76,6 +192,24 @@
       ],
       "statSummary": "1 file changed, 630 insertions(+), 534 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/37573452bb89d0a675299a091b4225c55327f42f"
+    },
+    {
+      "hash": "a172dba",
+      "fullHash": "a172dba4e4e8a57b379613acfbb8e27b16ca5122",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-08T12:06:21-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BzetfSgV.css                       |   2 +",
+        "assets/{index-wDPkik8A.js => index-DCDSkOys.js} | 772 ++++++++++++------------",
+        "assets/index-DIu0VgmK.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 390 insertions(+), 390 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a172dba4e4e8a57b379613acfbb8e27b16ca5122"
     },
     {
       "hash": "4cbed66",
@@ -106,6 +240,24 @@
       ],
       "statSummary": "16 files changed, 1527 insertions(+), 40 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/4cbed66b58bed2a8f11ec11c1dd2957ea2898184"
+    },
+    {
+      "hash": "db4b3c7",
+      "fullHash": "db4b3c723cfc50dec193e9ac925c3afb2cb1249d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-08T11:37:21-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-DIu0VgmK.css                       |   2 +",
+        "assets/index-nJJue_zv.css                       |   2 -",
+        "assets/{index-C-XXvvyR.js => index-wDPkik8A.js} | 772 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 390 insertions(+), 390 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/db4b3c723cfc50dec193e9ac925c3afb2cb1249d"
     },
     {
       "hash": "79233fa",
@@ -140,6 +292,25 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/79233fac4bcb5d69d697dcd5afe5a4361f145b53"
     },
     {
+      "hash": "2e8f8cd",
+      "fullHash": "2e8f8cd4b7ea4921e745e15ddc48f72a85c92fad",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-04T13:40:21-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-C-XXvvyR.js  | 5914 +++++++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-CfA2i0kp.css |    2 -",
+        "assets/index-Cn8com6s.js  | 5914 ---------------------------------------------",
+        "assets/index-nJJue_zv.css |    2 +",
+        "index.html                |    4 +-"
+      ],
+      "statSummary": "5 files changed, 5918 insertions(+), 5918 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/2e8f8cd4b7ea4921e745e15ddc48f72a85c92fad"
+    },
+    {
       "hash": "a37e398",
       "fullHash": "a37e398a5cd72ea9f48feab79ab77945f3930121",
       "author": "OscarThomason",
@@ -158,6 +329,25 @@
       ],
       "statSummary": "6 files changed, 1291 insertions(+), 436 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/a37e398a5cd72ea9f48feab79ab77945f3930121"
+    },
+    {
+      "hash": "f6b86c6",
+      "fullHash": "f6b86c6afd69f1676823003899a6ad866b55b7e7",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-12-04T12:09:27-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BqyhPCK6.js  | 5913 --------------------------------------------",
+        "assets/index-CfA2i0kp.css |    2 +",
+        "assets/index-Cn8com6s.js  | 5914 +++++++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-D2SVY6Ct.css |    2 -",
+        "index.html                |    4 +-"
+      ],
+      "statSummary": "5 files changed, 5918 insertions(+), 5917 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f6b86c6afd69f1676823003899a6ad866b55b7e7"
     },
     {
       "hash": "5d32440",
@@ -195,6 +385,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/5d324403f4292fc56c3c909d866f47c5118ece14"
     },
     {
+      "hash": "9fdf0c8",
+      "fullHash": "9fdf0c84d3f4d7b0e5c5eed2f63b8e8cb681a36f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-24T11:44:09-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-D9vo5Xk5.js => index-BqyhPCK6.js} | 4 ++--",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 3 insertions(+), 3 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/9fdf0c84d3f4d7b0e5c5eed2f63b8e8cb681a36f"
+    },
+    {
       "hash": "9901e1f",
       "fullHash": "9901e1f0069c3bdfe7485651dba15423f7df7db9",
       "author": "OscarThomason",
@@ -213,6 +419,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/9901e1f0069c3bdfe7485651dba15423f7df7db9"
     },
     {
+      "hash": "81523c4",
+      "fullHash": "81523c4118fe35bc9007d38b552835dc4f5766bf",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-24T11:34:12-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-D2SVY6Ct.css                       |   2 +",
+        "assets/{index-pu1BhNgl.js => index-D9vo5Xk5.js} | 744 ++++++++++++------------",
+        "assets/index-Decwyjvj.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 376 insertions(+), 376 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/81523c4118fe35bc9007d38b552835dc4f5766bf"
+    },
+    {
       "hash": "5ad8350",
       "fullHash": "5ad83506db455eeb95cca70ad108a63e08a6a264",
       "author": "OscarThomason",
@@ -228,6 +452,24 @@
       ],
       "statSummary": "3 files changed, 407 insertions(+), 327 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/5ad83506db455eeb95cca70ad108a63e08a6a264"
+    },
+    {
+      "hash": "15447a6",
+      "fullHash": "15447a6a291a17e54543fb9f84e02585ce2ddb1d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-24T11:25:32-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-Decwyjvj.css                       |   2 +",
+        "assets/index-ntxqu5PR.css                       |   2 -",
+        "assets/{index--wK6iZuq.js => index-pu1BhNgl.js} | 762 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 385 insertions(+), 385 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/15447a6a291a17e54543fb9f84e02585ce2ddb1d"
     },
     {
       "hash": "35e3a03",
@@ -256,6 +498,25 @@
       ],
       "statSummary": "14 files changed, 863 insertions(+), 1407 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/35e3a03f03629b64345be9ea3e783278a8bbf07d"
+    },
+    {
+      "hash": "e647846",
+      "fullHash": "e647846994e895a0c937b136087b175cde441938",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-24T11:07:53-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index--wK6iZuq.js  | 5913 +++++++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-DDWjFmbg.css |    2 -",
+        "assets/index-eJKBa-lf.js  | 5913 ---------------------------------------------",
+        "assets/index-ntxqu5PR.css |    2 +",
+        "index.html                |    4 +-"
+      ],
+      "statSummary": "5 files changed, 5917 insertions(+), 5917 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e647846994e895a0c937b136087b175cde441938"
     },
     {
       "hash": "d4af8bd",
@@ -287,6 +548,23 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d4af8bd89e4662d583c57b856ea162b9ad6c37b5"
     },
     {
+      "hash": "bb410c7",
+      "fullHash": "bb410c7e3fd1659b74bab79917a734e1368de028",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-24T10:49:19-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-PRQNEfeK.css => index-DDWjFmbg.css} |   2 +-",
+        "assets/{index-DXGMURZO.js => index-eJKBa-lf.js}   | 782 +++++++++++-----------",
+        "index.html                                        |   4 +-"
+      ],
+      "statSummary": "3 files changed, 394 insertions(+), 394 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/bb410c7e3fd1659b74bab79917a734e1368de028"
+    },
+    {
       "hash": "ace6e2f",
       "fullHash": "ace6e2fe89a5ef6bed8e9d98a3a46fd4d4727c4a",
       "author": "OscarThomason",
@@ -313,6 +591,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ace6e2fe89a5ef6bed8e9d98a3a46fd4d4727c4a"
     },
     {
+      "hash": "7303546",
+      "fullHash": "7303546f278ca83d0c985803f9e7e83a4a21ae3e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-24T10:28:23-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-BU-U5Gh_.js => index-DXGMURZO.js} | 8 ++++----",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 5 insertions(+), 5 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/7303546f278ca83d0c985803f9e7e83a4a21ae3e"
+    },
+    {
       "hash": "2d116b6",
       "fullHash": "2d116b6b75bd5e9be16ed186dcb14b5ef9ddeba6",
       "author": "OscarThomason",
@@ -334,6 +628,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/2d116b6b75bd5e9be16ed186dcb14b5ef9ddeba6"
     },
     {
+      "hash": "9f702ed",
+      "fullHash": "9f702ed4d079f947b293eb5df49533126094480e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-24T10:12:18-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-C6S0y6-J.js => index-BU-U5Gh_.js} | 164 ++++++++++++------------",
+        "index.html                                      |   2 +-"
+      ],
+      "statSummary": "2 files changed, 83 insertions(+), 83 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/9f702ed4d079f947b293eb5df49533126094480e"
+    },
+    {
       "hash": "3ae866b",
       "fullHash": "3ae866b26efb64dab1b74a77758d4c65df180bea",
       "author": "OscarThomason",
@@ -349,6 +659,24 @@
       ],
       "statSummary": "3 files changed, 414 insertions(+), 164 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/3ae866b26efb64dab1b74a77758d4c65df180bea"
+    },
+    {
+      "hash": "31497fc",
+      "fullHash": "31497fc90f960282c7f3beaefd6353832fd46e97",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-24T09:50:31-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BV9_56VP.css                       |   2 -",
+        "assets/{index-B1l3QWHM.js => index-C6S0y6-J.js} | 678 ++++++++++++------------",
+        "assets/index-PRQNEfeK.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 343 insertions(+), 343 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/31497fc90f960282c7f3beaefd6353832fd46e97"
     },
     {
       "hash": "4391521",
@@ -377,6 +705,25 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/43915215bef9fd226f1825d65cb19f7b774dda15"
     },
     {
+      "hash": "00febed",
+      "fullHash": "00febed0bc97875522447182574ba435cd1f75e4",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-23T12:44:25-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-B1l3QWHM.js  | 5913 +++++++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-BV9_56VP.css |    2 +",
+        "assets/index-CQg-Oyvf.css |    2 -",
+        "assets/index-DCaUHmfD.js  | 5819 --------------------------------------------",
+        "index.html                |    4 +-"
+      ],
+      "statSummary": "5 files changed, 5917 insertions(+), 5823 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/00febed0bc97875522447182574ba435cd1f75e4"
+    },
+    {
       "hash": "c9eab61",
       "fullHash": "c9eab615dca3ed3ea3d6d5989990f552896323da",
       "author": "OscarThomason",
@@ -403,6 +750,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/c9eab615dca3ed3ea3d6d5989990f552896323da"
     },
     {
+      "hash": "a8b76a0",
+      "fullHash": "a8b76a0f4c0695284d5e2a9364a04aec4c4c361e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-23T12:01:11-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BCZvQBVH.css                       |    2 -",
+        "assets/index-CQg-Oyvf.css                       |    2 +",
+        "assets/{index-c8WDzD2C.js => index-DCaUHmfD.js} | 1000 ++++++++---------------",
+        "index.html                                      |    4 +-"
+      ],
+      "statSummary": "4 files changed, 351 insertions(+), 657 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a8b76a0f4c0695284d5e2a9364a04aec4c4c361e"
+    },
+    {
       "hash": "b1d2ab5",
       "fullHash": "b1d2ab5c58118d3bfa92bd9cf15c34c1e86df2cc",
       "author": "OscarThomason",
@@ -416,6 +781,24 @@
       ],
       "statSummary": "1 file changed, 4 insertions(+), 24 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/b1d2ab5c58118d3bfa92bd9cf15c34c1e86df2cc"
+    },
+    {
+      "hash": "d2fb9cc",
+      "fullHash": "d2fb9cc9d52050879bb7e8b6dbfaa93cde9d716f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-23T11:51:36-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BCZvQBVH.css                       |   2 +",
+        "assets/{index-Co5WllkZ.js => index-c8WDzD2C.js} | 718 ++++++++++++------------",
+        "assets/index-pvyC4z_d.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 363 insertions(+), 363 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d2fb9cc9d52050879bb7e8b6dbfaa93cde9d716f"
     },
     {
       "hash": "fd690d6",
@@ -435,6 +818,24 @@
       ],
       "statSummary": "5 files changed, 167 insertions(+), 81 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/fd690d6572cf3c995f9e23a12f0ef6b42ddaf122"
+    },
+    {
+      "hash": "49f1ced",
+      "fullHash": "49f1cede4ab2a37e75ccbec2f3f559b49d9170fc",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-23T11:42:27-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DqnXvpr5.js => index-Co5WllkZ.js} | 668 ++++++++++++------------",
+        "assets/index-Dd3ARK2L.css                       |   2 -",
+        "assets/index-pvyC4z_d.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 338 insertions(+), 338 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/49f1cede4ab2a37e75ccbec2f3f559b49d9170fc"
     },
     {
       "hash": "e5adc90",
@@ -460,6 +861,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/e5adc90f66800dcda2676f2856863476e45db465"
     },
     {
+      "hash": "57d1096",
+      "fullHash": "57d10966f210f985aabda9bc61edb48a1a855814",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-20T14:05:23-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-CdmLO6GL.js => index-DqnXvpr5.js} | 6 +++---",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 4 insertions(+), 4 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/57d10966f210f985aabda9bc61edb48a1a855814"
+    },
+    {
       "hash": "d5b6555",
       "fullHash": "d5b6555a4eec87d5cfc4b1c981bfab142d1e5150",
       "author": "OscarThomason",
@@ -479,6 +896,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d5b6555a4eec87d5cfc4b1c981bfab142d1e5150"
     },
     {
+      "hash": "0827fa5",
+      "fullHash": "0827fa516c5f1e1a4f206b40d3dbe554ca2e8c28",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-20T13:52:46-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CabF0rJ1.css                       | 2 --",
+        "assets/{index-i4FRsA4v.js => index-CdmLO6GL.js} | 4 ++--",
+        "assets/index-Dd3ARK2L.css                       | 2 ++",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 6 insertions(+), 6 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/0827fa516c5f1e1a4f206b40d3dbe554ca2e8c28"
+    },
+    {
       "hash": "1c5897a",
       "fullHash": "1c5897a87f7b5fd7c04a6aefabc19b5074c20cfc",
       "author": "OscarThomason",
@@ -495,6 +930,24 @@
       ],
       "statSummary": "4 files changed, 68 insertions(+), 80 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/1c5897a87f7b5fd7c04a6aefabc19b5074c20cfc"
+    },
+    {
+      "hash": "6ee982a",
+      "fullHash": "6ee982ac198f44477904974484ecaf9f11a8ff15",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-20T13:45:50-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BF7CdGWS.css                       |   2 -",
+        "assets/index-CabF0rJ1.css                       |   2 +",
+        "assets/{index-D7QnJtTl.js => index-i4FRsA4v.js} | 204 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 106 insertions(+), 106 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6ee982ac198f44477904974484ecaf9f11a8ff15"
     },
     {
       "hash": "ca4299e",
@@ -519,6 +972,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ca4299e1178ec8bf055a76454db55c71a5ddf26d"
     },
     {
+      "hash": "5f44837",
+      "fullHash": "5f4483761240313cba02633eb0af5c6b17fa2969",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-20T13:11:06-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BF7CdGWS.css                       |  2 +",
+        "assets/{index-BrbQk4Sv.js => index-D7QnJtTl.js} | 64 ++++++++++++-------------",
+        "assets/index-z0jT_BGE.css                       |  2 -",
+        "index.html                                      |  4 +-"
+      ],
+      "statSummary": "4 files changed, 36 insertions(+), 36 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/5f4483761240313cba02633eb0af5c6b17fa2969"
+    },
+    {
       "hash": "2cde0de",
       "fullHash": "2cde0dead2eb8aac9c38d3d80516e417270db3bc",
       "author": "OscarThomason",
@@ -533,6 +1004,24 @@
       ],
       "statSummary": "2 files changed, 635 insertions(+), 264 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/2cde0dead2eb8aac9c38d3d80516e417270db3bc"
+    },
+    {
+      "hash": "f7c7cae",
+      "fullHash": "f7c7caed7e47f0b374b02ee93d3b66547032232c",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-20T12:27:30-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-BwGc6Kzg.js => index-BrbQk4Sv.js} | 160 ++++++++++++------------",
+        "assets/index-z0jT_BGE.css                       |   2 +",
+        "assets/index-zScxsj9o.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 84 insertions(+), 84 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f7c7caed7e47f0b374b02ee93d3b66547032232c"
     },
     {
       "hash": "eda0ec0",
@@ -560,6 +1049,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/eda0ec057416e5252779fb348e7d1ac0837eabab"
     },
     {
+      "hash": "1d361cb",
+      "fullHash": "1d361cb3b9895faba2f3716ace3cf361d2e87aa1",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-20T09:20:11-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DYukldfS.js => index-BwGc6Kzg.js} | 6 +++---",
+        "assets/index-ZfqvwpLG.css                       | 2 --",
+        "assets/index-zScxsj9o.css                       | 2 ++",
+        "index.html                                      | 4 ++--"
+      ],
+      "statSummary": "4 files changed, 7 insertions(+), 7 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/1d361cb3b9895faba2f3716ace3cf361d2e87aa1"
+    },
+    {
       "hash": "2b2366f",
       "fullHash": "2b2366f5a40fe26c05babba89f1a3f60f86fc38b",
       "author": "OscarThomason",
@@ -576,6 +1083,22 @@
       ],
       "statSummary": "4 files changed, 111 insertions(+), 121 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/2b2366f5a40fe26c05babba89f1a3f60f86fc38b"
+    },
+    {
+      "hash": "f794e2b",
+      "fullHash": "f794e2bfc91a0589df96ab0010293d85da3996b6",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T16:51:23-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-C68JOvVW.js => index-DYukldfS.js} | 174 ++++++++++++------------",
+        "index.html                                      |   2 +-"
+      ],
+      "statSummary": "2 files changed, 88 insertions(+), 88 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f794e2bfc91a0589df96ab0010293d85da3996b6"
     },
     {
       "hash": "831213d",
@@ -598,6 +1121,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/831213d49b8a0cce0c85a93c8f6e9459f43906a2"
     },
     {
+      "hash": "b88bbf6",
+      "fullHash": "b88bbf6256142723983d2f7ae33334d26776f62e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T13:07:15-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DglNgTMd.js => index-C68JOvVW.js} | 106 ++++++++++++------------",
+        "assets/index-CAj5Vyd9.css                       |   2 -",
+        "assets/index-ZfqvwpLG.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 59 insertions(+), 55 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b88bbf6256142723983d2f7ae33334d26776f62e"
+    },
+    {
       "hash": "e1f6b6e",
       "fullHash": "e1f6b6e9658dcef81ffa54b4e1994f84d47a6a1e",
       "author": "OscarThomason",
@@ -615,6 +1156,24 @@
       ],
       "statSummary": "5 files changed, 442 insertions(+), 336 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/e1f6b6e9658dcef81ffa54b4e1994f84d47a6a1e"
+    },
+    {
+      "hash": "4c0e8ff",
+      "fullHash": "4c0e8ff9c9498f115a30335bd6804dfebbfd5d69",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T12:38:24-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CAj5Vyd9.css                       |  2 ++",
+        "assets/{index-De-3pmSU.js => index-DglNgTMd.js} | 10 +++++-----",
+        "assets/index-N3ELK6Ej.css                       |  2 --",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 9 insertions(+), 9 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/4c0e8ff9c9498f115a30335bd6804dfebbfd5d69"
     },
     {
       "hash": "398ed19",
@@ -644,6 +1203,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/398ed19ae54a4515f44328bbfc9387e66c7a8636"
     },
     {
+      "hash": "93f51ce",
+      "fullHash": "93f51ce1c7fd78dc0f320e772f0f54333f330e6d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T12:05:25-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CP9oWYar.css                       |   2 -",
+        "assets/{index-B8ipjXFZ.js => index-De-3pmSU.js} | 120 ++++++++++++------------",
+        "assets/index-N3ELK6Ej.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 64 insertions(+), 64 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/93f51ce1c7fd78dc0f320e772f0f54333f330e6d"
+    },
+    {
       "hash": "7a535ca",
       "fullHash": "7a535ca6ca0cadc2142392caecade6d2ea89e1bc",
       "author": "OscarThomason",
@@ -662,6 +1239,22 @@
       ],
       "statSummary": "6 files changed, 773 insertions(+), 329 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/7a535ca6ca0cadc2142392caecade6d2ea89e1bc"
+    },
+    {
+      "hash": "0122b2c",
+      "fullHash": "0122b2cc4e1b9b981e7a5d5819c5576f0c187b40",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T11:43:11-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-BzdvrkTe.js => index-B8ipjXFZ.js} | 708 ++++++++++++------------",
+        "index.html                                      |   2 +-"
+      ],
+      "statSummary": "2 files changed, 355 insertions(+), 355 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/0122b2cc4e1b9b981e7a5d5819c5576f0c187b40"
     },
     {
       "hash": "c2d3385",
@@ -703,6 +1296,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/a61f1f853a2be70539dcbe09df7af28c65af88d8"
     },
     {
+      "hash": "86195b4",
+      "fullHash": "86195b4f2966f151be8ec70f3a79b591cd5861f2",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T11:27:37-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-BC8_fESW.js => index-BzdvrkTe.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/86195b4f2966f151be8ec70f3a79b591cd5861f2"
+    },
+    {
       "hash": "92f0433",
       "fullHash": "92f04331a70d8d1f5ab2cf62e247a1cc0518b6f1",
       "author": "OscarThomason",
@@ -721,6 +1330,24 @@
       ],
       "statSummary": "6 files changed, 265 insertions(+), 113 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/92f04331a70d8d1f5ab2cf62e247a1cc0518b6f1"
+    },
+    {
+      "hash": "6cbaf6b",
+      "fullHash": "6cbaf6b03a05410631157994eae611b11aa2d309",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T11:17:28-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-mirlHsNd.js => index-BC8_fESW.js} | 708 ++++++++++++------------",
+        "assets/index-CP9oWYar.css                       |   2 +",
+        "assets/index-DX93zm6J.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 358 insertions(+), 358 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6cbaf6b03a05410631157994eae611b11aa2d309"
     },
     {
       "hash": "32c99fd",
@@ -750,6 +1377,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/32c99fd6e0218959b7642dd7741fc0c2f70cbb4b"
     },
     {
+      "hash": "715edbc",
+      "fullHash": "715edbc1347103116401d69cf9d9292e61187913",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T10:04:09-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CTvQ0n6x.css                       |   2 -",
+        "assets/index-DX93zm6J.css                       |   2 +",
+        "assets/{index-ZOlCgujm.js => index-mirlHsNd.js} | 624 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 316 insertions(+), 316 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/715edbc1347103116401d69cf9d9292e61187913"
+    },
+    {
       "hash": "25d7ab0",
       "fullHash": "25d7ab0f72ece4e89f65dce9920d7f05dc8e840a",
       "author": "OscarThomason",
@@ -772,6 +1417,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/25d7ab0f72ece4e89f65dce9920d7f05dc8e840a"
     },
     {
+      "hash": "22e0e1b",
+      "fullHash": "22e0e1b2aec35c949d348122291cb474acfaef19",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T09:37:51-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DinoVqfP.js => index-ZOlCgujm.js} | 2 +-",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 2 insertions(+), 2 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/22e0e1b2aec35c949d348122291cb474acfaef19"
+    },
+    {
       "hash": "33f797a",
       "fullHash": "33f797a3d7a24324fa92e49d9e1f02fe50c4d9b6",
       "author": "OscarThomason",
@@ -788,6 +1449,24 @@
       ],
       "statSummary": "4 files changed, 77 insertions(+), 7 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/33f797a3d7a24324fa92e49d9e1f02fe50c4d9b6"
+    },
+    {
+      "hash": "86658c2",
+      "fullHash": "86658c218001435135e92cc1d5752697a07c26da",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T09:26:58-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BX5ixCym.css                       |   2 -",
+        "assets/index-CTvQ0n6x.css                       |   2 +",
+        "assets/{index-TTavwVbA.js => index-DinoVqfP.js} | 716 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 366 insertions(+), 358 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/86658c218001435135e92cc1d5752697a07c26da"
     },
     {
       "hash": "91710f8",
@@ -816,6 +1495,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/91710f8c63307fdf5589c13654486a7009ac167b"
     },
     {
+      "hash": "5f1645f",
+      "fullHash": "5f1645f0809bba978d6b497b92427f9702dabc99",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-18T09:13:53-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-B1ZhYWJ7.css                       |   2 -",
+        "assets/index-BX5ixCym.css                       |   2 +",
+        "assets/{index-BAWtQrLQ.js => index-TTavwVbA.js} | 704 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 356 insertions(+), 356 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/5f1645f0809bba978d6b497b92427f9702dabc99"
+    },
+    {
       "hash": "237a34d",
       "fullHash": "237a34d6864355767aeacd5eab1dc655bc0a385a",
       "author": "OscarThomason",
@@ -841,6 +1538,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/237a34d6864355767aeacd5eab1dc655bc0a385a"
     },
     {
+      "hash": "d6a17e2",
+      "fullHash": "d6a17e2da293d881c643da6106aadbd3c620e39e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-17T17:49:57-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DJ2EfKXn.js => index-BAWtQrLQ.js} | 8 ++++----",
+        "index.html                                      | 2 +-"
+      ],
+      "statSummary": "2 files changed, 5 insertions(+), 5 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d6a17e2da293d881c643da6106aadbd3c620e39e"
+    },
+    {
       "hash": "f6aa503",
       "fullHash": "f6aa5032d4b634d15563b9190cc68dfddb96cd18",
       "author": "OscarThomason",
@@ -857,6 +1570,22 @@
       ],
       "statSummary": "4 files changed, 220 insertions(+), 92 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/f6aa5032d4b634d15563b9190cc68dfddb96cd18"
+    },
+    {
+      "hash": "b1d76f1",
+      "fullHash": "b1d76f12c8d23300d96a0073247dfaeee25f482e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-17T17:39:08-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-6AwpKrw0.js => index-DJ2EfKXn.js} | 580 ++++++++++++------------",
+        "index.html                                      |   2 +-"
+      ],
+      "statSummary": "2 files changed, 291 insertions(+), 291 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b1d76f12c8d23300d96a0073247dfaeee25f482e"
     },
     {
       "hash": "063df4a",
@@ -892,6 +1621,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/063df4aadad35b96770d5cc3ce000faa88adf707"
     },
     {
+      "hash": "530edb9",
+      "fullHash": "530edb92828bc25b41cbb9daa6b6b2a44d1dc448",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-17T17:20:47-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-CrzHOxnW.js => index-6AwpKrw0.js} | 626 ++++++++++++------------",
+        "assets/index-B1ZhYWJ7.css                       |   2 +",
+        "assets/index-D0KFfIrz.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 317 insertions(+), 317 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/530edb92828bc25b41cbb9daa6b6b2a44d1dc448"
+    },
+    {
       "hash": "e8548e5",
       "fullHash": "e8548e5ae87bcbcd06985c35380bd8e100c96fcb",
       "author": "OscarThomason",
@@ -913,6 +1660,24 @@
       ],
       "statSummary": "9 files changed, 995 insertions(+), 769 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/e8548e5ae87bcbcd06985c35380bd8e100c96fcb"
+    },
+    {
+      "hash": "948125b",
+      "fullHash": "948125ba0f15f5c5d69e89bda444a595cd78caab",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-17T16:54:23-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BoyKNDU2.css                       |   2 -",
+        "assets/{index-CqGmKKkS.js => index-CrzHOxnW.js} | 520 ++++++++++++------------",
+        "assets/index-D0KFfIrz.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 264 insertions(+), 264 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/948125ba0f15f5c5d69e89bda444a595cd78caab"
     },
     {
       "hash": "a3bc0cb",
@@ -942,6 +1707,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/a3bc0cb9b147d01b9763e8d40214cabe19b000d6"
     },
     {
+      "hash": "ad8d1b4",
+      "fullHash": "ad8d1b49ca18a777dbda631a9cc7b2a4c7ef6441",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-17T16:28:45-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BAk474FR.css                       |   2 -",
+        "assets/index-BoyKNDU2.css                       |   2 +",
+        "assets/{index-DRHaPUgE.js => index-CqGmKKkS.js} | 140 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 74 insertions(+), 74 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/ad8d1b49ca18a777dbda631a9cc7b2a4c7ef6441"
+    },
+    {
       "hash": "22a5a80",
       "fullHash": "22a5a803c3b889543208be5d9756e45d5c4b8971",
       "author": "OscarThomason",
@@ -961,6 +1744,24 @@
       ],
       "statSummary": "7 files changed, 969 insertions(+), 382 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/22a5a803c3b889543208be5d9756e45d5c4b8971"
+    },
+    {
+      "hash": "dd41932",
+      "fullHash": "dd41932747d72013d539dac9f8746e9f3ba0365a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-17T13:09:50-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BAk474FR.css                       |   2 +",
+        "assets/index-Bfp91FDU.css                       |   2 -",
+        "assets/{index-DyK-gSed.js => index-DRHaPUgE.js} | 624 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 316 insertions(+), 316 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/dd41932747d72013d539dac9f8746e9f3ba0365a"
     },
     {
       "hash": "d5e2bb7",
@@ -983,6 +1784,24 @@
       ],
       "statSummary": "8 files changed, 1444 insertions(+), 486 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d5e2bb7c230d65b25a22d5d4af75c862ace30f03"
+    },
+    {
+      "hash": "78d7a68",
+      "fullHash": "78d7a683aa2852b412587c580d5b94e18993da8e",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-17T12:40:30-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-Bfp91FDU.css                       |   2 +",
+        "assets/{index-D6y9SD9g.js => index-DyK-gSed.js} | 706 ++++++++++++------------",
+        "assets/index-RCZ87wJb.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 357 insertions(+), 357 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/78d7a683aa2852b412587c580d5b94e18993da8e"
     },
     {
       "hash": "c46ab5b",
@@ -1028,6 +1847,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/0a927244e1c3d7b5dbc0f3cf83276f13e5794e08"
     },
     {
+      "hash": "2eed7f0",
+      "fullHash": "2eed7f05f0ee4d11ec8f23499602511053b97dbb",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-17T10:00:43-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-NQ4r5LpY.js => index-D6y9SD9g.js} | 122 ++++++++++++------------",
+        "index.html                                      |   2 +-"
+      ],
+      "statSummary": "2 files changed, 62 insertions(+), 62 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/2eed7f05f0ee4d11ec8f23499602511053b97dbb"
+    },
+    {
       "hash": "edfbaf7",
       "fullHash": "edfbaf7032a44ac8f581d170fea38880377ff5e9",
       "author": "OscarThomason",
@@ -1042,6 +1877,23 @@
       ],
       "statSummary": "2 files changed, 75 insertions(+), 60 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/edfbaf7032a44ac8f581d170fea38880377ff5e9"
+    },
+    {
+      "hash": "8029b93",
+      "fullHash": "8029b935306e03e72cefad85728870c498f609fb",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T14:02:21-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-D0dYgah8.js => index-NQ4r5LpY.js}   | 584 +++++++++++-----------",
+        "assets/{index-CYbqBKpw.css => index-RCZ87wJb.css} |   2 +-",
+        "index.html                                        |   4 +-"
+      ],
+      "statSummary": "3 files changed, 295 insertions(+), 295 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/8029b935306e03e72cefad85728870c498f609fb"
     },
     {
       "hash": "ad80ad4",
@@ -1062,6 +1914,24 @@
       ],
       "statSummary": "6 files changed, 307 insertions(+), 65 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/ad80ad459721011197c96125c6fcde4b463fcb62"
+    },
+    {
+      "hash": "a80b117",
+      "fullHash": "a80b117e6fd5a2711640e29cbaaed9bfe5deae55",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T13:43:04-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-CYbqBKpw.css                       |   2 +",
+        "assets/{index-Cw22FwoB.js => index-D0dYgah8.js} | 176 ++++++++++++------------",
+        "assets/index-DWedyfVX.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 92 insertions(+), 92 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a80b117e6fd5a2711640e29cbaaed9bfe5deae55"
     },
     {
       "hash": "8bebd70",
@@ -1092,6 +1962,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/8bebd70c291732ea39a96eea5040f11bad48616e"
     },
     {
+      "hash": "b2b47de",
+      "fullHash": "b2b47de4290c3312e4241fdff707cea50ba6b466",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T12:58:04-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DUf0yeGy.js => index-Cw22FwoB.js} | 140 ++++++++++++------------",
+        "index.html                                      |   2 +-"
+      ],
+      "statSummary": "2 files changed, 71 insertions(+), 71 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/b2b47de4290c3312e4241fdff707cea50ba6b466"
+    },
+    {
       "hash": "a163f33",
       "fullHash": "a163f33e5cc4386fbe6df90643adc0ab51d19205",
       "author": "OscarThomason",
@@ -1109,6 +1995,24 @@
       ],
       "statSummary": "5 files changed, 492 insertions(+), 208 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/a163f33e5cc4386fbe6df90643adc0ab51d19205"
+    },
+    {
+      "hash": "5214dd0",
+      "fullHash": "5214dd0b0970614f434aaa3309d14473dec6c416",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T12:33:32-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-C-CKTmND.css                       |   2 -",
+        "assets/{index-Dh9_qvPW.js => index-DUf0yeGy.js} | 712 ++++++++++++------------",
+        "assets/index-DWedyfVX.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 360 insertions(+), 360 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/5214dd0b0970614f434aaa3309d14473dec6c416"
     },
     {
       "hash": "9b6d8eb",
@@ -1134,6 +2038,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/9b6d8ebd1b540c3420aa14da2e9c90f000d3988b"
     },
     {
+      "hash": "8380f18",
+      "fullHash": "8380f184789c69e2cf27841a8c63452652d7b449",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T12:21:15-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-C-CKTmND.css                       |  2 ++",
+        "assets/index-DQ6SX8ii.css                       |  2 --",
+        "assets/{index-D1Y85_fD.js => index-Dh9_qvPW.js} | 26 ++++++++++++-------------",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 17 insertions(+), 17 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/8380f184789c69e2cf27841a8c63452652d7b449"
+    },
+    {
       "hash": "b287f5f",
       "fullHash": "b287f5fd329993b134d8cd9b9c3aef0a1a710bfb",
       "author": "OscarThomason",
@@ -1153,6 +2075,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/b287f5fd329993b134d8cd9b9c3aef0a1a710bfb"
     },
     {
+      "hash": "4806c0a",
+      "fullHash": "4806c0abd0de50be650649d3c81824d7d160323f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T12:00:41-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-CS-ggk30.js => index-D1Y85_fD.js} | 708 ++++++++++++------------",
+        "index.html                                      |   2 +-"
+      ],
+      "statSummary": "2 files changed, 355 insertions(+), 355 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/4806c0abd0de50be650649d3c81824d7d160323f"
+    },
+    {
       "hash": "90d768c",
       "fullHash": "90d768cc59b8938c5e5ac2b20557369ec9b26342",
       "author": "OscarThomason",
@@ -1170,6 +2108,24 @@
       ],
       "statSummary": "5 files changed, 392 insertions(+), 107 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/90d768cc59b8938c5e5ac2b20557369ec9b26342"
+    },
+    {
+      "hash": "f754a98",
+      "fullHash": "f754a9846ae63e7fedd2363b8b1f2bb14f9b18a0",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T11:16:12-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-B6XhpFhC.css                       |  2 --",
+        "assets/{index-C7cIdYPf.js => index-CS-ggk30.js} | 18 +++++++++---------",
+        "assets/index-DQ6SX8ii.css                       |  2 ++",
+        "index.html                                      |  4 ++--"
+      ],
+      "statSummary": "4 files changed, 13 insertions(+), 13 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/f754a9846ae63e7fedd2363b8b1f2bb14f9b18a0"
     },
     {
       "hash": "9933195",
@@ -1206,6 +2162,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/99331958218138e2f23761438ea951950c0c7bcb"
     },
     {
+      "hash": "78c972b",
+      "fullHash": "78c972b71d7524602639848594a19b85a5cf8e9d",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T10:58:48-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-B6XhpFhC.css                       |   2 +",
+        "assets/{index-DkL7XGmp.js => index-C7cIdYPf.js} | 616 ++++++++++++------------",
+        "assets/index-DVaNUQhl.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 312 insertions(+), 312 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/78c972b71d7524602639848594a19b85a5cf8e9d"
+    },
+    {
       "hash": "8e63296",
       "fullHash": "8e6329693002cdcc6ac5d93301e29aabe96cc9a7",
       "author": "OscarThomason",
@@ -1225,6 +2199,24 @@
       ],
       "statSummary": "7 files changed, 653 insertions(+), 156 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/8e6329693002cdcc6ac5d93301e29aabe96cc9a7"
+    },
+    {
+      "hash": "84b0ef0",
+      "fullHash": "84b0ef0d72b38f3469fe11d63eb8ad4c2a59d627",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T10:32:57-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-DVaNUQhl.css                       |   2 +",
+        "assets/{index-CPQaMjqM.js => index-DkL7XGmp.js} | 626 ++++++++++++------------",
+        "assets/index-FcJFspjd.css                       |   2 -",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 317 insertions(+), 317 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/84b0ef0d72b38f3469fe11d63eb8ad4c2a59d627"
     },
     {
       "hash": "d9d55e8",
@@ -1248,6 +2240,23 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/d9d55e81ce0b6693a228b6ae721dc621c2bad1e3"
     },
     {
+      "hash": "6538a1d",
+      "fullHash": "6538a1de8861c0fe6e862b90ff52e171f703e79a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T09:35:30-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DX78iMGu.js => index-CPQaMjqM.js}   | 670 +++++++++++-----------",
+        "assets/{index-CtPEQOjP.css => index-FcJFspjd.css} |   2 +-",
+        "index.html                                        |   4 +-"
+      ],
+      "statSummary": "3 files changed, 338 insertions(+), 338 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6538a1de8861c0fe6e862b90ff52e171f703e79a"
+    },
+    {
       "hash": "bbbbc64",
       "fullHash": "bbbbc64862e14fe471566bab35dd78b10d0920d9",
       "author": "OscarThomason",
@@ -1264,6 +2273,23 @@
       ],
       "statSummary": "4 files changed, 382 insertions(+), 64 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/bbbbc64862e14fe471566bab35dd78b10d0920d9"
+    },
+    {
+      "hash": "638620b",
+      "fullHash": "638620be9895869d88bc6656b4d028b666467999",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-13T09:23:47-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-Pi_W_guL.css => index-CtPEQOjP.css} |   2 +-",
+        "assets/{index-DwkCK-Bc.js => index-DX78iMGu.js}   | 596 +++++++++++-----------",
+        "index.html                                        |   4 +-"
+      ],
+      "statSummary": "3 files changed, 301 insertions(+), 301 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/638620be9895869d88bc6656b4d028b666467999"
     },
     {
       "hash": "99eea55",
@@ -1286,6 +2312,24 @@
       ],
       "statSummary": "8 files changed, 317 insertions(+), 60 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/99eea55787251e09bbae27641656dd1735336348"
+    },
+    {
+      "hash": "0688747",
+      "fullHash": "06887472263f1dd2b7304a77366697aa8f50a530",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-12T17:50:42-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-C8i2qUIK.css                       |   2 -",
+        "assets/{index-v2ShKuds.js => index-DwkCK-Bc.js} | 702 ++++++++++++------------",
+        "assets/index-Pi_W_guL.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 355 insertions(+), 355 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/06887472263f1dd2b7304a77366697aa8f50a530"
     },
     {
       "hash": "f68c9c1",
@@ -1312,6 +2356,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/f68c9c1c3f46a397cd1c9a646d63edc1d214d245"
     },
     {
+      "hash": "34d6c27",
+      "fullHash": "34d6c27081e974c9066f7b7918aa8884f378a0ab",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-12T17:32:55-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-C8i2qUIK.css                       |   2 +",
+        "assets/index-DwyyJc5l.css                       |   2 -",
+        "assets/{index-DkkfWiMl.js => index-v2ShKuds.js} | 722 ++++++++++++------------",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 365 insertions(+), 365 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/34d6c27081e974c9066f7b7918aa8884f378a0ab"
+    },
+    {
       "hash": "b1f926b",
       "fullHash": "b1f926baddce386bb688b80777538a3f8022317a",
       "author": "OscarThomason",
@@ -1330,6 +2392,24 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/b1f926baddce386bb688b80777538a3f8022317a"
     },
     {
+      "hash": "e35735e",
+      "fullHash": "e35735e3978fcfba6558aa9de0b6a5096810d603",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-12T17:07:09-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-D-5jLuG4.css                       |   2 -",
+        "assets/{index-CVC0nPGH.js => index-DkkfWiMl.js} | 176 ++++++++++++------------",
+        "assets/index-DwyyJc5l.css                       |   2 +",
+        "index.html                                      |   4 +-"
+      ],
+      "statSummary": "4 files changed, 92 insertions(+), 92 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e35735e3978fcfba6558aa9de0b6a5096810d603"
+    },
+    {
       "hash": "46d7146",
       "fullHash": "46d7146461a3ac54d716a7efd33fc3901179d953",
       "author": "OscarThomason",
@@ -1345,6 +2425,23 @@
       ],
       "statSummary": "3 files changed, 93 insertions(+), 106 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/46d7146461a3ac54d716a7efd33fc3901179d953"
+    },
+    {
+      "hash": "47533a0",
+      "fullHash": "47533a07b1f3dd24cd11739f7b1964b6907029f8",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-12T16:57:07-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-DMro20Lf.js => index-CVC0nPGH.js}   | 640 +++++++++++-----------",
+        "assets/{index-wonpGNCO.css => index-D-5jLuG4.css} |   2 +-",
+        "index.html                                        |   4 +-"
+      ],
+      "statSummary": "3 files changed, 323 insertions(+), 323 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/47533a07b1f3dd24cd11739f7b1964b6907029f8"
     },
     {
       "hash": "05bcea2",
@@ -1365,6 +2462,25 @@
       ],
       "statSummary": "6 files changed, 296 insertions(+), 78 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/05bcea2472c9a31fad0e4c830d131cf35c352145"
+    },
+    {
+      "hash": "5ddd927",
+      "fullHash": "5ddd927d36ea981fee86c08ba4373a72144da6d2",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-12T16:32:45-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index-BQRjcwK9.css |    2 -",
+        "assets/index-CvZbY-Ax.js  | 6112 --------------------------------------------",
+        "assets/index-DMro20Lf.js  | 6113 +++++++++++++++++++++++++++++++++++++++++++++",
+        "assets/index-wonpGNCO.css |    2 +",
+        "index.html                |    4 +-"
+      ],
+      "statSummary": "5 files changed, 6117 insertions(+), 6116 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/5ddd927d36ea981fee86c08ba4373a72144da6d2"
     },
     {
       "hash": "1d10998",
@@ -1401,6 +2517,22 @@
       "url": "https://github.com/bytewisemx/checkin-rb/commit/1d10998523a1b1f5b2a826452b88b88d2fd0300f"
     },
     {
+      "hash": "d1da7f0",
+      "fullHash": "d1da7f03935d072c828d557679231a6d23b655f0",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-12T13:09:59-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/{index-xwfN0ljB.js => index-CvZbY-Ax.js} | 620 ++++++++++++------------",
+        "index.html                                      |   2 +-"
+      ],
+      "statSummary": "2 files changed, 311 insertions(+), 311 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d1da7f03935d072c828d557679231a6d23b655f0"
+    },
+    {
       "hash": "75e51e2",
       "fullHash": "75e51e2b4a383af160b621b9852670494ce0b519",
       "author": "OscarThomason",
@@ -1416,6 +2548,24 @@
       ],
       "statSummary": "3 files changed, 213 insertions(+), 161 deletions(-)",
       "url": "https://github.com/bytewisemx/checkin-rb/commit/75e51e2b4a383af160b621b9852670494ce0b519"
+    },
+    {
+      "hash": "1dc3791",
+      "fullHash": "1dc3791a64955b02c759336378cb84f6f94a1e7b",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "origin/gh-pages",
+      "date": "2026-11-12T12:51:43-06:00",
+      "message": "Updates",
+      "body": "",
+      "filesChanged": [
+        "assets/index--beP4Xn3.js                          | 6081 --------------------",
+        "assets/{index-C7Ts0CLa.css => index-BQRjcwK9.css} |    2 +-",
+        "assets/index-xwfN0ljB.js                          | 6112 +++++++++++++++++++++",
+        "index.html                                        |    4 +-"
+      ],
+      "statSummary": "4 files changed, 6115 insertions(+), 6084 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/1dc3791a64955b02c759336378cb84f6f94a1e7b"
     },
     {
       "hash": "3d7e1f2",
