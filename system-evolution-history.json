@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-17T23:14:03.425Z",
+  "generatedAt": "2026-12-17T23:30:06.371Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "totalGitCommits": 209,
-  "totalAgentMilestones": 154,
-  "totalEntries": 363,
+  "totalGitCommits": 210,
+  "totalAgentMilestones": 155,
+  "totalEntries": 365,
   "firstEntryDate": "2026-06-16T16:53:58-06:00",
-  "latestEntryDate": "2026-12-17T23:13:25Z",
+  "latestEntryDate": "2026-12-17T23:28:11Z",
   "entries": [
     {
       "id": "git-db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9",
@@ -7288,6 +7288,43 @@
       "dateFormattedMX": "17 Dic 2026 • 05:13 PM",
       "message": "Actúa como Diseñador UI/UX Senior y Desarrollador Frontend. En el tablero \"Mis Tareas\" necesito aplicar estos 3 ajustes visuale...",
       "body": "Actúa como Diseñador UI/UX Senior y Desarrollador Frontend. En el tablero **\"Mis Tareas\"** necesito aplicar estos 3 ajustes visuales **exclusivamente para limpiar el tema claro y quitar los puntos de color**, sin romper el modo oscuro ni ninguna funcionalidad del cronómetro:\n1. **Corregir el Botón `Nueva Extraordinaria` (Actualmente Oscuro / Ilegible en Tema Claro):**\n- Aplica clases explícitas para tema claro y oscuro:\n`bg-blue-700 hover:bg-blue-800 text-white dark:bg-blue-700/80 dark:hover:bg-blue-700 dark:text-slate-100 font-medium text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors`\n- Asegúrate de que el texto **`Nueva Extraordinaria`** y su icono ` ` sean 100% visibles en tema claro (sin usar `bg-slate-900` ni `bg-black` sin prefijo `dark:`).\n2. **Corregir el Botón Circular de Detalle (`>`) en las Tarjetas (Círculo Negro en Tema Claro):**\n- En la esquina inferior derecha de cada tarjeta de actividad, cambia el círculo negro sólido por un botón limpio que respete ambos temas:\n`bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] dark:text-slate-200 dark:border-transparent`\n3. **Eliminar los Puntos de Colores (`•` / `rounded-full`):**\n- En las etiquetas de **Prioridad** (`Alta`, `Media`, `Baja`) dentro de cada tarjeta, **elimina el punto circular de color** y deja únicamente el texto sobrio (`Alta`, `Media`, `Baja`) con contraste limpio:\n- **Alta:** `text-rose-700 dark:text-rose-400/90 font-medium text-xs`\n- **Media:** `text-amber-700 dark:text-amber-300/80 font-medium text-",
+      "filesChanged": [],
+      "statSummary": "Hito de arquitectura e implementación asistida por IA",
+      "url": ""
+    },
+    {
+      "id": "git-cd84f195bc80da0fef1cb3582bc0bea87b91fee7",
+      "origin": "GitHub Commit",
+      "hash": "cd84f19",
+      "fullHash": "cd84f195bc80da0fef1cb3582bc0bea87b91fee7",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-17T17:15:32-06:00",
+      "dateFormattedMX": "17 Dic 2026 • 05:15 PM",
+      "message": "style(kanban): corregir tema claro y remover puntos de color en Mis Tareas",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json          | 22 ++++++++++++++--",
+        "public/system-evolution-history.json  | 47 +++++++++++++++++++++++++++++++----",
+        "scripts/agent-session-milestones.json | 16 ++++++++++++",
+        "src/features/projects/KanbanBoard.tsx | 41 ++++++++----------------------"
+      ],
+      "statSummary": "4 files changed, 89 insertions(+), 37 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/cd84f195bc80da0fef1cb3582bc0bea87b91fee7"
+    },
+    {
+      "id": "agent-step-14466",
+      "origin": "Historial Agente IA",
+      "stepIndex": 14466,
+      "hash": "IA-14466",
+      "fullHash": "agent-session-step-14466",
+      "author": "Sesión Agente IA (Antigravity)",
+      "branch": "workspace-local",
+      "date": "2026-12-17T23:28:11Z",
+      "dateFormattedMX": "17 Dic 2026 • 05:28 PM",
+      "message": "Actúa como Diseñador UI/UX Senior y Desarrollador Frontend. Necesito aplicar una limpieza visual profunda (estilo minimalista e...",
+      "body": "Actúa como Diseñador UI/UX Senior y Desarrollador Frontend. Necesito aplicar una limpieza visual profunda (estilo minimalista ejecutivo tipo Linear / Stripe Dashboard) en la pestaña **\"Proyectos y Tiempos\" (Supervisión de Proyectos)** para eliminar el ruido visual, el exceso de recuadros, los botones duplicados y mejorar la presentación de las empresas.\n**REGLA DE ESTABILIDAD:** No rompas el filtrado por empresa, la apertura de acordeones, los cronómetros en vivo, el drawer de *Detalles del proyecto* ni la exportación a `.xlsx`. Mantén la paleta corporativa sobria (azul marino/pizarra, `slate-900`, `slate-600`, `slate-200`, `bg-white`).\n---\n### 1. Compactar los 3 KPIs Superiores (Menos Altura, Sin Cajas Gigantes)\n- Reemplaza las 3 tarjetas altas y con mucho espacio vacío por una **franja horizontal compacta de métricas** dividida únicamente por líneas verticales finas (`divide-x divide-slate-200 bg-white border border-slate-200/80 rounded-xl px-6 py-4`):\n- **Colaboradores activos:** `0` (`text-xl font-semibold text-slate-900 tabular-nums`) + subtítulo `Sin actividad en vivo` (`text-xs text-slate-500`).\n- **En observación:** `0` + subtítulo `Dentro del margen`.\n- **Eficiencia global:** `1%` + `6.9h / 1260.8h` con una barra de progreso ultrafina (`h-1 bg-slate-100`).\n---\n### 2. Unificar Filtros de Empresa en Pestañas Limpias (Cero Iconos Feos ni Recuadros)\nEn la sección **`EMPRESAS / CLIENTES REGISTRADOS`**:\n- **Elimina el bloque azul sólido y los bordes de cada empresa** (`GC`, `B`, `ED`, `DA`, `C`).\n- **Estandariza la presentación de empresas:** Quita los mini-recuadros con",
       "filesChanged": [],
       "statSummary": "Hito de arquitectura e implementación asistida por IA",
       "url": ""
