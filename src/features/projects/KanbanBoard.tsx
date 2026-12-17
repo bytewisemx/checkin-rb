@@ -84,12 +84,12 @@ function getInitials(name: string): string {
 
 function getAvatarTone(seed: string): string {
   const tones = [
-    'bg-blue-700 text-white',
-    'bg-blue-100 text-blue-900 border border-blue-200 dark:bg-blue-950/70 dark:text-blue-200 dark:border-blue-800/70',
-    'bg-slate-800 text-white dark:bg-slate-700 dark:text-slate-100',
-    'bg-sky-100 text-sky-900 border border-sky-200 dark:bg-sky-950/70 dark:text-sky-200 dark:border-sky-800/70',
-    'bg-blue-900 text-white dark:bg-blue-800 dark:text-white',
-    'bg-slate-200 text-slate-800 border border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+    'bg-blue-700/90 text-slate-100 dark:bg-blue-500/20 dark:text-blue-300',
+    'bg-blue-100 text-blue-900 dark:bg-white/[0.07] dark:text-slate-300',
+    'bg-slate-800 text-slate-100 dark:bg-white/[0.08] dark:text-slate-200',
+    'bg-sky-100 text-sky-900 dark:bg-sky-500/15 dark:text-sky-300/90',
+    'bg-blue-900 text-slate-100 dark:bg-blue-500/15 dark:text-blue-200/90',
+    'bg-slate-200 text-slate-800 dark:bg-white/[0.06] dark:text-slate-300',
   ];
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
@@ -115,32 +115,33 @@ function getPriorityWeight(priority?: string): number {
 
 function getPriorityBadgeMeta(priority?: string): {
   label: string;
-  badgeClass: string;
+  textClass: string;
+  dotClass: string;
 } {
   switch ((priority || 'medium').toLowerCase()) {
     case 'urgent':
       return {
         label: 'Urgente',
-        badgeClass:
-          'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-900/60',
+        textClass: 'text-rose-700 dark:text-rose-400/90',
+        dotClass: 'bg-rose-500 dark:bg-rose-400/80',
       };
     case 'high':
       return {
         label: 'Alta',
-        badgeClass:
-          'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/60',
+        textClass: 'text-rose-700 dark:text-rose-400/90',
+        dotClass: 'bg-rose-500 dark:bg-rose-400/80',
       };
     case 'low':
       return {
         label: 'Baja',
-        badgeClass:
-          'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900/60',
+        textClass: 'text-slate-500 dark:text-slate-400',
+        dotClass: 'bg-slate-400 dark:bg-slate-500',
       };
     default:
       return {
         label: 'Media',
-        badgeClass:
-          'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60',
+        textClass: 'text-amber-700 dark:text-amber-300/80',
+        dotClass: 'bg-amber-500 dark:bg-amber-400/70',
       };
   }
 }
@@ -606,25 +607,25 @@ export function KanbanBoard() {
     const dueWindowLimitIso = getLocalDateIsoOffset(3);
 
     return (
-      <div className="flex-1 flex flex-col p-5 sm:p-6 space-y-5 bg-slate-50/40 dark:bg-slate-950">
-        {/* Barra de Filtros Compacta con Alto Contraste en Light & Dark Mode */}
+      <div className="flex-1 flex flex-col p-5 sm:p-6 space-y-5 bg-slate-50/40 dark:bg-[#0B0F17]">
+        {/* Barra de Filtros Plana e Integrada sin Bordes Agresivos */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex items-center flex-wrap gap-2">
-            {/* Buscador redondeado */}
+            {/* Buscador */}
             <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Buscar tarea, empresa, servicio..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-8 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 dark:focus:border-blue-500 transition"
+                className="w-full pl-8 pr-8 py-1.5 bg-white dark:bg-white/[0.03] dark:hover:bg-white/[0.05] border border-slate-200 dark:border-transparent rounded-lg text-xs text-slate-900 dark:text-slate-300 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden focus:border-blue-700 dark:focus:border-slate-700 transition-colors"
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -632,9 +633,9 @@ export function KanbanBoard() {
             </div>
 
             {/* Filtro: Empresa */}
-            <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 dark:bg-slate-900 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs transition-colors">
-              <Building2 className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
-              <span className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Empresa:</span>
+            <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+              <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
+              <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Empresa:</span>
               <select
                 data-tour="task-selector"
                 value={selectedClientId}
@@ -642,19 +643,19 @@ export function KanbanBoard() {
                   setSelectedClientId(e.target.value);
                   setSelectedProjectId('all');
                 }}
-                className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-hidden cursor-pointer max-w-[140px] truncate"
+                className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[140px] truncate"
               >
-                <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Todas ({assignedClients.length})
                 </option>
-                <option value="extraordinary" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="extraordinary" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Extraordinarias
                 </option>
                 {assignedClients.map((c) => (
                   <option
                     key={c.id}
                     value={c.id}
-                    className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                    className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200"
                   >
                     {c.commercialName || c.name}
                   </option>
@@ -664,22 +665,22 @@ export function KanbanBoard() {
 
             {/* Filtro: Proyecto / Servicio */}
             {assignedProjects.length > 0 && (
-              <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 dark:bg-slate-900 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs transition-colors">
-                <Briefcase className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
-                <span className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Proyecto:</span>
+              <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+                <Briefcase className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
+                <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Proyecto:</span>
                 <select
                   value={selectedProjectId}
                   onChange={(e) => setSelectedProjectId(e.target.value)}
-                  className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-hidden cursor-pointer max-w-[155px] truncate"
+                  className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[155px] truncate"
                 >
-                  <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                  <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                     Todos ({assignedProjects.length})
                   </option>
                   {assignedProjects.map((p) => (
                     <option
                       key={p.id}
                       value={p.id}
-                      className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                      className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200"
                     >
                       {p.name}
                     </option>
@@ -690,22 +691,22 @@ export function KanbanBoard() {
 
             {/* Filtro: Rubro */}
             {availableRubros.length > 0 && (
-              <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 dark:bg-slate-900 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs transition-colors">
-                <Layers className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
-                <span className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Rubro:</span>
+              <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+                <Layers className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
+                <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Rubro:</span>
                 <select
                   value={selectedRubro}
                   onChange={(e) => setSelectedRubro(e.target.value)}
-                  className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-hidden cursor-pointer max-w-[130px] truncate"
+                  className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[130px] truncate"
                 >
-                  <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                  <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                     Todos ({availableRubros.length})
                   </option>
                   {availableRubros.map((r) => (
                     <option
                       key={r}
                       value={r}
-                      className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                      className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200"
                     >
                       {r}
                     </option>
@@ -715,57 +716,57 @@ export function KanbanBoard() {
             )}
 
             {/* Filtro: Prioridad */}
-            <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 dark:bg-slate-900 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs transition-colors">
-              <Flag className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
-              <span className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Prioridad:</span>
+            <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+              <Flag className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
+              <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Prioridad:</span>
               <select
                 value={selectedPriority}
                 onChange={(e) => setSelectedPriority(e.target.value)}
-                className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-hidden cursor-pointer"
+                className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer"
               >
-                <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Todas
                 </option>
-                <option value="urgent" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="urgent" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Urgente
                 </option>
-                <option value="high" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="high" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Alta
                 </option>
-                <option value="medium" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="medium" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Media
                 </option>
-                <option value="low" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="low" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Baja
                 </option>
               </select>
             </div>
 
             {/* Filtro: Estatus */}
-            <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 dark:bg-slate-900 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs transition-colors">
-              <Filter className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
-              <span className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Estatus:</span>
+            <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+              <Filter className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
+              <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Estatus:</span>
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-hidden cursor-pointer"
+                className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer"
               >
-                <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Todos ({userAssignedTasks.length})
                 </option>
-                <option value="pending" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="pending" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Pendiente
                 </option>
-                <option value="progress" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="progress" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   En Proceso
                 </option>
-                <option value="overtime" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="overtime" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Sobretiempo
                 </option>
-                <option value="review" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="review" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   En Revisión
                 </option>
-                <option value="completed" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                <option value="completed" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Finalizadas
                 </option>
               </select>
@@ -773,30 +774,30 @@ export function KanbanBoard() {
           </div>
 
           {/* Derecha: Píldora Ordenar por */}
-          <div className="inline-flex items-center gap-1.5 bg-slate-100/90 hover:bg-slate-200/70 dark:bg-slate-900 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs self-start xl:self-auto shrink-0 transition-colors">
-            <ArrowUpDown className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0" />
-            <span className="font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Ordenar:</span>
+          <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs self-start xl:self-auto shrink-0 transition-colors">
+            <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
+            <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Ordenar:</span>
             <select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-              className="bg-transparent text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-hidden cursor-pointer"
+              className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer"
             >
-              <option value="none" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="none" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                 Prioridad operativa
               </option>
-              <option value="due_date" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="due_date" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                 Fecha de entrega
               </option>
-              <option value="hours_desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="hours_desc" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                 Mayor tiempo invertido
               </option>
-              <option value="hours_asc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="hours_asc" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                 Menor tiempo invertido
               </option>
-              <option value="asc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="asc" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                 Nombre (A-Z)
               </option>
-              <option value="desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+              <option value="desc" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                 Nombre (Z-A)
               </option>
             </select>
@@ -805,11 +806,11 @@ export function KanbanBoard() {
 
         {/* Estado vacío cuando no hay tareas asignadas */}
         {userAssignedTasks.length === 0 && filteredTasks.length === 0 && (
-          <div className="p-8 bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-800 rounded-2xl text-center space-y-3">
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+          <div className="p-8 bg-white dark:bg-[#121826] border border-slate-200 dark:border-white/[0.05] rounded-2xl text-center space-y-3">
+            <p className="text-sm font-medium text-slate-800 dark:text-[#E2E8F0]">
               Aún no tienes tareas asignadas en tu tablero
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8] max-w-md mx-auto">
               Tu jornada se contabiliza como tiempo general. Puedes registrar una actividad extraordinaria con el botón superior.
             </p>
             <button
@@ -894,21 +895,12 @@ export function KanbanBoard() {
 
               const columnDotColor =
                 stage.id === 'pending'
-                  ? 'bg-slate-400'
+                  ? 'bg-slate-400 dark:bg-slate-500'
                   : stage.id === 'progress'
-                  ? 'bg-blue-500'
+                  ? 'bg-blue-600 dark:bg-blue-500/70'
                   : stage.id === 'review'
-                  ? 'bg-amber-400'
-                  : 'bg-emerald-500';
-
-              const cardLeftAccent =
-                stage.id === 'pending'
-                  ? 'border-l-2 border-l-slate-400 dark:border-l-slate-500'
-                  : stage.id === 'progress'
-                  ? 'border-l-2 border-l-blue-600 dark:border-l-blue-500'
-                  : stage.id === 'review'
-                  ? 'border-l-2 border-l-amber-500 dark:border-l-amber-400'
-                  : 'border-l-2 border-l-emerald-600 dark:border-l-emerald-500';
+                  ? 'bg-amber-500 dark:bg-amber-400/70'
+                  : 'bg-emerald-600 dark:bg-emerald-500/60';
 
               return (
                 <div
@@ -918,14 +910,14 @@ export function KanbanBoard() {
                   className="flex-1 min-w-[290px] max-w-[340px] flex flex-col"
                 >
                   {/* Cabecera Limpia de la Columna */}
-                  <div className="flex items-center justify-between mb-3.5 px-1">
+                  <div className="flex items-center justify-between mb-3 px-1">
                     <div className="flex items-center space-x-2">
                       <span className={`w-2 h-2 rounded-full ${columnDotColor}`} />
-                      <h3 className="font-bold text-slate-900 dark:text-slate-200 text-xs uppercase tracking-wider">
+                      <h3 className="font-medium text-slate-800 dark:text-[#E2E8F0] text-xs uppercase tracking-wider">
                         {stage.title}
                       </h3>
                     </div>
-                    <span className="inline-flex items-center justify-center min-w-[24px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+                    <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-[#94A3B8] tabular-nums">
                       {allColumnTasks.length}
                     </span>
                   </div>
@@ -1003,14 +995,14 @@ export function KanbanBoard() {
                               title={task.reviewStatus === 'lead_reviewed' ? 'Revisión Finalizada' : 'Finalizada'}
                               className="inline-flex items-center"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400/80 shrink-0" />
                             </span>
                           );
                         }
                         if (stageId === 'review') {
                           return (
                             <span title="En Revisión" className="inline-flex items-center">
-                              <ClipboardCheck className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+                              <ClipboardCheck className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400/80 shrink-0" />
                             </span>
                           );
                         }
@@ -1020,13 +1012,13 @@ export function KanbanBoard() {
                               title={isCurrentlyActive ? 'En Proceso (En Vivo)' : 'En Proceso'}
                               className="inline-flex items-center"
                             >
-                              <Hammer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                              <Hammer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400/80 shrink-0" />
                             </span>
                           );
                         }
                         return (
                           <span title="Pendiente" className="inline-flex items-center">
-                            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
                           </span>
                         );
                       })();
@@ -1039,39 +1031,39 @@ export function KanbanBoard() {
                             : Math.min(100, Math.max(4, percentConsumed));
 
                       const progressBarColor = isOverTime
-                        ? 'bg-rose-500'
+                        ? 'bg-rose-500/85'
                         : stageId === 'completed'
-                          ? 'bg-emerald-500'
+                          ? 'bg-emerald-500/70 dark:bg-emerald-500/60'
                           : stageId === 'review'
-                            ? 'bg-amber-400'
-                            : 'bg-blue-600 dark:bg-blue-500';
+                            ? 'bg-amber-400/80 dark:bg-amber-400/60'
+                            : 'bg-blue-600 dark:bg-blue-500/70';
 
                       return (
                         <div
                           key={task.id}
                           onClick={() => setSelectedTaskForDetail(task)}
-                          className={`bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl p-3.5 transition-colors flex flex-col justify-between gap-3 cursor-pointer min-w-0 ${cardLeftAccent}`}
+                          className="bg-white dark:bg-[#121826] border border-slate-200/90 dark:border-white/[0.05] hover:border-slate-300 dark:hover:bg-[#171F30] dark:hover:border-white/[0.08] rounded-xl p-3.5 transition-colors flex flex-col justify-between gap-3 cursor-pointer min-w-0"
                         >
-                          {/* 1. Fila Superior: #ID + Icono de Estatus a la izq | Prioridad a la der */}
+                          {/* 1. Fila Superior: #ID + Icono de Estatus a la izq | Prioridad minimalista a la der */}
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                              <span className="text-xs font-medium text-slate-500 dark:text-[#64748B] tabular-nums shrink-0">
                                 {taskCode}
                               </span>
                               {statusIconNode}
                               {isCurrentlyActive && (
                                 <span
                                   title="Cronómetro corriendo en vivo"
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-700 text-white tabular-nums"
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-700/85 text-slate-100 tabular-nums"
                                 >
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/90 animate-pulse" />
                                   {formatMinutesSexagesimal(liveMinutes)}
                                 </span>
                               )}
                               {latestHandover && (
                                 <span
                                   title={`Relevo aplicado — De: ${latestHandover.fromUserName} → Para: ${latestHandover.toUserName} (${new Date(latestHandover.date).toLocaleDateString('es-MX')}): ${latestHandover.notes}`}
-                                  className="w-5 h-5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/70 inline-flex items-center justify-center cursor-help"
+                                  className="w-5 h-5 rounded bg-blue-50 dark:bg-white/[0.04] text-blue-700 dark:text-blue-400/80 inline-flex items-center justify-center cursor-help"
                                 >
                                   <ArrowRightLeft className="w-3 h-3" />
                                 </span>
@@ -1083,7 +1075,7 @@ export function KanbanBoard() {
                                       ? `Modificado manualmente por ${task.manualAdjustment.modifiedByName || 'Supervisor'}: "${task.manualAdjustment.reason}"`
                                       : 'Modificado de manera manual'
                                   }
-                                  className="w-5 h-5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 inline-flex items-center justify-center cursor-help"
+                                  className="w-5 h-5 rounded bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 inline-flex items-center justify-center cursor-help"
                                 >
                                   <FileEdit className="w-3 h-3" />
                                 </span>
@@ -1091,8 +1083,9 @@ export function KanbanBoard() {
                             </div>
 
                             <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border shrink-0 ${priorityMeta.badgeClass}`}
+                              className={`inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0 ${priorityMeta.textClass}`}
                             >
+                              <span className={`w-1.5 h-1.5 rounded-full ${priorityMeta.dotClass}`} />
                               {priorityMeta.label}
                             </span>
                           </div>
@@ -1100,7 +1093,7 @@ export function KanbanBoard() {
                           {/* 2. Actividad (Título principal) */}
                           <div className="space-y-1.5">
                             <h4
-                              className="text-slate-900 dark:text-slate-100 font-semibold text-sm leading-snug line-clamp-2"
+                              className="text-slate-900 dark:text-[#E2E8F0] font-medium text-sm leading-snug line-clamp-2"
                               title={task.name}
                             >
                               {task.name}
@@ -1109,7 +1102,7 @@ export function KanbanBoard() {
                             {/* 3. Empresa y Proyecto */}
                             <div className="space-y-0.5">
                               <div
-                                className="text-slate-700 dark:text-slate-300 font-medium text-xs truncate"
+                                className="text-slate-600 dark:text-[#94A3B8] font-normal text-xs truncate"
                                 title={displayCompanyName}
                               >
                                 {task.isExtraordinary || task.projectId === 'prj-extraordinario'
@@ -1117,7 +1110,7 @@ export function KanbanBoard() {
                                   : displayCompanyName}
                               </div>
                               <div
-                                className="text-slate-500 dark:text-slate-500 text-xs truncate"
+                                className="text-slate-500 dark:text-[#64748B] text-[11px] truncate"
                                 title={displayProjectName}
                               >
                                 {task.isExtraordinary || task.projectId === 'prj-extraordinario'
@@ -1129,7 +1122,7 @@ export function KanbanBoard() {
                             {task.supervisorReviewNote && (stageId === 'progress' || stageId === 'review') && (
                               <p
                                 title={`Observación: ${task.supervisorReviewNote}`}
-                                className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/40 border-l-2 border-amber-500 pl-2 py-0.5 rounded-r truncate"
+                                className="text-[11px] text-amber-800 dark:text-amber-300/80 bg-amber-50/70 dark:bg-amber-500/[0.06] border-l-2 border-amber-500/70 dark:border-amber-400/40 pl-2 py-0.5 rounded-r truncate"
                               >
                                 {task.supervisorReviewNote}
                               </p>
@@ -1139,8 +1132,8 @@ export function KanbanBoard() {
                           {/* 4. Pie de Tarjeta Compacto: Barra delgada + Horas + Avatar + Vencimiento + Acciones */}
                           <div className="space-y-2.5 pt-1">
                             <div className="space-y-1">
-                              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                                <span className={isOverTime ? 'text-rose-600 dark:text-rose-400 font-semibold' : ''}>
+                              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#64748B] tabular-nums">
+                                <span className={isOverTime ? 'text-rose-600 dark:text-rose-400/90 font-medium' : ''}>
                                   {formatMinutesSexagesimal(totalActualMinutes)} /{' '}
                                   {allocatedMinutes > 0
                                     ? formatMinutesSexagesimal(allocatedMinutes)
@@ -1150,8 +1143,8 @@ export function KanbanBoard() {
                                   <span
                                     className={`text-[11px] ${
                                       stageId !== 'completed' && task.dueDate < getLocalDateIsoOffset(0)
-                                        ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                                        : 'text-slate-400 dark:text-slate-500'
+                                        ? 'text-rose-600 dark:text-rose-400/90 font-medium'
+                                        : 'text-slate-400 dark:text-[#64748B]'
                                     }`}
                                   >
                                     Vence {task.dueDate.slice(5)}
@@ -1159,7 +1152,7 @@ export function KanbanBoard() {
                                 )}
                               </div>
 
-                              <div className="w-full h-1 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                              <div className="w-full h-1 bg-slate-200 dark:bg-white/[0.06] rounded-full overflow-hidden">
                                 <div
                                   className={`h-full rounded-full transition-all duration-300 ${progressBarColor}`}
                                   style={{ width: `${progressBarWidth}%` }}
@@ -1170,18 +1163,18 @@ export function KanbanBoard() {
                             <div className="flex items-center justify-between gap-2 pt-0.5">
                               <div className="flex items-center gap-2 min-w-0">
                                 <div
-                                  className={`w-7 h-7 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 select-none ${getAvatarTone(
+                                  className={`w-7 h-7 rounded-full text-[10px] font-medium flex items-center justify-center shrink-0 select-none ${getAvatarTone(
                                     taskOwnerName
                                   )}`}
                                 >
                                   {getInitials(taskOwnerName)}
                                 </div>
                                 <div className="min-w-0">
-                                  <div className="text-xs font-medium text-slate-700 dark:text-slate-300 truncate">
+                                  <div className="text-xs font-medium text-slate-700 dark:text-[#94A3B8] truncate">
                                     {taskOwnerName}
                                   </div>
                                   {isSupervisedAsEncargado && (
-                                    <div className="text-[10px] text-blue-600 dark:text-blue-400 truncate">
+                                    <div className="text-[10px] text-blue-600 dark:text-blue-400/80 truncate">
                                       Bajo tu revisión
                                     </div>
                                   )}
@@ -1222,10 +1215,10 @@ export function KanbanBoard() {
                                         ? 'Pausar cronómetro'
                                         : 'Iniciar cronómetro en esta tarea'
                                     }
-                                    className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                                       isCurrentlyActive
-                                        ? 'bg-blue-700 text-white border-blue-600 hover:bg-blue-600'
-                                        : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 dark:bg-slate-800 dark:text-blue-400 dark:border-slate-700 dark:hover:bg-slate-700'
+                                        ? 'bg-blue-700/85 text-slate-100 hover:bg-blue-700'
+                                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] dark:text-slate-300'
                                     }`}
                                   >
                                     {isCurrentlyActive ? (
@@ -1246,7 +1239,7 @@ export function KanbanBoard() {
                                     }}
                                     aria-label="Finalizar y enviar a revisión"
                                     title="Finalizar tarea y enviar a revisión"
-                                    className="w-7 h-7 rounded-full flex items-center justify-center text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 dark:bg-slate-800 dark:text-blue-300 dark:border-slate-700 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] dark:text-slate-300 transition-colors cursor-pointer"
                                   >
                                     <Send className="w-3.5 h-3.5" />
                                   </button>
@@ -1263,7 +1256,7 @@ export function KanbanBoard() {
                                     }}
                                     aria-label="Devolver a En Proceso"
                                     title="Devolver a En Proceso con observaciones"
-                                    className="w-7 h-7 rounded-full flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-amber-50 hover:text-amber-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:text-amber-300 dark:hover:border-amber-700/60 transition-colors cursor-pointer"
+                                    className="w-7 h-7 rounded-full flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-amber-50 hover:text-amber-700 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] dark:text-slate-300 dark:hover:text-amber-300/90 transition-colors cursor-pointer"
                                   >
                                     <RotateCcw className="w-3.5 h-3.5" />
                                   </button>
@@ -1285,7 +1278,7 @@ export function KanbanBoard() {
                                       }}
                                       aria-label="Finalizar Revisión"
                                       title="Finalizar revisión y aprobar tarea al 100%"
-                                      className="w-7 h-7 rounded-full flex items-center justify-center text-white bg-blue-700 hover:bg-blue-600 transition-colors cursor-pointer"
+                                      className="w-7 h-7 rounded-full flex items-center justify-center text-slate-100 bg-blue-700/85 hover:bg-blue-700 transition-colors cursor-pointer"
                                     >
                                       <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
                                     </button>
@@ -1300,9 +1293,9 @@ export function KanbanBoard() {
                                   }}
                                   aria-label="Abrir detalle de la tarea"
                                   title="Abrir expediente y detalles de la tarea"
-                                  className="w-7 h-7 rounded-full bg-slate-900 hover:bg-blue-700 dark:bg-slate-800 dark:hover:bg-blue-600 dark:border dark:border-slate-700 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                  className="w-7 h-7 rounded-full bg-slate-900 hover:bg-blue-700 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] text-slate-100 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                                 >
-                                  <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                                  <ChevronRight className="w-4 h-4 stroke-[2]" />
                                 </button>
                               </div>
                             </div>
@@ -1316,13 +1309,13 @@ export function KanbanBoard() {
                       <button
                         type="button"
                         onClick={() => setShowAllPendingQueue(true)}
-                        className="w-full py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-900 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors cursor-pointer text-center"
+                        className="w-full py-2.5 px-3 rounded-xl border border-slate-200/80 dark:border-white/[0.05] bg-white/70 dark:bg-white/[0.02] hover:bg-slate-100 dark:hover:bg-white/[0.05] text-xs font-normal text-slate-500 dark:text-[#94A3B8] hover:text-slate-800 dark:hover:text-[#E2E8F0] transition-colors cursor-pointer text-center"
                       >
                         + {hiddenPendingCount}{' '}
                         {hiddenPendingCount === 1
                           ? 'actividad programada más adelante'
                           : 'actividades programadas más adelante'}{' '}
-                        <span className="font-semibold text-blue-700 dark:text-blue-400">(Ver todas)</span>
+                        <span className="font-medium text-blue-700 dark:text-blue-400/90">(Ver todas)</span>
                       </button>
                     )}
 
@@ -1330,15 +1323,15 @@ export function KanbanBoard() {
                       <button
                         type="button"
                         onClick={() => setShowAllPendingQueue(false)}
-                        className="w-full py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 hover:bg-slate-200/70 dark:hover:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-400 transition-colors cursor-pointer text-center"
+                        className="w-full py-2 px-3 rounded-xl border border-slate-200/80 dark:border-white/[0.05] bg-slate-100/70 dark:bg-white/[0.02] hover:bg-slate-200/70 dark:hover:bg-white/[0.05] text-[11px] font-medium text-slate-500 dark:text-[#94A3B8] transition-colors cursor-pointer text-center"
                       >
                         Volver a vista enfocada (próximos 3 días + 5 prioritarias)
                       </button>
                     )}
 
                     {allColumnTasks.length === 0 && (
-                      <div className="h-28 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 text-xs text-center p-4">
-                        <span className="font-medium">Sin tareas en {stage.title}</span>
+                      <div className="h-24 flex items-center justify-center text-slate-400 dark:text-slate-600 text-xs text-center">
+                        <span>Sin tareas en {stage.title}</span>
                       </div>
                     )}
                   </div>
@@ -1352,12 +1345,12 @@ export function KanbanBoard() {
   };
 
   return (
-    <div className="w-full mt-4 animate-fade-in flex flex-col min-h-[75vh] bg-white dark:bg-slate-950 rounded-2xl shadow-xs border border-slate-200/90 dark:border-slate-800 overflow-hidden">
+    <div className="w-full mt-2 animate-fade-in flex flex-col min-h-[75vh] bg-white dark:bg-[#0B0F17] rounded-2xl border border-slate-200/80 dark:border-transparent overflow-hidden">
       {/* Cabecera Superior Minimalista */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800 px-5 sm:px-6 py-3.5 bg-white dark:bg-slate-950">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/[0.05] px-5 sm:px-6 py-3.5 bg-white dark:bg-[#0B0F17]">
         {/* Izquierda: Título + Botón Primario */}
         <div className="flex items-center gap-3 flex-wrap">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+          <h2 className="text-lg font-medium text-slate-900 dark:text-[#E2E8F0] tracking-tight">
             Mis Tareas
           </h2>
 
@@ -1366,22 +1359,22 @@ export function KanbanBoard() {
             data-tour="btn-new-task"
             type="button"
             onClick={() => setIsExtraordinaryModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-blue-800 dark:bg-blue-700 dark:hover:bg-blue-600 text-white shadow-2xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-blue-800 dark:bg-blue-700/80 dark:hover:bg-blue-700 text-slate-100 transition-colors cursor-pointer"
             title="Registrar una tarea o actividad extraordinaria no vinculada a empresas"
           >
-            <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+            <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
             <span>Nueva Extraordinaria</span>
           </button>
         </div>
 
         {/* Centro: Selector Segmentado Tablero | Calendario */}
-        <div className="inline-flex items-center p-0.5 rounded-xl bg-slate-100/90 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800">
+        <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100/80 dark:bg-white/[0.03] border border-slate-200/80 dark:border-transparent">
           <button
             type="button"
             onClick={() => setActiveTab('board')}
-            className={`px-4 py-1.5 text-xs rounded-[10px] transition-all cursor-pointer ${activeTab === 'board'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold border border-slate-900/80 dark:border-slate-700 shadow-2xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border border-transparent'
+            className={`px-4 py-1.5 text-xs rounded-md transition-all cursor-pointer ${activeTab === 'board'
+                ? 'bg-white dark:bg-white/[0.08] text-slate-900 dark:text-[#E2E8F0] font-medium border border-slate-200 dark:border-transparent shadow-2xs dark:shadow-none'
+                : 'text-slate-500 dark:text-[#64748B] hover:text-slate-800 dark:hover:text-[#94A3B8] font-medium border border-transparent'
               }`}
           >
             Tablero
@@ -1390,9 +1383,9 @@ export function KanbanBoard() {
           <button
             type="button"
             onClick={() => setActiveTab('calendar')}
-            className={`px-4 py-1.5 text-xs rounded-[10px] transition-all cursor-pointer ${activeTab === 'calendar'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold border border-slate-900/80 dark:border-slate-700 shadow-2xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border border-transparent'
+            className={`px-4 py-1.5 text-xs rounded-md transition-all cursor-pointer ${activeTab === 'calendar'
+                ? 'bg-white dark:bg-white/[0.08] text-slate-900 dark:text-[#E2E8F0] font-medium border border-slate-200 dark:border-transparent shadow-2xs dark:shadow-none'
+                : 'text-slate-500 dark:text-[#64748B] hover:text-slate-800 dark:hover:text-[#94A3B8] font-medium border border-transparent'
               }`}
           >
             Calendario
@@ -1402,17 +1395,17 @@ export function KanbanBoard() {
         {/* Derecha: Contador de Tareas + Colaborador */}
         <div className="flex items-center gap-4">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+            <span className="text-lg font-medium text-slate-900 dark:text-[#E2E8F0] tabular-nums">
               {filteredTasks.length}
             </span>
-            <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
+            <span className="text-xs font-normal text-slate-400 dark:text-[#64748B]">
               {filteredTasks.length === 1 ? 'Tarea' : 'Total de tareas'}
             </span>
           </div>
 
-          <div className="hidden md:flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
-            <span className="w-2 h-2 rounded-full bg-blue-700 dark:bg-blue-500" />
-            <span className="font-semibold text-slate-800 dark:text-slate-200">
+          <div className="hidden md:flex items-center gap-2 text-xs text-slate-600 dark:text-[#94A3B8] bg-slate-50 dark:bg-white/[0.03] px-3 py-1.5 rounded-lg border border-slate-200/70 dark:border-transparent">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400/80" />
+            <span className="font-medium text-slate-800 dark:text-[#E2E8F0]">
               {currentMember?.name || user?.name || 'Colaborador'}
             </span>
           </div>
