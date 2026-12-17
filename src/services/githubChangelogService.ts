@@ -285,3 +285,238 @@ export function exportCommitsToCSV(commits: GithubCommitRecord[]): string {
   ]);
   return '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
 }
+
+export type EvolutionOrigin = 'GitHub Commit' | 'Historial Agente IA';
+
+export interface SystemEvolutionEntry {
+  id: string;
+  origin: EvolutionOrigin;
+  hash: string;
+  fullHash: string;
+  author: string;
+  authorEmail?: string;
+  branch: string;
+  date: string;
+  dateFormattedMX?: string;
+  message: string;
+  body: string;
+  filesChanged: string[];
+  statSummary: string;
+  url: string;
+}
+
+export interface FetchEvolutionHistoryResult {
+  entries: SystemEvolutionEntry[];
+  totalGitCommits: number;
+  totalAgentMilestones: number;
+  firstEntryDate: string | null;
+  latestEntryDate: string | null;
+  repoOwner: string;
+  repoName: string;
+  syncedWithGithubApi: boolean;
+  warning?: string;
+}
+
+async function fetchStaticSystemEvolutionJson(): Promise<{
+  entries: SystemEvolutionEntry[];
+  owner: string;
+  repo: string;
+  firstEntryDate: string | null;
+  latestEntryDate: string | null;
+}> {
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  const candidates = [
+    `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}system-evolution-history.json`,
+    '/system-evolution-history.json',
+  ];
+
+  for (const url of Array.from(new Set(candidates))) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const json = await res.json();
+      const raw = Array.isArray(json?.entries) ? json.entries : [];
+      const entries: SystemEvolutionEntry[] = raw.map((e: any) => ({
+        id: String(e.id || `${e.origin}-${e.fullHash || e.hash}`),
+        origin: e.origin === 'Historial Agente IA' ? 'Historial Agente IA' : 'GitHub Commit',
+        hash: String(e.hash || ''),
+        fullHash: String(e.fullHash || e.hash || ''),
+        author: String(e.author || 'Desarrollador'),
+        authorEmail: e.authorEmail ? String(e.authorEmail) : undefined,
+        branch: String(e.branch || 'main'),
+        date: String(e.date || ''),
+        dateFormattedMX: e.dateFormattedMX ? String(e.dateFormattedMX) : undefined,
+        message: String(e.message || ''),
+        body: String(e.body || ''),
+        filesChanged: Array.isArray(e.filesChanged) ? e.filesChanged.map(String) : [],
+        statSummary: String(e.statSummary || ''),
+        url: String(e.url || ''),
+      }));
+      return {
+        entries,
+        owner: String(json?.owner || DEFAULT_OWNER),
+        repo: String(json?.repo || DEFAULT_REPO),
+        firstEntryDate: json?.firstEntryDate || null,
+        latestEntryDate: json?.latestEntryDate || null,
+      };
+    } catch {
+      // Probar siguiente ruta
+    }
+  }
+
+  return {
+    entries: [],
+    owner: DEFAULT_OWNER,
+    repo: DEFAULT_REPO,
+    firstEntryDate: null,
+    latestEntryDate: null,
+  };
+}
+
+/**
+ * Carga la reconstrucción histórica completa (`public/system-evolution-history.json`)
+ * y opcionalmente sincroniza commits nuevos desde GitHub REST API sin duplicar hashes.
+ */
+export async function fetchSystemEvolutionHistory(
+  syncWithRemoteApi = false
+): Promise<FetchEvolutionHistoryResult> {
+  const { owner, repo } = getGithubRepoConfig();
+  const baseData = await fetchStaticSystemEvolutionJson();
+  const mergedMap = new Map<string, SystemEvolutionEntry>();
+
+  baseData.entries.forEach((entry) => {
+    const key =
+      entry.origin === 'GitHub Commit' && entry.fullHash
+        ? `git-${entry.fullHash}`
+        : entry.id;
+    mergedMap.set(key, entry);
+  });
+
+  let syncedWithGithubApi = false;
+  let warning: string | undefined;
+
+  if (syncWithRemoteApi) {
+    try {
+      const remoteRes = await fetchGithubCommits({ page: 1, perPage: 100 });
+      if (remoteRes.source === 'github_api') {
+        syncedWithGithubApi = true;
+        remoteRes.commits.forEach((c) => {
+          const key = `git-${c.fullHash || c.hash}`;
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, {
+              id: key,
+              origin: 'GitHub Commit',
+              hash: c.hash,
+              fullHash: c.fullHash,
+              author: c.author,
+              authorEmail: c.authorEmail,
+              branch: 'main (GitHub Live)',
+              date: c.date,
+              dateFormattedMX: formatDateMexicoCity(c.date),
+              message: c.message,
+              body: c.body,
+              filesChanged: [],
+              statSummary: 'Sincronizado en vivo desde GitHub REST API',
+              url: c.url,
+            });
+          }
+        });
+      } else if (remoteRes.apiWarning) {
+        warning = remoteRes.apiWarning;
+      }
+    } catch (err: any) {
+      warning = err?.message || 'No se pudo consultar GitHub REST API.';
+    }
+  }
+
+  const allSorted = Array.from(mergedMap.values()).sort(
+    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+  );
+
+  const totalGitCommits = allSorted.filter((e) => e.origin === 'GitHub Commit').length;
+  const totalAgentMilestones = allSorted.filter((e) => e.origin === 'Historial Agente IA').length;
+
+  return {
+    entries: allSorted,
+    totalGitCommits,
+    totalAgentMilestones,
+    firstEntryDate: allSorted[0]?.date || baseData.firstEntryDate,
+    latestEntryDate: allSorted[allSorted.length - 1]?.date || baseData.latestEntryDate,
+    repoOwner: owner || baseData.owner,
+    repoName: repo || baseData.repo,
+    syncedWithGithubApi,
+    warning,
+  };
+}
+
+export function exportEvolutionHistoryToMarkdown(
+  entries: SystemEvolutionEntry[],
+  repoLabel: string
+): string {
+  const lines: string[] = [
+    `# Reconstrucción Histórica Completa del Sistema — ${repoLabel}`,
+    '',
+    `Generado: ${formatDateMexicoCity(new Date())} (America/Mexico_City)`,
+    `Eventos totales incluidos: ${entries.length}`,
+    '',
+    '| Fecha y Hora (MX) | Origen | Hash / ID | Rama | Autor | Hito / Cambio |',
+    '| --- | --- | --- | --- | --- | --- |',
+  ];
+
+  entries.forEach((e) => {
+    const safeMsg = (e.message || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+    const hashCell = e.url ? `[\`#${e.hash}\`](${e.url})` : `\`${e.hash}\``;
+    lines.push(
+      `| ${e.dateFormattedMX || formatDateMexicoCity(e.date)} | ${e.origin} | ${hashCell} | ${e.branch} | ${e.author} | ${safeMsg} |`
+    );
+  });
+
+  const detailed = entries.filter((e) => e.body || e.filesChanged.length > 0);
+  if (detailed.length > 0) {
+    lines.push('', '## Detalle Técnico y Archivos Modificados', '');
+    detailed.forEach((e) => {
+      lines.push(
+        `### ${e.hash} — ${e.message}`,
+        `- **Origen:** ${e.origin} (${e.branch})`,
+        `- **Fecha (MX):** ${e.dateFormattedMX || formatDateMexicoCity(e.date)}`,
+        `- **Autor:** ${e.author}`,
+        e.statSummary ? `- **Resumen:** ${e.statSummary}` : '',
+        ''
+      );
+      if (e.body) {
+        lines.push(e.body, '');
+      }
+      if (e.filesChanged.length > 0) {
+        lines.push('```text', ...e.filesChanged, '```', '');
+      }
+    });
+  }
+
+  return lines.filter((l) => l !== undefined).join('\n');
+}
+
+export function exportEvolutionHistoryToCSV(entries: SystemEvolutionEntry[]): string {
+  const headers = [
+    'Fecha y Hora (MX)',
+    'Origen',
+    'Hash / ID',
+    'Rama',
+    'Autor',
+    'Titulo',
+    'Resumen Archivos',
+    'Detalle',
+    'URL GitHub',
+  ];
+  const rows = entries.map((e) => [
+    `"${e.dateFormattedMX || formatDateMexicoCity(e.date)}"`,
+    `"${e.origin}"`,
+    `"${e.hash}"`,
+    `"${e.branch}"`,
+    `"${(e.author || '').replace(/"/g, '""')}"`,
+    `"${(e.message || '').replace(/"/g, '""')}"`,
+    `"${(e.statSummary || '').replace(/"/g, '""')}"`,
+    `"${(e.body || '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`,
+    `"${e.url || ''}"`,
+  ]);
+  return '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+}
