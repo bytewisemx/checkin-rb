@@ -24,7 +24,6 @@ import { ProjectDetailsDrawer } from './ProjectDetailsDrawer';
 import { AuditServiceAccordionView } from './AuditServiceAccordionView';
 import { exportAuditPlanToExcel } from '../../../services/auditPlanExportService';
 import { LiveTimerCell } from '../../../components/common/LiveTimerCell';
-import { CompanyLogoBadge } from '../../../components/common/CompanyLogoBadge';
 import { useLiveTeamTimers } from '../../../hooks/useLiveTeamTimers';
 
 interface ProjectsSupervisionTableProps {
@@ -131,12 +130,6 @@ export function ProjectsSupervisionTable({
       setSelectedCompanyId('');
     }
   }, [availableClients, selectedCompanyId, isSupervisor]);
-
-  // Cliente actualmente seleccionado
-  const selectedClient = useMemo(() => {
-    if (!selectedCompanyId || selectedCompanyId === 'all') return null;
-    return availableClients.find((c) => c.id === selectedCompanyId) || null;
-  }, [availableClients, selectedCompanyId]);
 
   // Lista de empresas filtradas para el selector si hay más de 8
   const visibleClients = useMemo(() => {
@@ -339,9 +332,9 @@ export function ProjectsSupervisionTable({
               type="button"
               data-tour="btn-new-company"
               onClick={() => setIsCompanyModalOpen(true)}
-              className="h-9 px-3.5 text-xs font-semibold text-blue-800 dark:text-blue-300 bg-white dark:bg-slate-900 border border-blue-300 dark:border-blue-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+              className="text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
             >
-              <Plus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+              <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Nueva Empresa</span>
             </button>
           )}
@@ -356,19 +349,19 @@ export function ProjectsSupervisionTable({
               );
               setIsProjectModalOpen(true);
             }}
-            className="h-9 px-4 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+            className="bg-blue-800 hover:bg-blue-900 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
           >
-            <Plus className="w-4 h-4 shrink-0" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Nuevo Servicio</span>
           </button>
         </div>
       </div>
 
-      {/* 1. Selector Compacto y Escalable de Empresas (Solo Nombre Destacado) */}
+      {/* 1. Barra Horizontal Minimalista de Empresas / Clientes */}
       {availableClients.length > 0 && (
-        <div className="w-full space-y-2">
+        <div className="w-full space-y-2.5">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h3 className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {isSupervisor ? 'Empresas con Servicios Asignados' : 'Empresas / Clientes Registrados'} ({availableClients.length})
             </h3>
             {availableClients.length > 8 && (
@@ -384,69 +377,43 @@ export function ProjectsSupervisionTable({
             )}
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-800 scroll-smooth">
-            {/* Píldora Opcional: Todas (N) */}
+          <div className="flex items-center gap-6 border-b border-slate-200 dark:border-slate-800 overflow-x-auto no-scrollbar">
+            {/* Pestaña: Todas */}
             <button
               type="button"
               onClick={() => setSelectedCompanyId('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all flex items-center gap-1.5 cursor-pointer border ${selectedCompanyId === 'all'
-                ? 'bg-blue-800 text-white border-blue-800 shadow-sm'
-                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-blue-400 hover:text-blue-800'
-                }`}
+              className={`shrink-0 whitespace-nowrap text-xs pb-2.5 transition-colors cursor-pointer border-b-2 ${
+                selectedCompanyId === 'all'
+                  ? 'text-slate-900 dark:text-white font-semibold border-blue-700'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
+              }`}
             >
               <span>Todas</span>
-              <span
-                className={`text-[11px] font-bold tabular-nums ${selectedCompanyId === 'all' ? 'text-blue-100' : 'text-slate-400'
-                  }`}
-              >
-                ({visibleProjectsForRole.length})
+              <span className="text-xs text-slate-400 ml-1 tabular-nums font-normal">
+                {visibleProjectsForRole.length}
               </span>
             </button>
 
-            {/* Píldoras por Empresa */}
+            {/* Pestañas por Empresa */}
             {visibleClients.map((company) => {
               const isSelected = selectedCompanyId === company.id;
               const companyProjectsCount = visibleProjectsForRole.filter((p) => p.clientId === company.id).length;
               const displayName = company.commercialName || company.name;
-              const initials = displayName
-                .split(' ')
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((n) => n[0]?.toUpperCase())
-                .join('') || company.code?.slice(0, 2) || 'CL';
 
               return (
                 <button
                   key={company.id}
                   type="button"
                   onClick={() => setSelectedCompanyId(company.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all flex items-center gap-2 cursor-pointer border ${isSelected
-                    ? 'bg-blue-800 text-white border-blue-800 shadow-sm'
-                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-blue-400 hover:text-blue-800'
-                    }`}
+                  className={`shrink-0 whitespace-nowrap text-xs pb-2.5 transition-colors cursor-pointer border-b-2 ${
+                    isSelected
+                      ? 'text-slate-900 dark:text-white font-semibold border-blue-700'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
+                  }`}
                 >
-                  {company.logoUrl ? (
-                    <img
-                      src={company.logoUrl}
-                      alt=""
-                      className="w-6 h-6 rounded object-contain bg-white shrink-0 p-0.5 border border-slate-200"
-                    />
-                  ) : (
-                    <span
-                      className={`w-6 h-6 rounded font-bold text-[10px] flex items-center justify-center shrink-0 tracking-tight ${isSelected
-                        ? 'bg-blue-900/80 text-white border border-blue-600/50'
-                        : 'bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-900'
-                        }`}
-                    >
-                      {initials}
-                    </span>
-                  )}
-                  <span className="text-xs font-bold truncate max-w-[180px]">{displayName}</span>
-                  <span
-                    className={`text-[11px] font-bold tabular-nums ${isSelected ? 'text-blue-100' : 'text-slate-400'
-                      }`}
-                  >
-                    ({companyProjectsCount})
+                  <span>{displayName}</span>
+                  <span className="text-xs text-slate-400 ml-1 tabular-nums font-normal">
+                    {companyProjectsCount}
                   </span>
                 </button>
               );
@@ -457,44 +424,16 @@ export function ProjectsSupervisionTable({
 
       {/* Aviso informativo cuando el Supervisor aún no tiene proyectos asignados */}
       {availableClients.length === 0 && isSupervisor && (
-        <div className="p-4 bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 rounded-xl text-xs text-blue-900 dark:text-blue-200 flex items-center gap-2.5">
-          <FileText className="w-4 h-4 text-blue-700 dark:text-sky-400 shrink-0" />
+        <div className="p-4 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2.5">
+          <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
           <span>
             No tienes proyectos ni servicios asignados directamente en este momento. Cuando un Gerente o Socio te asigne como Encargado o Colaborador en un servicio, aparecerá aquí automáticamente.
           </span>
         </div>
       )}
 
-      {/* 2. Cabecera Contextual por Empresa Seleccionada */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200/80 dark:border-slate-800">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider shrink-0">
-            {selectedCompanyId === 'all' ? 'Vista General:' : 'Proyectos y Servicios de:'}
-          </span>
-          <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
-            {selectedCompanyId === 'all'
-              ? `Todas las Empresas (${availableClients.length})`
-              : (selectedClient?.commercialName || selectedClient?.name || 'Empresa')}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedProjectIdForEdit(null);
-            setPreselectedClientIdForProject(
-              selectedCompanyId && selectedCompanyId !== 'all' ? selectedCompanyId : (availableClients[0]?.id || null)
-            );
-            setIsProjectModalOpen(true);
-          }}
-          className="h-8 px-3 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 shrink-0" />
-          <span>Nuevo Servicio</span>
-        </button>
-      </div>
-
-      {/* 3. Tabla de Supervisión con Acordeón Expandible */}
-      <div className="w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xs">
+      {/* 2. Tabla de Supervisión con Acordeón Expandible */}
+      <div className="w-full bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
         <div className="w-full overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -524,10 +463,10 @@ export function ProjectsSupervisionTable({
                   const projectTasks = tasks.filter((t) => t.projectId === project.id && t.isApplicable !== false);
 
                   const bluePalette = [
-                    'bg-blue-700 text-white',
-                    'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
-                    'bg-blue-600 text-white',
-                    'bg-blue-50 text-blue-900 border border-blue-200 dark:bg-blue-950 dark:text-blue-200',
+                    'bg-slate-700 text-white dark:bg-slate-600',
+                    'bg-blue-900/85 text-white dark:bg-blue-800/80',
+                    'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+                    'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200',
                   ];
 
                   const formattedConsumed = Number(consumedHours).toFixed(1);
@@ -536,40 +475,34 @@ export function ProjectsSupervisionTable({
                   return (
                     <Fragment key={project.id}>
                       <tr
-                        className={`hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors ${isExpanded ? 'bg-slate-50/40 dark:bg-slate-800/20' : ''
+                        className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors ${isExpanded ? 'bg-slate-50/40 dark:bg-slate-800/20' : ''
                           }`}
                       >
-                        {/* 1. Proyecto / Cliente con Logotipo (o Monograma) y Toggle de Acordeón */}
+                        {/* 1. Proyecto / Cliente con Toggle de Acordeón (Limpio sin monograma) */}
                         <td className="p-4">
                           <div className="flex items-center gap-2.5">
                             <button
                               type="button"
                               onClick={() => toggleProjectExpand(project.id)}
-                              className="p-1 rounded-md text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
                               title={isExpanded ? 'Ocultar actividades' : 'Ver actividades'}
                             >
                               {isExpanded ? (
-                                <ChevronDown className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                                <ChevronDown className="w-4 h-4 text-slate-700 dark:text-slate-300" />
                               ) : (
                                 <ChevronRight className="w-4 h-4" />
                               )}
                             </button>
-                            <CompanyLogoBadge
-                              name={client?.name}
-                              commercialName={client?.commercialName}
-                              logoUrl={client?.logoUrl}
-                              size="sm"
-                            />
                             <div
                               className="flex flex-col min-w-0 cursor-pointer"
                               onClick={() => toggleProjectExpand(project.id)}
                             >
-                              <span className="font-bold text-slate-900 dark:text-slate-100 truncate hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
+                              <span className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate hover:text-blue-800 dark:hover:text-blue-400 transition-colors">
                                 {project.name}
                               </span>
                               <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                                {client?.commercialName || client?.name || 'Empresa'} • {project.code}
-                                {client?.startDate ? ` • Inicio: ${client.startDate}` : ''}
+                                {client?.commercialName || client?.name || 'Empresa'} · {project.code}
+                                {client?.startDate ? ` · ${client.startDate}` : ''}
                               </span>
                             </div>
                           </div>
@@ -774,9 +707,9 @@ export function ProjectsSupervisionTable({
                               setPreselectedClientIdForProject(selectedCompanyId);
                               setIsProjectModalOpen(true);
                             }}
-                            className="h-9 px-4 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                            className="bg-blue-800 hover:bg-blue-900 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
                           >
-                            <Plus className="w-4 h-4 shrink-0" />
+                            <Plus className="w-3.5 h-3.5 shrink-0" />
                             <span>Crear Primer Servicio</span>
                           </button>
                         </div>
@@ -797,9 +730,9 @@ export function ProjectsSupervisionTable({
                             <button
                               type="button"
                               onClick={() => setIsCompanyModalOpen(true)}
-                              className="h-9 px-3.5 text-xs font-semibold text-blue-800 dark:text-blue-300 bg-white dark:bg-slate-900 border border-blue-300 dark:border-blue-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                              className="text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
                             >
-                              <Plus className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+                              <Plus className="w-3.5 h-3.5 shrink-0" />
                               <span>Nueva Empresa</span>
                             </button>
                           </div>

@@ -2462,5 +2462,21 @@
     "filesChanged": [],
     "statSummary": "Hito de arquitectura e implementación asistida por IA",
     "url": ""
+  },
+  {
+    "id": "agent-step-14466",
+    "origin": "Historial Agente IA",
+    "stepIndex": 14466,
+    "hash": "IA-14466",
+    "fullHash": "agent-session-step-14466",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-17T23:28:11Z",
+    "dateFormattedMX": "17 Dic 2026 • 05:28 PM",
+    "message": "Actúa como Diseñador UI/UX Senior y Desarrollador Frontend. Necesito aplicar una limpieza visual profunda (estilo minimalista e...",
+    "body": "Actúa como Diseñador UI/UX Senior y Desarrollador Frontend. Necesito aplicar una limpieza visual profunda (estilo minimalista ejecutivo tipo Linear / Stripe Dashboard) en la pestaña **\"Proyectos y Tiempos\" (Supervisión de Proyectos)** para eliminar el ruido visual, el exceso de recuadros, los botones duplicados y mejorar la presentación de las empresas.\n**REGLA DE ESTABILIDAD:** No rompas el filtrado por empresa, la apertura de acordeones, los cronómetros en vivo, el drawer de *Detalles del proyecto* ni la exportación a `.xlsx`. Mantén la paleta corporativa sobria (azul marino/pizarra, `slate-900`, `slate-600`, `slate-200`, `bg-white`).\n---\n### 1. Compactar los 3 KPIs Superiores (Menos Altura, Sin Cajas Gigantes)\n- Reemplaza las 3 tarjetas altas y con mucho espacio vacío por una **franja horizontal compacta de métricas** dividida únicamente por líneas verticales finas (`divide-x divide-slate-200 bg-white border border-slate-200/80 rounded-xl px-6 py-4`):\n- **Colaboradores activos:** `0` (`text-xl font-semibold text-slate-900 tabular-nums`) + subtítulo `Sin actividad en vivo` (`text-xs text-slate-500`).\n- **En observación:** `0` + subtítulo `Dentro del margen`.\n- **Eficiencia global:** `1%` + `6.9h / 1260.8h` con una barra de progreso ultrafina (`h-1 bg-slate-100`).\n---\n### 2. Unificar Filtros de Empresa en Pestañas Limpias (Cero Iconos Feos ni Recuadros)\nEn la sección **`EMPRESAS / CLIENTES REGISTRADOS`**:\n- **Elimina el bloque azul sólido y los bordes de cada empresa** (`GC`, `B`, `ED`, `DA`, `C`).\n- **Estandariza la presentación de empresas:** Quita los mini-recuadros con",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
   }
 ]

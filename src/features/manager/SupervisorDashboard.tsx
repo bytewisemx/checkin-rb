@@ -363,70 +363,61 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
           </nav>
         </div>
 
-        {/* 2. Tres Métricas Superiores en Tarjetas Compactas y Limpias (Exclusivas de la pestaña Proyectos y Tiempos) */}
+        {/* 2. Franja Horizontal Compacta de Métricas (Exclusiva de la pestaña Proyectos y Tiempos) */}
         {resolvedTab === 'tree' && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-in">
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl px-6 py-4 animate-fade-in">
             {/* Métrica 1: Colaboradores Activos */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col justify-between">
-              <div className="text-slate-500 dark:text-slate-400 mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider">
-                  Colaboradores Activos
+            <div className="pb-3 md:pb-0 md:pr-6 flex flex-col justify-between min-w-0">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Colaboradores activos
+              </span>
+              <div className="mt-1 flex items-baseline gap-2.5 flex-wrap">
+                <span className="text-xl font-semibold text-slate-900 dark:text-white tabular-nums">
+                  {activeWorkers.length}
                 </span>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                  <span>{activeWorkers.length} en vivo</span>
-                  {activeWorkers.length > 0 && (
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  )}
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+                <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   {activeWorkers.length > 0
                     ? `${activeWorkers[0].userName} cronometrando`
                     : 'Sin actividad en vivo'}
-                </p>
+                </span>
               </div>
             </div>
 
             {/* Métrica 2: En Observación */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col justify-between">
-              <div className="text-slate-500 dark:text-slate-400 mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider">
-                  En Observación
+            <div className="py-3 md:py-0 md:px-6 flex flex-col justify-between min-w-0">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                En observación
+              </span>
+              <div className="mt-1 flex items-baseline gap-2.5 flex-wrap">
+                <span className="text-xl font-semibold text-slate-900 dark:text-white tabular-nums">
+                  {projectsInAlert.length}
                 </span>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  {projectsInAlert.length} {projectsInAlert.length === 1 ? 'Proyecto' : 'Proyectos'}
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+                <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   {projectsInAlert.length > 0
-                    ? '≥80% de horas consumidas'
-                    : 'Todos dentro del margen'}
-                </p>
+                    ? `${projectsInAlert.length} ${projectsInAlert.length === 1 ? 'proyecto' : 'proyectos'} con ≥80% de horas`
+                    : 'Dentro del margen'}
+                </span>
               </div>
             </div>
 
             {/* Métrica 3: Eficiencia Global */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col justify-between">
-              <div className="text-slate-500 dark:text-slate-400 mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider">
-                  Eficiencia Global
+            <div className="pt-3 md:pt-0 md:pl-6 flex flex-col justify-between min-w-0">
+              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Eficiencia global
+              </span>
+              <div className="mt-1 flex items-baseline justify-between gap-2">
+                <span className="text-xl font-semibold text-slate-900 dark:text-white tabular-nums">
+                  {globalEfficiency}%
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums truncate">
+                  {Number(totalActualAllTasks).toFixed(1)}h / {Number(totalBudgetedAllProjects).toFixed(1)}h
                 </span>
               </div>
-              <div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  {globalEfficiency}%
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
-                  {Number(totalActualAllTasks).toFixed(1)}h auditadas vs. {Number(totalBudgetedAllProjects).toFixed(1)}h presupuestadas
-                </p>
-                <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden mt-3">
-                  <div
-                    className="h-1.5 rounded-full bg-blue-700 dark:bg-blue-600 transition-all duration-300"
-                    style={{ width: `${Math.min(globalEfficiency, 100)}%` }}
-                  />
-                </div>
+              <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1 overflow-hidden mt-2">
+                <div
+                  className="h-1 rounded-full bg-blue-800 dark:bg-blue-600 transition-all duration-300"
+                  style={{ width: `${Math.min(globalEfficiency, 100)}%` }}
+                />
               </div>
             </div>
           </div>

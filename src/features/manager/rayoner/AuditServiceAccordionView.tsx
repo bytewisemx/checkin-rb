@@ -676,20 +676,20 @@ export function AuditServiceAccordionView({
       {/* ============================================================ */}
       {/* 1. RESUMEN SUPERIOR DEL SERVICIO (MÉTRICAS Y ACCIONES) */}
       {/* ============================================================ */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 space-y-4">
         
-        {/* Cabecera con Título, Botón Exportar y Botón Guardar Plantilla */}
+        {/* Cabecera con Título y Acciones Sobrias */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-sky-400">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Plan de Auditoría y Supervisión Operativa
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-sky-300 dark:border-blue-900">
-                {serviceTasks.length} Actividades Oficiales
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
+                {serviceTasks.length} Actividades
               </span>
             </div>
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+            <h4 className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5">
               {project.name}
             </h4>
           </div>
@@ -700,11 +700,11 @@ export function AuditServiceAccordionView({
               <button
                 type="button"
                 onClick={handleOpenChecklistModal}
-                className="border border-blue-300 text-blue-800 hover:bg-blue-50 dark:border-blue-800 dark:text-sky-300 dark:hover:bg-blue-950/40 bg-white dark:bg-slate-800 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                className="border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 bg-white dark:bg-slate-900 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
               >
                 <span>Checklist de Actividades</span>
                 {excludedTasksCount > 0 && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-sky-300 tabular-nums">
+                  <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 tabular-nums">
                     {serviceTasks.length}/{allServiceTasks.length}
                   </span>
                 )}
@@ -715,7 +715,7 @@ export function AuditServiceAccordionView({
             <button
               type="button"
               onClick={() => setIsAddingRubro((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-800 dark:text-sky-300 bg-white dark:bg-slate-800 border border-blue-300 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span>Agregar Rubro</span>
@@ -725,20 +725,20 @@ export function AuditServiceAccordionView({
             <button
               type="button"
               onClick={() => setIsTemplateModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-lg transition-colors cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
             >
-              <BookmarkPlus className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400" />
+              <BookmarkPlus className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
               <span>Guardar como Plantilla</span>
             </button>
 
-            {/* Botón Primario: Exportar Plan de Trabajo .xlsx */}
+            {/* Botón Secundario Sobrio: Exportar Plan .xlsx */}
             <button
               type="button"
               onClick={() => exportAuditPlanToExcel(project, client, serviceTasks, teamMembers)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Exportar Plan de Trabajo .xlsx</span>
+              <span>Exportar Plan .xlsx</span>
             </button>
           </div>
         </div>
@@ -849,71 +849,73 @@ export function AuditServiceAccordionView({
           </form>
         )}
 
-        {/* Tarjetas de Métricas en Azul Corporativo */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          
+        {/* Barra Plana de Resumen Operativo (Cero Box-in-Box) */}
+        <div className="bg-slate-50/70 dark:bg-slate-800/40 rounded-lg px-5 py-3.5 grid grid-cols-2 lg:grid-cols-4 gap-6">
           {/* Horas Presupuestadas vs Ejercidas */}
-          <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/60">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 block">
-              Horas Presupuestadas
+          <div>
+            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 block">
+              Horas presupuestadas
             </span>
-            <div className="text-lg font-bold text-blue-950 dark:text-white mt-0.5 tabular-nums">
+            <div className="text-lg font-semibold text-slate-900 dark:text-white mt-0.5 tabular-nums">
               {metrics.budgetedTotal}h
             </div>
-            <div className="text-[11px] text-blue-700/80 dark:text-blue-400 mt-0.5">
-              Ejercidas: <strong className="text-blue-900 dark:text-blue-200">{metrics.actualTotal}h</strong>
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+              Ejercidas: {metrics.actualTotal}h
             </div>
           </div>
 
           {/* Variación (Presupuestadas - Ejercidas) */}
-          <div className={`p-3 rounded-lg border ${
-            metrics.variation < 0
-              ? 'bg-amber-50/70 border-amber-200 dark:bg-amber-950/30 dark:border-amber-900/60'
-              : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800'
-          }`}>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-              Variación de Horas
+          <div>
+            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 block">
+              Variación de horas
             </span>
-            <div className={`text-lg font-bold mt-0.5 tabular-nums ${
-              metrics.variation < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-blue-800 dark:text-sky-400'
-            }`}>
+            <div
+              className={`text-lg font-semibold mt-0.5 tabular-nums ${
+                metrics.variation < 0
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-slate-900 dark:text-white'
+              }`}
+            >
               {metrics.variation > 0 ? `+${metrics.variation}h` : `${metrics.variation}h`}
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 block">
+            <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 block">
               {metrics.variation < 0 ? 'Sobrepresupuesto' : 'Saldo disponible'}
             </span>
           </div>
 
           {/* Horas Previas vs Finales */}
-          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-              Fases de Auditoría
+          <div>
+            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 block">
+              Fases de auditoría
             </span>
-            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1 space-y-0.5">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Previa:</span>
-                <span className="font-bold">{metrics.previaTotal}h</span>
+            <div className="mt-1 space-y-0.5 tabular-nums">
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="text-slate-500 dark:text-slate-400">Previa</span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {metrics.previaTotal}h
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Final:</span>
-                <span className="font-bold">{metrics.finalTotal}h</span>
+              <div className="flex items-baseline justify-between gap-2 text-xs">
+                <span className="text-slate-500 dark:text-slate-400">Final</span>
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {metrics.finalTotal}h
+                </span>
               </div>
             </div>
           </div>
 
           {/* Avance de Revisión */}
-          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-              Avance de PT Revisados
+          <div>
+            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 block">
+              Avance de PT revisados
             </span>
-            <div className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">
+            <div className="text-lg font-semibold text-slate-900 dark:text-white mt-0.5 tabular-nums">
               {metrics.percentDone}%
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
               {metrics.completedCount} de {metrics.totalCount} concluidos
             </div>
           </div>
-
         </div>
 
         {/* Barra de Filtros Rápidos */}

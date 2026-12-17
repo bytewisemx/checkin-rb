@@ -1,9 +1,27 @@
 {
-  "generatedAt": "2026-12-17T23:14:03.423Z",
+  "generatedAt": "2026-12-17T23:30:06.369Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 209,
+  "total": 210,
   "commits": [
+    {
+      "hash": "cd84f19",
+      "fullHash": "cd84f195bc80da0fef1cb3582bc0bea87b91fee7",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-17T17:15:32-06:00",
+      "message": "style(kanban): corregir tema claro y remover puntos de color en Mis Tareas",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json          | 22 ++++++++++++++--",
+        "public/system-evolution-history.json  | 47 +++++++++++++++++++++++++++++++----",
+        "scripts/agent-session-milestones.json | 16 ++++++++++++",
+        "src/features/projects/KanbanBoard.tsx | 41 ++++++++----------------------"
+      ],
+      "statSummary": "4 files changed, 89 insertions(+), 37 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/cd84f195bc80da0fef1cb3582bc0bea87b91fee7"
+    },
     {
       "hash": "662aba3",
       "fullHash": "662aba33ec065d86aa233a8be007b2d38cf3a2ce",
