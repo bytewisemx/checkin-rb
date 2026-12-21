@@ -2558,5 +2558,21 @@
     "filesChanged": [],
     "statSummary": "Hito de arquitectura e implementación asistida por IA",
     "url": ""
+  },
+  {
+    "id": "agent-step-14706",
+    "origin": "Historial Agente IA",
+    "stepIndex": 14706,
+    "hash": "IA-14706",
+    "fullHash": "agent-session-step-14706",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-21T17:38:06Z",
+    "dateFormattedMX": "21 Dic 2026 • 11:38 AM",
+    "message": "Actúa como Diseñador UI/UX Senior y Arquitecto Frontend. Necesito aplicar una limpieza visual final y expansión full-width en l...",
+    "body": "Actúa como Diseñador UI/UX Senior y Arquitecto Frontend. Necesito aplicar una limpieza visual final y expansión **full-width** en la pestaña **\"Proyectos y Tiempos\" (Supervisión de Proyectos)**, manteniendo la tipografía **Aleo + Archivo**, la paleta corporativa sobria (azul marino/pizarra, `slate-900`, `slate-500`, `bg-white`) y toda la funcionalidad actual.\n---\n### 1. Expansión Total del Tablero (Full-Width Sin Recuadro Exterior)\n- **Elimina el `max-w-*` estrecho** que encierra las métricas, filtros y tabla. Expande todo el módulo fluidamente al ancho completo del viewport: `w-full px-4 sm:px-6 lg:px-8 max-w-none`.\n- **Quita los bordes de contenedor exterior** en la franja de KPIs y en la tabla cuando sea posible; sepáralos únicamente con líneas divisorias horizontales finas (`border-b border-slate-200/80`) y aire limpio sobre el fondo.\n---\n### 2. Reducir Texto en Primer Plano y Reemplazar Botones por Iconos\n1. **Cabecera principal:**\n- Deja solo el título **`Supervisión de Proyectos`** en `font-display` (`Aleo`) y **elimina el subtítulo explicativo** de abajo para ganar altura vertical.\n2. **Barra de filtros y acciones (Todo en una sola línea limpia):**\n- **Elimina el encabezado `EMPRESAS / CLIENTES REGISTRADOS (6)`** que agrega texto innecesario sobre las pestañas.\n- Mantén las pestañas planas de empresas a la izquierda (o justo debajo de la barra de herramientas) y convierte las acciones de la derecha en **botones compactos con icono y `title`/tooltip**:\n- **`Todos los presupuestos`:** Conviértelo en un icono de filtro compacto (` `) que despliega un popover al hacer c",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
   }
 ]

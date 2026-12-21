@@ -187,27 +187,20 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
 
   return (
     <div
-      className={`w-full mx-auto py-8 space-y-8 animate-fade-in bg-[#F8FAFC] dark:bg-[#090E17] text-slate-900 dark:text-slate-200 ${
-        resolvedTab === 'my_tasks' ? 'max-w-none px-0' : 'max-w-[96vw] px-4 md:px-8'
+      className={`w-full max-w-none py-6 space-y-6 animate-fade-in bg-[#F8FAFC] dark:bg-[#090E17] text-slate-900 dark:text-slate-200 ${
+        resolvedTab === 'my_tasks' ? 'px-0' : 'px-4 sm:px-6 lg:px-8'
       }`}
     >
       {/* 1. Cabecera Ejecutiva de Supervisión */}
       <header
-        className={`space-y-6 border-b border-slate-200 dark:border-slate-800 pb-6 ${
+        className={`border-b border-slate-200/80 dark:border-slate-800 pb-4 ${
           resolvedTab === 'my_tasks' ? 'px-4 sm:px-6 lg:px-8' : ''
         }`}
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-              {isSupervisorRole ? 'Panel de Supervisión Operativa' : 'Supervisión de Proyectos'}
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {isSupervisorRole
-                ? 'Control personal de asistencia, gestión de tareas asignadas y seguimiento de proyectos.'
-                : 'Seguimiento de horas, avance presupuestal y asignación de colaboradores.'}
-            </p>
-          </div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold font-heading text-slate-900 dark:text-slate-100 tracking-tight">
+            {isSupervisorRole ? 'Panel de Supervisión Operativa' : 'Supervisión de Proyectos'}
+          </h1>
 
           {/* Pestañas Superiores Estilizadas como Pills Modernas con scroll horizontal fluido y sin barras toscas */}
           <nav className="inline-flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/60 dark:border-slate-700/60 self-start lg:self-auto overflow-x-auto no-scrollbar max-w-full">
@@ -371,9 +364,9 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
           </nav>
         </div>
 
-        {/* 2. Franja Horizontal Compacta de Métricas (Exclusiva de la pestaña Proyectos y Tiempos) */}
+        {/* 2. Franja Horizontal Compacta de Métricas sin Recuadro Exterior */}
         {resolvedTab === 'tree' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl px-6 py-4 animate-fade-in">
+          <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-slate-800 animate-fade-in">
             {/* Métrica 1: Colaboradores Activos */}
             <div className="pb-3 md:pb-0 md:pr-6 flex flex-col justify-between min-w-0">
               <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -421,7 +414,7 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
                   {Number(totalActualAllTasks).toFixed(1)}h / {Number(totalBudgetedAllProjects).toFixed(1)}h
                 </span>
               </div>
-              <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1 overflow-hidden mt-2">
+              <div className="w-full bg-slate-200/70 dark:bg-slate-800 rounded-full h-1 overflow-hidden mt-2">
                 <div
                   className="h-1 rounded-full bg-blue-800 dark:bg-blue-600 transition-all duration-300"
                   style={{ width: `${Math.min(globalEfficiency, 100)}%` }}
