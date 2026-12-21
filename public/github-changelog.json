@@ -1,9 +1,29 @@
 {
-  "generatedAt": "2026-12-17T23:30:06.369Z",
+  "generatedAt": "2026-12-21T16:16:11.885Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 210,
+  "total": 211,
   "commits": [
+    {
+      "hash": "d8bf5fa",
+      "fullHash": "d8bf5fafa0229229179d6e035d865af38e3b8811",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-17T17:30:58-06:00",
+      "message": "style(projects): aplicar diseño minimalista ejecutivo en Proyectos y Tiempos",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json                       |  22 ++-",
+        "public/system-evolution-history.json               |  47 ++++++-",
+        "scripts/agent-session-milestones.json              |  16 +++",
+        "src/features/manager/SupervisorDashboard.tsx       |  83 +++++------",
+        ".../manager/rayoner/AuditServiceAccordionView.tsx  | 102 +++++++-------",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 155 ++++++---------------"
+      ],
+      "statSummary": "6 files changed, 211 insertions(+), 214 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d8bf5fafa0229229179d6e035d865af38e3b8811"
+    },
     {
       "hash": "cd84f19",
       "fullHash": "cd84f195bc80da0fef1cb3582bc0bea87b91fee7",

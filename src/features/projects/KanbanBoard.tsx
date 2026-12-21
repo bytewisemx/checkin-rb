@@ -15,7 +15,7 @@ import {
   Layers,
   Filter,
   ArrowUpDown,
-  Send,
+  Check,
   RotateCcw,
   ArrowRightLeft,
   FileEdit,
@@ -34,6 +34,7 @@ import { formatMinutesSexagesimal } from '../../services/attendanceService';
 import { auth } from '../../services/firebase';
 import { normalizeRole } from '../../services/rbac';
 import type { TaskNode } from '../../types/rayoner';
+import { formatTaskCode, formatReadableDueDate } from './taskFormatters';
 import { TaskDetailDrawer } from './TaskDetailDrawer';
 import { FinalizeTaskModal } from './FinalizeTaskModal';
 import { FinalizeReviewModal } from './FinalizeReviewModal';
@@ -528,6 +529,37 @@ export function KanbanBoard() {
     tasks,
   ]);
 
+  const handleToggleTaskTimer = (
+    task: TaskNode,
+    displayProjectName: string,
+    displayCompanyName: string
+  ) => {
+    const isCurrentlyActive = myActiveWorker?.taskId === task.id;
+    if (isCurrentlyActive) {
+      stopWorkerTimer(currentUserId);
+      addToast(`Cronómetro en pausa para "${task.name}".`, 'info');
+      return;
+    }
+
+    const runningSeconds = computeActiveLiveSeconds(task.id);
+    const liveMinutes = Math.floor(runningSeconds / 60);
+    startWorkerTimer({
+      userId: currentUserId,
+      userName: currentMember?.name || user?.name || 'Usuario',
+      taskId: task.id,
+      taskName: task.name,
+      projectId: task.projectId,
+      projectName: displayProjectName,
+      clientName: displayCompanyName,
+      startedAtMs: Date.now(),
+      startedAt: Date.now(),
+      accumulatedSeconds: runningSeconds,
+      isRunning: true,
+      currentDurationStr: formatMinutesSexagesimal(liveMinutes),
+    });
+    addToast(`Cronómetro iniciado en "${task.name}".`, 'success');
+  };
+
   // Acción única de la columna En Proceso: Finalizar Tarea
   const handleOpenFinalizeModal = (task: TaskNode) => {
     setFinalizingTask(task);
@@ -614,7 +646,7 @@ export function KanbanBoard() {
                 placeholder="Buscar tarea, empresa, servicio..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-8 py-1.5 bg-white dark:bg-white/[0.03] dark:hover:bg-white/[0.05] border border-slate-200 dark:border-transparent rounded-lg text-xs text-slate-900 dark:text-slate-300 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden focus:border-blue-700 dark:focus:border-slate-700 transition-colors"
+                className="w-full pl-8 pr-8 py-1.5 bg-slate-100/70 hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] border border-transparent focus:border-slate-300 dark:focus:border-slate-700 rounded-lg text-xs text-slate-700 dark:text-slate-300 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-hidden transition-colors"
               />
               {searchTerm && (
                 <button
@@ -628,7 +660,7 @@ export function KanbanBoard() {
             </div>
 
             {/* Filtro: Empresa */}
-            <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+            <div className="inline-flex items-center gap-1.5 bg-slate-100/70 hover:bg-slate-100 border border-transparent focus-within:border-slate-300 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 transition-colors">
               <Building2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
               <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Empresa:</span>
               <select
@@ -638,7 +670,7 @@ export function KanbanBoard() {
                   setSelectedClientId(e.target.value);
                   setSelectedProjectId('all');
                 }}
-                className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[140px] truncate"
+                className="bg-transparent border-0 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[140px] truncate"
               >
                 <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Todas ({assignedClients.length})
@@ -660,13 +692,13 @@ export function KanbanBoard() {
 
             {/* Filtro: Proyecto / Servicio */}
             {assignedProjects.length > 0 && (
-              <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+              <div className="inline-flex items-center gap-1.5 bg-slate-100/70 hover:bg-slate-100 border border-transparent focus-within:border-slate-300 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 transition-colors">
                 <Briefcase className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
                 <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Proyecto:</span>
                 <select
                   value={selectedProjectId}
                   onChange={(e) => setSelectedProjectId(e.target.value)}
-                  className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[155px] truncate"
+                  className="bg-transparent border-0 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[155px] truncate"
                 >
                   <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                     Todos ({assignedProjects.length})
@@ -686,13 +718,13 @@ export function KanbanBoard() {
 
             {/* Filtro: Rubro */}
             {availableRubros.length > 0 && (
-              <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+              <div className="inline-flex items-center gap-1.5 bg-slate-100/70 hover:bg-slate-100 border border-transparent focus-within:border-slate-300 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 transition-colors">
                 <Layers className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
                 <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Rubro:</span>
                 <select
                   value={selectedRubro}
                   onChange={(e) => setSelectedRubro(e.target.value)}
-                  className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[130px] truncate"
+                  className="bg-transparent border-0 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden cursor-pointer max-w-[130px] truncate"
                 >
                   <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                     Todos ({availableRubros.length})
@@ -711,13 +743,13 @@ export function KanbanBoard() {
             )}
 
             {/* Filtro: Prioridad */}
-            <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+            <div className="inline-flex items-center gap-1.5 bg-slate-100/70 hover:bg-slate-100 border border-transparent focus-within:border-slate-300 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 transition-colors">
               <Flag className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
               <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Prioridad:</span>
               <select
                 value={selectedPriority}
                 onChange={(e) => setSelectedPriority(e.target.value)}
-                className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer"
+                className="bg-transparent border-0 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden cursor-pointer"
               >
                 <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Todas
@@ -738,13 +770,13 @@ export function KanbanBoard() {
             </div>
 
             {/* Filtro: Estatus */}
-            <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs transition-colors">
+            <div className="inline-flex items-center gap-1.5 bg-slate-100/70 hover:bg-slate-100 border border-transparent focus-within:border-slate-300 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 transition-colors">
               <Filter className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
               <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Estatus:</span>
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer"
+                className="bg-transparent border-0 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden cursor-pointer"
               >
                 <option value="all" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                   Todos ({userAssignedTasks.length})
@@ -769,13 +801,13 @@ export function KanbanBoard() {
           </div>
 
           {/* Derecha: Píldora Ordenar por */}
-          <div className="inline-flex items-center gap-1.5 bg-slate-100/80 hover:bg-slate-200/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] border border-slate-200/70 dark:border-transparent focus-within:border-blue-700 dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs self-start xl:self-auto shrink-0 transition-colors">
+          <div className="inline-flex items-center gap-1.5 bg-slate-100/70 hover:bg-slate-100 border border-transparent focus-within:border-slate-300 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] dark:focus-within:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 self-start xl:self-auto shrink-0 transition-colors">
             <ArrowUpDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-500 shrink-0" />
             <span className="font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">Ordenar:</span>
             <select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-              className="bg-transparent text-xs font-medium text-slate-800 dark:text-slate-300 focus:outline-hidden cursor-pointer"
+              className="bg-transparent border-0 text-xs font-medium text-slate-700 dark:text-slate-300 focus:outline-hidden cursor-pointer"
             >
               <option value="none" className="bg-white dark:bg-[#121826] text-slate-900 dark:text-slate-200">
                 Prioridad operativa
@@ -900,7 +932,7 @@ export function KanbanBoard() {
                     <h3 className="font-medium text-slate-800 dark:text-[#E2E8F0] text-xs uppercase tracking-wider">
                       {stage.title}
                     </h3>
-                    <span className="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-[#94A3B8] tabular-nums">
+                    <span className="text-xs text-slate-400 dark:text-[#64748B] font-medium tabular-nums">
                       {allColumnTasks.length}
                     </span>
                   </div>
@@ -959,9 +991,8 @@ export function KanbanBoard() {
                         user?.name ||
                         'Responsable';
 
-                      const taskCode = task.activityNumber
-                        ? `#${task.activityNumber}`
-                        : `#${idx + 1}`;
+                      const taskCode = formatTaskCode(task.activityNumber, idx + 1);
+                      const dueInfo = formatReadableDueDate(task.dueDate, stageId === 'completed');
 
                       const priorityMeta = getPriorityBadgeMeta(task.priority);
 
@@ -1025,12 +1056,12 @@ export function KanbanBoard() {
                         <div
                           key={task.id}
                           onClick={() => setSelectedTaskForDetail(task)}
-                          className="bg-white dark:bg-[#121826] border border-slate-200/90 dark:border-white/[0.05] hover:border-slate-300 dark:hover:bg-[#171F30] dark:hover:border-white/[0.08] rounded-xl p-3.5 transition-colors flex flex-col justify-between gap-3 cursor-pointer min-w-0"
+                          className="bg-white dark:bg-[#121826] border border-slate-200/70 dark:border-white/[0.05] hover:border-slate-300 dark:hover:bg-[#171F30] dark:hover:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-xl p-3.5 transition-colors flex flex-col justify-between gap-3 cursor-pointer min-w-0"
                         >
-                          {/* 1. Fila Superior: #ID + Icono de Estatus a la izq | Prioridad minimalista a la der */}
+                          {/* 1. Fila Superior: Código formal ACT-XX + Icono de Estatus a la izq | Prioridad a la der */}
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-xs font-medium text-slate-500 dark:text-[#64748B] tabular-nums shrink-0">
+                              <span className="font-mono text-[11px] font-medium text-slate-400 dark:text-[#64748B] tracking-wide tabular-nums shrink-0">
                                 {taskCode}
                               </span>
                               {statusIconNode}
@@ -1121,15 +1152,16 @@ export function KanbanBoard() {
                                     ? formatMinutesSexagesimal(allocatedMinutes)
                                     : 'Sin est.'}
                                 </span>
-                                {task.dueDate && (
+                                {dueInfo && (
                                   <span
-                                    className={`text-[11px] ${
-                                      stageId !== 'completed' && task.dueDate < getLocalDateIsoOffset(0)
+                                    title={task.dueDate}
+                                    className={`text-[11px] tabular-nums ${
+                                      dueInfo.isUrgent
                                         ? 'text-rose-600 dark:text-rose-400/90 font-medium'
-                                        : 'text-slate-400 dark:text-[#64748B]'
+                                        : 'text-slate-500 dark:text-[#64748B]'
                                     }`}
                                   >
-                                    Vence {task.dueDate.slice(5)}
+                                    {dueInfo.label}
                                   </span>
                                 )}
                               </div>
@@ -1170,26 +1202,7 @@ export function KanbanBoard() {
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      if (isCurrentlyActive) {
-                                        stopWorkerTimer(currentUserId);
-                                        addToast(`Cronómetro en pausa para "${task.name}".`, 'info');
-                                      } else {
-                                        startWorkerTimer({
-                                          userId: currentUserId,
-                                          userName: currentMember?.name || user?.name || 'Usuario',
-                                          taskId: task.id,
-                                          taskName: task.name,
-                                          projectId: task.projectId,
-                                          projectName: displayProjectName,
-                                          clientName: displayCompanyName,
-                                          startedAtMs: Date.now(),
-                                          startedAt: Date.now(),
-                                          accumulatedSeconds: runningSeconds,
-                                          isRunning: true,
-                                          currentDurationStr: formatMinutesSexagesimal(liveMinutes),
-                                        });
-                                        addToast(`Cronómetro iniciado en "${task.name}".`, 'success');
-                                      }
+                                      handleToggleTaskTimer(task, displayProjectName, displayCompanyName);
                                     }}
                                     aria-label={isCurrentlyActive ? 'Pausar cronómetro' : 'Iniciar cronómetro'}
                                     title={
@@ -1211,7 +1224,7 @@ export function KanbanBoard() {
                                   </button>
                                 )}
 
-                                {/* Enviar a Revisión (solo En Proceso) */}
+                                {/* Finalizar / Enviar a Revisión (solo En Proceso) */}
                                 {stageId === 'progress' && (
                                   <button
                                     type="button"
@@ -1221,9 +1234,10 @@ export function KanbanBoard() {
                                     }}
                                     aria-label="Finalizar y enviar a revisión"
                                     title="Finalizar tarea y enviar a revisión"
-                                    className="w-7 h-7 rounded-full flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 dark:bg-white/[0.05] dark:hover:bg-white/[0.10] dark:text-slate-300 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30 dark:hover:bg-blue-500/25 transition-colors cursor-pointer"
                                   >
-                                    <Send className="w-3.5 h-3.5" />
+                                    <Check className="w-3.5 h-3.5" />
+                                    <span>Finalizar</span>
                                   </button>
                                 )}
 
@@ -1341,7 +1355,7 @@ export function KanbanBoard() {
             data-tour="btn-new-task"
             type="button"
             onClick={() => setIsExtraordinaryModalOpen(true)}
-            className="bg-blue-700 hover:bg-blue-800 text-white dark:bg-blue-700/80 dark:hover:bg-blue-700 dark:text-slate-100 font-medium text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="bg-blue-800 hover:bg-blue-900 text-white dark:bg-blue-800/90 dark:hover:bg-blue-800 dark:text-slate-100 font-medium text-xs px-3.5 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             title="Registrar una tarea o actividad extraordinaria no vinculada a empresas"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -1441,6 +1455,19 @@ export function KanbanBoard() {
             );
             addToast('Tiempo de la tarea ajustado exitosamente con registro de auditoría.', 'success');
           }}
+          onToggleTimer={
+            activeDetailTaskLive
+              ? () =>
+                  handleToggleTaskTimer(
+                    activeDetailTaskLive,
+                    detailProject?.name || activeDetailTaskLive.projectName || 'Servicio',
+                    detailCompany?.commercialName ||
+                      detailCompany?.name ||
+                      activeDetailTaskLive.companyName ||
+                      'Empresa'
+                  )
+              : undefined
+          }
           onFinalizeTask={() => {
             if (activeDetailTaskLive) {
               handleOpenFinalizeModal(activeDetailTaskLive);

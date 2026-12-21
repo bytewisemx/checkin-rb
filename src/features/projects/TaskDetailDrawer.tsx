@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   X,
   Send,
@@ -8,16 +8,19 @@ import {
   FileEdit,
   ChevronDown,
   ChevronUp,
-  Info,
   CheckCircle2,
   RotateCcw,
-  UserCheck,
+  Clock,
+  Hammer,
+  ClipboardCheck,
+  Play,
+  Pause,
 } from 'lucide-react';
 import type { TaskNode, TaskNote, TeamMember } from '../../types/rayoner';
-import { CompanyLogoBadge } from '../../components/common/CompanyLogoBadge';
 import { formatMinutesSexagesimal } from '../../services/attendanceService';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
+import { formatTaskCode, formatDrawerDueDate } from './taskFormatters';
 
 interface TaskDetailDrawerProps {
   isOpen: boolean;
@@ -31,6 +34,7 @@ interface TaskDetailDrawerProps {
   isCurrentlyActive: boolean;
   activeSecondsRunning?: number;
   onAddNote: (note: { text: string; linkUrl?: string }) => void;
+  onToggleTimer?: () => void;
   onFinalizeTask?: () => void;
   onAdjustTime?: (newMinutes: number, reason: string) => Promise<void> | void;
   canReview?: boolean;
@@ -40,18 +44,38 @@ interface TaskDetailDrawerProps {
   onReassignLead?: (newLeadId: string) => void;
 }
 
+function getInitials(name: string): string {
+  const parts = (name || 'U').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
+
+function getPriorityLabel(priority?: string): { label: string; className: string } {
+  switch ((priority || 'medium').toLowerCase()) {
+    case 'urgent':
+      return { label: 'Urgente', className: 'text-rose-700 dark:text-rose-400/90' };
+    case 'high':
+      return { label: 'Alta', className: 'text-rose-700 dark:text-rose-400/90' };
+    case 'low':
+      return { label: 'Baja', className: 'text-slate-500 dark:text-slate-400' };
+    default:
+      return { label: 'Media', className: 'text-amber-700 dark:text-amber-300/80' };
+  }
+}
+
 export function TaskDetailDrawer({
   isOpen,
   onClose,
   task,
   companyName,
   projectName,
-  companyLogoUrl,
   allocatedMinutes,
   actualMinutes,
   isCurrentlyActive,
   activeSecondsRunning = 0,
   onAddNote,
+  onToggleTimer,
   onFinalizeTask,
   onAdjustTime,
   canReview,
@@ -60,9 +84,9 @@ export function TaskDetailDrawer({
   serviceMembers,
   onReassignLead,
 }: TaskDetailDrawerProps) {
-  const activeCheckin = useCheckinStore((state) => state.activeCheckin);
   const addToast = useCheckinStore((state) => state.addToast);
   const teamMembers = useRayonerStore((state) => state.teamMembers);
+  const projects = useRayonerStore((state) => state.projects);
 
   const [noteText, setNoteText] = useState('');
   const [noteUrl, setNoteUrl] = useState('');
@@ -75,12 +99,57 @@ export function TaskDetailDrawer({
   const [editReason, setEditReason] = useState('');
   const [isSavingAdjustment, setIsSavingAdjustment] = useState(false);
   const [showAdjustmentDetails, setShowAdjustmentDetails] = useState(false);
-  const [showHandoverDetails, setShowHandoverDetails] = useState(true);
 
-  // Estados para devolver avance con observaciones (Encargado / Supervisor / Gerente / Socio)
+  // Estados para devolver avance con observaciones
   const [isReturningReview, setIsReturningReview] = useState(false);
   const [returnReason, setReturnReason] = useState('');
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
+
+  const involvedMembers = useMemo(() => {
+    if (!task) return [];
+    const list: { id: string; name: string; taskRole: 'Ejecutor' | 'Apoyo' | 'Revisor' }[] = [];
+    const seen = new Set<string>();
+
+    const primaryId = task.leadUserId || task.assignedToId || task.assigned_to || '';
+    const primaryMember = teamMembers.find((m) => m.id === primaryId);
+    const primaryName =
+      task.leadUserName || task.assignedToName || primaryMember?.name || 'Colaborador asignado';
+
+    if (primaryId || primaryName) {
+      const key = primaryId || primaryName;
+      seen.add(key);
+      list.push({ id: key, name: primaryName, taskRole: 'Ejecutor' });
+    }
+
+    (task.assignedUserIds || []).forEach((uid) => {
+      if (!uid || seen.has(uid)) return;
+      seen.add(uid);
+      const m = teamMembers.find((item) => item.id === uid);
+      if (m) {
+        list.push({ id: uid, name: m.name, taskRole: 'Apoyo' });
+      }
+    });
+
+    const project = projects.find((p) => p.id === task.projectId);
+    const reviewerId =
+      (task as any).reviewedBy?.uid ||
+      project?.leadUserId ||
+      (Array.isArray(project?.serviceLeadIds) ? project?.serviceLeadIds[0] : '');
+    const reviewerName =
+      (task as any).reviewedBy?.name ||
+      teamMembers.find((m) => m.id === reviewerId)?.name ||
+      '';
+
+    if (reviewerName && !seen.has(reviewerId || reviewerName)) {
+      list.push({
+        id: reviewerId || reviewerName,
+        name: reviewerName,
+        taskRole: 'Revisor',
+      });
+    }
+
+    return list;
+  }, [task, teamMembers, projects]);
 
   if (!isOpen || !task) return null;
 
@@ -90,14 +159,63 @@ export function TaskDetailDrawer({
     allocatedMinutes > 0
       ? Math.round((totalDisplayActualMinutes / allocatedMinutes) * 100)
       : 0;
+  const isOverBudget = allocatedMinutes > 0 && totalDisplayActualMinutes > allocatedMinutes;
 
-  // Horas sin asignar en la jornada general (informativo de referencia)
-  const shiftElapsedMinutes = activeCheckin?.checkInTimeMs
-    ? Math.floor((Date.now() - activeCheckin.checkInTimeMs) / 60000)
-    : activeCheckin?.workdayTotalSeconds
-      ? Math.floor(activeCheckin.workdayTotalSeconds / 60)
-      : (activeCheckin?.totalDurationMinutes || 0);
-  const unassignedShiftMinutes = Math.max(0, shiftElapsedMinutes - totalDisplayActualMinutes);
+  const taskCode = formatTaskCode(task.activityNumber, 1);
+  const priorityInfo = getPriorityLabel(task.priority);
+  const isCompleted = task.status === 'completed' || task.reviewStatus === 'lead_reviewed';
+  const isInReview = task.status === 'review';
+  const isInProgress =
+    task.status === 'progress' || task.status === 'in_progress' || isCurrentlyActive;
+
+  const readableDueText = formatDrawerDueDate(task.dueDate, isCompleted);
+  const notesList: TaskNote[] = Array.isArray(task.notes) ? task.notes : [];
+  const handoversList = Array.isArray(task.handoverHistory) ? task.handoverHistory : [];
+
+  const statusIconNode = (() => {
+    if (isCompleted) {
+      return (
+        <span
+          title={task.reviewStatus === 'lead_reviewed' ? 'Revisión Finalizada' : 'Finalizada'}
+          className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400"
+        >
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+          <span>{task.reviewStatus === 'lead_reviewed' ? 'Revisión Finalizada' : 'Finalizada'}</span>
+        </span>
+      );
+    }
+    if (isInReview) {
+      return (
+        <span
+          title="En Revisión"
+          className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300"
+        >
+          <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
+          <span>En Revisión</span>
+        </span>
+      );
+    }
+    if (isInProgress) {
+      return (
+        <span
+          title="En Proceso"
+          className="inline-flex items-center gap-1 text-xs text-blue-700 dark:text-blue-400"
+        >
+          <Hammer className="w-3.5 h-3.5 shrink-0" />
+          <span>En Proceso</span>
+        </span>
+      );
+    }
+    return (
+      <span
+        title="Pendiente"
+        className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400"
+      >
+        <Clock className="w-3.5 h-3.5 shrink-0" />
+        <span>Pendiente</span>
+      </span>
+    );
+  })();
 
   const handleSubmitNote = (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,184 +261,162 @@ export function TaskDetailDrawer({
     }
   };
 
-  const notesList: TaskNote[] = Array.isArray(task.notes) ? task.notes : [];
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/40 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-end bg-slate-900/35 backdrop-blur-xs animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="h-full w-full max-w-xl bg-white dark:bg-[#0B111E] border-l border-slate-200 dark:border-slate-800 p-6 shadow-2xl flex flex-col justify-between overflow-y-auto animate-slide-left text-slate-900 dark:text-slate-100"
+        className="w-full max-w-lg bg-white dark:bg-[#0B111E] border-l border-slate-200 dark:border-slate-800 shadow-2xl h-full flex flex-col overflow-hidden animate-slide-left text-slate-900 dark:text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cabecera del Drawer */}
-        <div className="space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3 min-w-0">
-              <CompanyLogoBadge
-                name={companyName}
-                logoUrl={companyLogoUrl}
-                size="md"
-                className="mt-1 shrink-0"
-              />
-              <div className="space-y-1 min-w-0">
-                <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-sky-400 block">
-                  Expediente de Tarea
+        {/* Cabecera limpia fija */}
+        <div className="flex-shrink-0 px-6 py-5 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-2 min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="font-mono text-[11px] font-medium text-slate-400 dark:text-slate-500 tracking-wide">
+                  {taskCode}
                 </span>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
-                  {task.title || task.name}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {companyName} • {projectName}
-                </p>
+                <span className="text-slate-300 dark:text-slate-700">·</span>
+                {statusIconNode}
+                <span className="text-slate-300 dark:text-slate-700">·</span>
+                <span className={`text-xs font-medium ${priorityInfo.className}`}>
+                  Prioridad {priorityInfo.label}
+                </span>
+                {isCurrentlyActive && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300">
+                    En vivo
+                  </span>
+                )}
               </div>
+
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                {task.title || task.name}
+              </h3>
+
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {companyName} · {projectName}
+              </p>
             </div>
 
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar detalle"
-              className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-md transition-colors cursor-pointer"
+              className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
+        </div>
 
-          {/* ============================================================ */}
-          {/* DESGLOSE CLARO DE HORAS Y BOTÓN MODIFICAR TIEMPO */}
-          {/* ============================================================ */}
-          <div className={`p-4 rounded-xl border transition-all space-y-3 ${isCurrentlyActive
-              ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-600/40'
-              : 'bg-slate-50 dark:bg-[#0D1320] border-slate-200 dark:border-slate-800/80'
-            }`}>
-            <div className="flex items-center justify-between text-xs pb-1 border-b border-slate-200/60 dark:border-slate-700/60">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-700 dark:text-slate-300">
-                  Desglose de Horas Invertidas
+        {/* Cuerpo con scroll fluido */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+          {/* 1. Bloque de Progreso y Tiempo (Franja plana, sin cajas dentro de cajas) */}
+          <div className="bg-slate-50 dark:bg-white/[0.03] rounded-xl p-4 space-y-3.5">
+            <div className="flex items-baseline justify-between gap-3 flex-wrap">
+              <div>
+                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
+                  Tiempo ejercido vs presupuestado
                 </span>
-                {isCurrentlyActive && (
-                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-700 text-white">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    En curso ahora
+                <div className="mt-1 flex items-baseline gap-2 tabular-nums">
+                  <span className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                    {formatMinutesSexagesimal(totalDisplayActualMinutes)}
                   </span>
-                )}
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    /{' '}
+                    {allocatedMinutes > 0
+                      ? formatMinutesSexagesimal(allocatedMinutes)
+                      : 'Sin estimación'}
+                  </span>
+                  {allocatedMinutes > 0 && (
+                    <span
+                      className={`text-xs font-medium ${
+                        isOverBudget
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      ({percentConsumed}%)
+                    </span>
+                  )}
+                </div>
               </div>
 
-              {/* Botón Modificar Tiempo Invertido */}
               {onAdjustTime && !isEditingTime && (
                 <button
                   type="button"
                   onClick={handleOpenEditTime}
-                  className="border border-blue-300 text-blue-800 hover:bg-blue-50 dark:border-blue-700 dark:text-sky-300 dark:hover:bg-blue-950/40 text-xs font-semibold px-3 py-1 rounded-lg transition-colors cursor-pointer"
+                  className="text-xs font-medium text-blue-800 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-200 hover:underline transition-colors cursor-pointer"
                 >
-                  Modificar Tiempo Invertido
+                  Ajustar tiempo manualmente
                 </button>
               )}
             </div>
 
-            {/* Cuadrícula de Desglose de Horas */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-
-              {/* 1. Tiempo registrado por cronómetro */}
-              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold uppercase tracking-wider">
-                  Cronometrado Directo
-                </span>
-                <span className="text-sm font-bold text-slate-900 dark:text-white tabular-nums block mt-0.5">
-                  {formatMinutesSexagesimal(actualMinutes)}
-                </span>
-              </div>
-
-              {/* 2. Horas sin asignar en la jornada (Referencia) */}
-              <div className="p-2.5 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold uppercase tracking-wider flex items-center gap-1">
-                  <span>Sin Asignar (Jornada)</span>
-                  <span title="Tiempo de jornada general no vinculado a tareas específicas">
-                    <Info className="w-3 h-3 text-slate-400 cursor-help" />
-                  </span>
-                </span>
-                <span className="text-sm font-bold text-slate-600 dark:text-slate-300 tabular-nums block mt-0.5">
-                  {formatMinutesSexagesimal(unassignedShiftMinutes)}
-                </span>
-              </div>
-
-              {/* 3. Tiempo Total Contabilizado en la Tarea */}
-              <div className="p-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900">
-                <span className="text-[10px] text-blue-800 dark:text-sky-300 block font-bold uppercase tracking-wider">
-                  Total Contabilizado
-                </span>
-                <span className="text-sm font-bold text-blue-950 dark:text-white tabular-nums block mt-0.5">
-                  {formatMinutesSexagesimal(totalDisplayActualMinutes)}
-                </span>
-              </div>
-
+            <div className="w-full bg-slate-200/80 dark:bg-white/[0.08] rounded-full h-1.5 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  isOverBudget ? 'bg-rose-500' : 'bg-blue-800 dark:bg-blue-500'
+                }`}
+                style={{ width: `${Math.min(100, Math.max(percentConsumed || 0, 3))}%` }}
+              />
             </div>
 
-            {/* Barra de Progreso y Presupuesto */}
-            <div className="space-y-1.5 pt-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span>Avance frente al presupuesto estimado:</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                  {formatMinutesSexagesimal(totalDisplayActualMinutes)}{' '}
-                  <span className="text-slate-400 font-normal">
-                    / {allocatedMinutes > 0 ? formatMinutesSexagesimal(allocatedMinutes) : 'Sin estimación'}
-                  </span>
-                  {' '}({percentConsumed}%)
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pt-0.5">
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>{readableDueText}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>
+                  {task.locationMode === 'client_site'
+                    ? `Cliente${task.locationAddress ? ` (${task.locationAddress})` : ''}`
+                    : 'Oficina'}
                 </span>
-              </div>
-
-              <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${percentConsumed > 100
-                      ? 'bg-rose-600'
-                      : 'bg-blue-700 dark:bg-sky-400'
-                    }`}
-                  style={{ width: `${Math.min(100, percentConsumed || 4)}%` }}
-                />
-              </div>
+              </span>
             </div>
 
-            {/* ============================================================ */}
-            {/* ETIQUETA OBLIGATORIA: Modificado de manera manual */}
-            {/* ============================================================ */}
+            {/* Indicador discreto de ajuste manual */}
             {task.isManuallyModified && task.manualAdjustment && (
-              <div className="mt-2 p-2.5 rounded-lg bg-blue-50/90 dark:bg-slate-800/90 border border-blue-200 dark:border-blue-900/60 text-xs space-y-1.5">
+              <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] text-xs space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center gap-1.5 font-bold text-blue-900 dark:text-sky-300 text-[11px]">
-                    <FileEdit className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400 shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
+                    <FileEdit className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                     <span>Modificado de manera manual</span>
-                  </div>
+                  </span>
                   <button
                     type="button"
                     onClick={() => setShowAdjustmentDetails(!showAdjustmentDetails)}
-                    className="text-[10px] font-semibold text-blue-700 dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                    className="text-[11px] font-medium text-blue-800 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                   >
-                    <span>{showAdjustmentDetails ? 'Ocultar detalle' : 'Ver detalle'}</span>
-                    {showAdjustmentDetails ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    <span>{showAdjustmentDetails ? 'Ocultar' : 'Ver motivo'}</span>
+                    {showAdjustmentDetails ? (
+                      <ChevronUp className="w-3 h-3" />
+                    ) : (
+                      <ChevronDown className="w-3 h-3" />
+                    )}
                   </button>
                 </div>
 
                 {showAdjustmentDetails && (
-                  <div className="pt-2 border-t border-blue-200/60 dark:border-slate-700 space-y-1 text-[11px] text-slate-700 dark:text-slate-300 leading-snug">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Tiempo original:</span>
-                      <span className="font-semibold tabular-nums">
-                        {formatMinutesSexagesimal(Math.round(task.manualAdjustment.previousSeconds / 60))}
+                  <div className="text-[11px] text-slate-600 dark:text-slate-400 space-y-1 pt-1">
+                    <div className="flex justify-between tabular-nums">
+                      <span>Original → Ajustado:</span>
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                        {formatMinutesSexagesimal(
+                          Math.round(task.manualAdjustment.previousSeconds / 60)
+                        )}{' '}
+                        →{' '}
+                        {formatMinutesSexagesimal(
+                          Math.round(task.manualAdjustment.adjustedSeconds / 60)
+                        )}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Tiempo ajustado:</span>
-                      <span className="font-semibold text-blue-800 dark:text-sky-300 tabular-nums">
-                        {formatMinutesSexagesimal(Math.round(task.manualAdjustment.adjustedSeconds / 60))}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Modificado por:</span>
-                      <span className="font-semibold">{task.manualAdjustment.modifiedByName}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Fecha de modificación:</span>
+                      <span>Por: {task.manualAdjustment.modifiedByName}</span>
                       <span className="tabular-nums">
                         {new Date(task.manualAdjustment.modifiedAt).toLocaleString('es-MX', {
                           day: '2-digit',
@@ -330,125 +426,20 @@ export function TaskDetailDrawer({
                         })}
                       </span>
                     </div>
-                    <div className="pt-1">
-                      <span className="text-slate-500 block">Motivo:</span>
-                      <p className="italic text-slate-800 dark:text-slate-200 mt-0.5 bg-white dark:bg-slate-900 p-1.5 rounded border border-slate-200 dark:border-slate-700">
-                        "{task.manualAdjustment.reason}"
-                      </p>
-                    </div>
+                    <p className="italic text-slate-700 dark:text-slate-300">
+                      "{task.manualAdjustment.reason}"
+                    </p>
                   </div>
                 )}
               </div>
             )}
 
-            {/* ============================================================ */}
-            {/* DESGLOSE HISTÓRICO PROTEGIDO POR COLABORADOR (hoursByUser) */}
-            {/* ============================================================ */}
-            {task.hoursByUser &&
-              Object.entries(task.hoursByUser).filter(([, h]) => Number(h) > 0).length > 1 && (
-                <div className="mt-2 p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                    Historial Protegido por Colaborador
-                  </span>
-                  <div className="space-y-1">
-                    {Object.entries(task.hoursByUser)
-                      .filter(([, h]) => Number(h) > 0)
-                      .map(([uid, h]) => {
-                        const memberName =
-                          teamMembers.find((m) => m.id === uid)?.name || uid;
-                        return (
-                          <div key={uid} className="flex items-center justify-between">
-                            <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
-                              {memberName}
-                            </span>
-                            <span className="font-bold text-slate-900 dark:text-white tabular-nums">
-                              {Number(h).toFixed(2)}h
-                            </span>
-                          </div>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
-
-            {/* ============================================================ */}
-            {/* BADGE DISCRETO E HISTORIAL DE RELEVOS (Relevo aplicado) */}
-            {/* ============================================================ */}
-            {Array.isArray(task.handoverHistory) && task.handoverHistory.length > 0 && (
-              <div className="mt-2 p-3 rounded-xl bg-blue-50/80 dark:bg-slate-800/90 border border-blue-200 dark:border-blue-900/60 text-xs space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-700 text-white">
-                      Relevo aplicado
-                    </span>
-                    <span className="text-[11px] font-semibold text-blue-900 dark:text-sky-300">
-                      {task.handoverHistory.length === 1
-                        ? '1 traspaso registrado'
-                        : `${task.handoverHistory.length} traspasos registrados`}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowHandoverDetails((prev) => !prev)}
-                    className="text-[10px] font-semibold text-blue-700 dark:text-sky-400 hover:underline flex items-center gap-0.5 cursor-pointer"
-                  >
-                    <span>{showHandoverDetails ? 'Ocultar historial' : 'Ver historial'}</span>
-                    {showHandoverDetails ? (
-                      <ChevronUp className="w-3 h-3" />
-                    ) : (
-                      <ChevronDown className="w-3 h-3" />
-                    )}
-                  </button>
-                </div>
-
-                {showHandoverDetails && (
-                  <div className="pt-2 border-t border-blue-200/70 dark:border-slate-700 space-y-2">
-                    {task.handoverHistory.map((hEntry) => (
-                      <div
-                        key={hEntry.handoverId}
-                        className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-blue-100 dark:border-slate-700 space-y-1 text-[11px]"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="font-bold text-slate-900 dark:text-white">
-                            De: {hEntry.fromUserName} → Para: {hEntry.toUserName}
-                          </span>
-                          <span className="text-[10px] text-slate-500 tabular-nums">
-                            {new Date(hEntry.date).toLocaleString('es-MX', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-                        {typeof hEntry.frozenOutgoingHours === 'number' &&
-                          hEntry.frozenOutgoingHours > 0 && (
-                            <div className="text-[10px] text-blue-800 dark:text-sky-300 font-medium">
-                              Horas históricas protegidas de {hEntry.fromUserName}:{' '}
-                              <span className="font-bold tabular-nums">
-                                {hEntry.frozenOutgoingHours.toFixed(2)}h
-                              </span>
-                            </div>
-                          )}
-                        <p className="text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-2 rounded border border-slate-200/80 dark:border-slate-700 leading-snug">
-                          {hEntry.notes}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ============================================================ */}
-            {/* FORMULARIO DE AJUSTE MANUAL DE TIEMPO */}
-            {/* ============================================================ */}
+            {/* Formulario inline para ajuste manual */}
             {isEditingTime && (
-              <div className="mt-3 p-3.5 bg-white dark:bg-slate-900 rounded-xl border border-blue-300 dark:border-blue-700 shadow-sm space-y-3">
+              <div className="pt-3 border-t border-slate-200/80 dark:border-white/[0.08] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-blue-900 dark:text-sky-300 uppercase tracking-wider">
-                    Captura de Tiempo Real Invertido
+                  <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
+                    Ajustar tiempo invertido
                   </span>
                   <button
                     type="button"
@@ -461,20 +452,19 @@ export function TaskDetailDrawer({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
                       Horas
                     </label>
                     <input
                       type="number"
                       min="0"
                       value={editHours}
-                      onChange={(e) => setEditHours(Math.max(0, parseInt(e.target.value) || 0))}
-                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold tabular-nums"
+                      onChange={(e) => setEditHours(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium tabular-nums outline-none focus:border-blue-700"
                     />
                   </div>
-
                   <div>
-                    <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
                       Minutos
                     </label>
                     <input
@@ -482,15 +472,17 @@ export function TaskDetailDrawer({
                       min="0"
                       max="59"
                       value={editMins}
-                      onChange={(e) => setEditMins(Math.min(59, Math.max(0, parseInt(e.target.value) || 0)))}
-                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold tabular-nums"
+                      onChange={(e) =>
+                        setEditMins(Math.min(59, Math.max(0, parseInt(e.target.value, 10) || 0)))
+                      }
+                      className="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-medium tabular-nums outline-none focus:border-blue-700"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Motivo del Ajuste (Obligatorio) *
+                  <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+                    Motivo del ajuste *
                   </label>
                   <textarea
                     rows={2}
@@ -498,15 +490,15 @@ export function TaskDetailDrawer({
                     placeholder="Ej. Olvidé cambiar de actividad en el cronómetro al revisar balanza..."
                     value={editReason}
                     onChange={(e) => setEditReason(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white resize-none outline-none focus:ring-1 focus:ring-blue-600"
+                    className="w-full px-2.5 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white resize-none outline-none focus:border-blue-700"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setIsEditingTime(false)}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
                   >
                     Cancelar
                   </button>
@@ -514,312 +506,352 @@ export function TaskDetailDrawer({
                     type="button"
                     disabled={isSavingAdjustment || !editReason.trim()}
                     onClick={handleSaveAdjustment}
-                    className="px-4 py-1.5 text-xs font-semibold bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white rounded-lg shadow-sm transition-all cursor-pointer"
+                    className="px-3.5 py-1.5 text-xs font-medium bg-blue-800 hover:bg-blue-900 disabled:opacity-50 text-white rounded-lg transition-colors cursor-pointer"
                   >
-                    {isSavingAdjustment ? 'Guardando...' : 'Guardar Tiempo Ajustado'}
+                    {isSavingAdjustment ? 'Guardando...' : 'Guardar ajuste'}
                   </button>
                 </div>
               </div>
             )}
 
-          </div>
-        </div>
-
-        {/* Metadatos de la Tarea y Responsable de Actividad */}
-        <div className="grid grid-cols-2 gap-3.5 my-3 text-xs border-y border-slate-200 dark:border-slate-800/80 py-3.5">
-          <div>
-            <span className="text-xs text-slate-400 block mb-1">
-              Responsable de Actividad
-            </span>
-            <span className="font-bold text-blue-900 dark:text-sky-300 flex items-center gap-1.5 truncate">
-              <span className="truncate">
-                {task.leadUserName || task.assignedToName || 'Colaborador asignado'}
-              </span>
-            </span>
-          </div>
-
-          <div>
-            <span className="text-xs text-slate-400 block mb-1">
-              Fase y Perfil
-            </span>
-            <span className="font-medium text-slate-800 dark:text-slate-200">
-              {(task as any).fase || 'Operativa'} • {(task as any).perfilSugerido || 'Staff'}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-xs text-slate-400 block mb-1">
-              Ubicación Asignada
-            </span>
-            <span className="font-medium text-slate-800 dark:text-slate-200 flex items-center gap-1.5 truncate">
-              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span className="truncate">
-                {task.locationMode === 'client_site'
-                  ? `Oficina de Cliente${task.locationAddress ? ` (${task.locationAddress})` : ''}`
-                  : 'En Oficina (Despacho)'}
-              </span>
-            </span>
+            {/* Desglose multi-colaborador si aplica */}
+            {task.hoursByUser &&
+              Object.entries(task.hoursByUser).filter(([, h]) => Number(h) > 0).length > 1 && (
+                <div className="pt-2 border-t border-slate-200/70 dark:border-white/[0.06] space-y-1 text-[11px]">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400 block">
+                    Horas por colaborador
+                  </span>
+                  {Object.entries(task.hoursByUser)
+                    .filter(([, h]) => Number(h) > 0)
+                    .map(([uid, h]) => {
+                      const memberName = teamMembers.find((m) => m.id === uid)?.name || uid;
+                      return (
+                        <div key={uid} className="flex items-center justify-between">
+                          <span className="text-slate-600 dark:text-slate-300 truncate">
+                            {memberName}
+                          </span>
+                          <span className="font-medium text-slate-900 dark:text-white tabular-nums">
+                            {Number(h).toFixed(2)}h
+                          </span>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
           </div>
 
-          <div>
-            <span className="text-xs text-slate-400 block mb-1">
-              Prioridad
-            </span>
-            <span className="font-medium text-slate-800 dark:text-slate-200 capitalize">
-              {task.priority === 'urgent'
-                ? 'Urgente'
-                : task.priority === 'high'
-                  ? 'Alta'
-                  : task.priority === 'low'
-                    ? 'Baja'
-                    : 'Media'}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-xs text-slate-400 block mb-1">
-              Fecha Límite
-            </span>
-            <span className="text-slate-800 dark:text-slate-200 flex items-center gap-1.5 tabular-nums">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{task.dueDate || 'No definida'}</span>
-            </span>
-          </div>
-
-          <div>
-            <span className="text-xs text-slate-400 block mb-1">
-              Estado de Flujo
-            </span>
-            <span className="font-medium text-slate-800 dark:text-slate-200 capitalize">
-              {task.status === 'completed'
-                ? 'Finalizada'
-                : task.status === 'review'
-                  ? 'En Revisión (Supervisor)'
-                  : task.status === 'progress' || task.status === 'in_progress'
-                    ? 'En Proceso'
-                    : 'Nueva Tarea Asignada'}
-            </span>
-          </div>
-        </div>
-
-        {/* Descripción de la Tarea si existe */}
-        {task.description && (
-          <div className="mb-3 text-xs bg-slate-50 dark:bg-[#0D1320] p-3 rounded-md border border-slate-200/80 dark:border-slate-800">
-            <span className="text-xs text-slate-400 block mb-1">
-              Descripción / Alcance
-            </span>
-            <p className="text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-              {task.description}
-            </p>
-          </div>
-        )}
-
-        {/* Panel de Reasignación de Responsable dentro del Servicio (Encargado / Supervisor / Gerente / Socio) */}
-        {canReview && serviceMembers && serviceMembers.length > 0 && onReassignLead && (
-          <div className="mb-3 p-3 rounded-lg bg-slate-50 dark:bg-[#0D1320] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-semibold">
-              <UserCheck className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400 shrink-0" />
-              <span>Responsable de la actividad:</span>
+          {/* 2. Responsables e Involucrados */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Responsables e involucrados
+              </h4>
+              {((task as any).fase || (task as any).perfilSugerido) && (
+                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                  {(task as any).fase || 'Operativa'} · {(task as any).perfilSugerido || 'Staff'}
+                </span>
+              )}
             </div>
-            <select
-              value={task.leadUserId || task.assignedToId || task.assigned_to || ''}
-              onChange={(e) => {
-                if (e.target.value) onReassignLead(e.target.value);
-              }}
-              className="px-2.5 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-blue-700 cursor-pointer"
-            >
-              <option value="">-- Sin asignar --</option>
-              {serviceMembers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.roleTitle || m.role || 'Colaborador'})
-                </option>
+
+            <div className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+              {involvedMembers.map((person) => (
+                <div key={person.id} className="py-2 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 text-[10px] font-medium flex items-center justify-center shrink-0">
+                      {getInitials(person.name)}
+                    </div>
+                    <span className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">
+                      {person.name}
+                    </span>
+                  </div>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 shrink-0">
+                    {person.taskRole}
+                  </span>
+                </div>
               ))}
-            </select>
-          </div>
-        )}
-
-        {/* Alerta de Retorno por Encargado / Supervisor */}
-        {(task.status === 'review' || task.status === 'progress' || task.status === 'in_progress') && task.supervisorReviewNote && (
-          <div className="mb-3 p-3 rounded-md border-l-2 border-amber-500 bg-amber-50/70 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200 space-y-1">
-            <span className="font-bold block">Observación de Revisión / Devolución:</span>
-            <p className="text-xs leading-relaxed">{task.supervisorReviewNote}</p>
-          </div>
-        )}
-
-        {/* Formulario Inline para Devolver Avance con Observaciones */}
-        {isReturningReview && canReview && onReturnReview && (
-          <div className="mb-3 p-3.5 rounded-xl border border-blue-300 dark:border-blue-700 bg-blue-50/40 dark:bg-slate-900 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                Devolver Avance para Corrección
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsReturningReview(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
             </div>
-            <textarea
-              rows={2}
-              value={returnReason}
-              onChange={(e) => setReturnReason(e.target.value)}
-              placeholder="Indica qué ajustes o papeles de trabajo (PT) se requieren antes de aprobar..."
-              className="w-full text-xs bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg p-2 text-slate-900 dark:text-white outline-none focus:border-blue-700 resize-none"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsReturningReview(false)}
-                className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={isSubmittingReturn || !returnReason.trim()}
-                onClick={async () => {
-                  if (!returnReason.trim()) return;
-                  setIsSubmittingReturn(true);
-                  try {
-                    await onReturnReview(returnReason.trim());
-                    setReturnReason('');
-                    setIsReturningReview(false);
-                  } finally {
-                    setIsSubmittingReturn(false);
-                  }
-                }}
-                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-50 rounded-md cursor-pointer"
-              >
-                {isSubmittingReturn ? 'Devolviendo...' : 'Confirmar Devolución'}
-              </button>
-            </div>
-          </div>
-        )}
 
-        {/* Tarea con Revisión Finalizada */}
-        {task.reviewStatus === 'lead_reviewed' && (
-          <div className="mb-3 p-3.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 text-xs space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Revisión Finalizada</span>
+            {canReview && serviceMembers && serviceMembers.length > 0 && onReassignLead && (
+              <div className="pt-1 flex items-center justify-between gap-3 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 shrink-0">
+                  Reasignar ejecutor:
+                </span>
+                <select
+                  value={task.leadUserId || task.assignedToId || task.assigned_to || ''}
+                  onChange={(e) => {
+                    if (e.target.value) onReassignLead(e.target.value);
+                  }}
+                  className="px-2.5 py-1.5 text-xs bg-slate-100/80 dark:bg-white/[0.04] border border-transparent focus:border-slate-300 dark:focus:border-slate-700 rounded-lg font-medium text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
+                >
+                  <option value="">-- Sin asignar --</option>
+                  {serviceMembers.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.roleTitle || m.role || 'Colaborador'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* 3. Descripción / Papel de Trabajo / Observaciones */}
+          {(task.description ||
+            (task as any).papelTrabajo ||
+            ((task.status === 'review' || task.status === 'progress' || task.status === 'in_progress') &&
+              task.supervisorReviewNote)) && (
+            <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <h4 className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Descripción y papel de trabajo
+              </h4>
+
+              {task.description && (
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
+                  {task.description}
+                </p>
+              )}
+
+              {(task as any).papelTrabajo && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Papel de trabajo: <span className="text-slate-700 dark:text-slate-200">{(task as any).papelTrabajo}</span>
+                </p>
+              )}
+
+              {(task.status === 'review' || task.status === 'progress' || task.status === 'in_progress') &&
+                task.supervisorReviewNote && (
+                  <div className="border-l-2 border-amber-500/80 pl-3 py-1 text-xs text-amber-800 dark:text-amber-300 space-y-0.5">
+                    <span className="font-medium block">Observación de devolución</span>
+                    <p className="leading-relaxed">{task.supervisorReviewNote}</p>
+                  </div>
+                )}
             </div>
-            <p className="text-slate-600 dark:text-slate-300">
-              Aprobado por: <span className="font-semibold text-slate-800 dark:text-white">{(task as any).reviewedBy?.name || 'Supervisor'}</span> ({(task as any).reviewedBy?.role || 'supervisor'})
-              {(task as any).reviewedAt ? ` • ${new Date((task as any).reviewedAt).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
-            </p>
-            {(task as any).reviewNotes && (
-              <p className="text-slate-700 dark:text-slate-200 italic mt-1 bg-white/60 dark:bg-slate-900/40 p-2 rounded border border-emerald-100 dark:border-emerald-900">
-                "{(task as any).reviewNotes}"
+          )}
+
+          {/* Formulario Inline para Devolver Avance */}
+          {isReturningReview && canReview && onReturnReview && (
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/[0.03] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-900 dark:text-white">
+                  Devolver avance para corrección
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsReturningReview(false)}
+                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <textarea
+                rows={2}
+                value={returnReason}
+                onChange={(e) => setReturnReason(e.target.value)}
+                placeholder="Indica qué ajustes o papeles de trabajo se requieren antes de aprobar..."
+                className="w-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-slate-900 dark:text-white outline-none focus:border-blue-700 resize-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsReturningReview(false)}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] rounded-lg cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubmittingReturn || !returnReason.trim()}
+                  onClick={async () => {
+                    if (!returnReason.trim()) return;
+                    setIsSubmittingReturn(true);
+                    try {
+                      await onReturnReview(returnReason.trim());
+                      setReturnReason('');
+                      setIsReturningReview(false);
+                    } finally {
+                      setIsSubmittingReturn(false);
+                    }
+                  }}
+                  className="px-3.5 py-1.5 text-xs font-medium text-white bg-blue-800 hover:bg-blue-900 disabled:opacity-50 rounded-lg cursor-pointer"
+                >
+                  {isSubmittingReturn ? 'Devolviendo...' : 'Confirmar devolución'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 4. Notas e Historial de Movimientos y Revisión */}
+          <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <h4 className="text-xs font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Historial de movimientos y notas ({notesList.length})
+            </h4>
+
+            <form onSubmit={handleSubmitNote} className="space-y-2">
+              <textarea
+                rows={2}
+                required
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="Agrega una nota de avance o evidencia..."
+                className="w-full text-xs bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] text-slate-900 dark:text-slate-100 p-2.5 rounded-lg outline-none focus:border-slate-300 dark:focus:border-slate-700 resize-none"
+              />
+              <div className="flex items-center gap-2">
+                <input
+                  type="url"
+                  value={noteUrl}
+                  onChange={(e) => setNoteUrl(e.target.value)}
+                  placeholder="Enlace de evidencia (opcional)"
+                  className="flex-1 text-xs bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] text-slate-900 dark:text-slate-100 px-2.5 py-1.5 rounded-lg outline-none focus:border-slate-300 dark:focus:border-slate-700"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !noteText.trim()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-white/[0.08] dark:hover:bg-white/[0.14] disabled:opacity-40 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer"
+                >
+                  <Send className="w-3 h-3" />
+                  <span>Registrar</span>
+                </button>
+              </div>
+            </form>
+
+            {/* Línea de tiempo vertical minimalista */}
+            {(task.reviewStatus === 'lead_reviewed' || handoversList.length > 0 || notesList.length > 0) ? (
+              <div className="border-l border-slate-200 dark:border-slate-800 pl-4 space-y-4 ml-1">
+                {task.reviewStatus === 'lead_reviewed' && (
+                  <div className="relative space-y-1">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 absolute -left-[20.5px] top-1.5 ring-4 ring-white dark:ring-[#0B111E]" />
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                        Revisión Finalizada
+                      </span>
+                      {(task as any).reviewedAt && (
+                        <span className="text-[11px] text-slate-400 tabular-nums">
+                          {new Date((task as any).reviewedAt).toLocaleString('es-MX', {
+                            day: '2-digit',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      Aprobado por {(task as any).reviewedBy?.name || 'Supervisor'} (
+                      {(task as any).reviewedBy?.role || 'supervisor'})
+                    </p>
+                    {(task as any).reviewNotes && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 italic">
+                        "{(task as any).reviewNotes}"
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {handoversList.map((hEntry) => (
+                  <div key={hEntry.handoverId} className="relative space-y-1">
+                    <span className="w-2 h-2 rounded-full bg-blue-700 absolute -left-[20.5px] top-1.5 ring-4 ring-white dark:ring-[#0B111E]" />
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                        Relevo: {hEntry.fromUserName} → {hEntry.toUserName}
+                      </span>
+                      <span className="text-[11px] text-slate-400 tabular-nums">
+                        {new Date(hEntry.date).toLocaleString('es-MX', {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {hEntry.notes}
+                    </p>
+                  </div>
+                ))}
+
+                {notesList.map((note) => (
+                  <div key={note.id} className="relative space-y-1">
+                    <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 absolute -left-[20.5px] top-1.5 ring-4 ring-white dark:ring-[#0B111E]" />
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                        {note.authorName}
+                        {note.authorRole ? (
+                          <span className="font-normal text-slate-400"> · {note.authorRole}</span>
+                        ) : null}
+                      </span>
+                      <span className="text-[11px] text-slate-400 tabular-nums">
+                        {new Date(note.createdAt).toLocaleString('es-MX', {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
+                      {note.text}
+                    </p>
+                    {note.linkUrl && (
+                      <a
+                        href={note.linkUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-blue-700 dark:text-blue-400 hover:underline"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        <span>Ver enlace de evidencia</span>
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                Sin movimientos o notas registradas todavía.
               </p>
             )}
           </div>
-        )}
-
-        {/* Bitácora de Avances y Notas de Seguimiento */}
-        <div className="flex-1 flex flex-col min-h-0 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Bitácora de Avances y Evidencias ({notesList.length})
-            </span>
-          </div>
-
-          {/* Formulario para Agregar Nota / Evidencia */}
-          <form onSubmit={handleSubmitNote} className="space-y-2 bg-slate-50 dark:bg-[#0D1320] p-3 rounded-md border border-slate-200 dark:border-slate-800">
-            <textarea
-              rows={2}
-              required
-              value={noteText}
-              onChange={(e) => setNoteText(e.target.value)}
-              placeholder="Escribe un avance, observación o resumen del trabajo realizado..."
-              className="w-full text-xs bg-white dark:bg-[#101726] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 p-2.5 rounded-md outline-none focus:border-blue-700 resize-none"
-            />
-            <div className="flex items-center gap-2">
-              <input
-                type="url"
-                value={noteUrl}
-                onChange={(e) => setNoteUrl(e.target.value)}
-                placeholder="Enlace de evidencia (Drive, OneDrive, PR... opcional)"
-                className="flex-1 text-xs bg-white dark:bg-[#101726] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 rounded-md outline-none focus:border-blue-700"
-              />
-              <button
-                type="submit"
-                disabled={isSubmitting || !noteText.trim()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white text-xs font-medium rounded-md transition-colors cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Registrar</span>
-              </button>
-            </div>
-          </form>
-
-          {/* Lista de Notas Históricas */}
-          <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-            {notesList.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-400">
-                No hay notas registradas en esta bitácora aún.
-              </div>
-            ) : (
-              notesList.map((note) => (
-                <div
-                  key={note.id}
-                  className="p-3 rounded-md border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#101726] space-y-1.5 text-xs"
-                >
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">
-                      {note.authorName} {note.authorRole ? `(${note.authorRole})` : ''}
-                    </span>
-                    <span className="text-xs tabular-nums">
-                      {new Date(note.createdAt).toLocaleString('es-MX', {
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                  </div>
-                  <p className="text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
-                    {note.text}
-                  </p>
-                  {note.linkUrl && (
-                    <a
-                      href={note.linkUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-blue-700 dark:text-sky-400 hover:underline pt-0.5"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      <span>Ver enlace de evidencia</span>
-                    </a>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
         </div>
 
-        {/* Footer con Acciones */}
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        {/* Pie fijo */}
+        <div className="flex-shrink-0 px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-white/[0.02] flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
           >
             Cerrar
           </button>
 
           <div className="flex items-center gap-2 flex-wrap justify-end">
-            {onFinalizeTask && task.status !== 'completed' && task.status !== 'review' && (
+            {onToggleTimer && !isCompleted && !isInReview && (
+              <button
+                type="button"
+                onClick={onToggleTimer}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer"
+              >
+                {isCurrentlyActive ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5" />
+                    <span>Pausar cronómetro</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    <span>Iniciar cronómetro</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {onFinalizeTask && !isCompleted && !isInReview && (
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onFinalizeTask();
                 }}
-                className="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium rounded-md shadow-xs transition-colors cursor-pointer"
+                className="px-4 py-2 bg-blue-800 hover:bg-blue-900 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer"
               >
-                Enviar a Revisión
+                Finalizar y enviar a revisión
               </button>
             )}
 
@@ -830,10 +862,10 @@ export function TaskDetailDrawer({
                 <button
                   type="button"
                   onClick={() => setIsReturningReview(true)}
-                  className="px-3.5 py-2 border border-blue-300 text-blue-800 hover:bg-blue-50 dark:border-blue-700 dark:text-sky-300 dark:hover:bg-blue-950/40 text-xs font-semibold rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-3.5 py-2 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs font-medium rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Devolver a En Proceso</span>
+                  <span>Devolver</span>
                 </button>
               )}
 
@@ -847,10 +879,10 @@ export function TaskDetailDrawer({
                     onClose();
                     onFinalizeReview();
                   }}
-                  className="px-4 py-2 bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-4 py-2 bg-blue-800 hover:bg-blue-900 text-white text-xs font-medium rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <CheckCircle2 className="w-4 h-4 stroke-[2]" />
-                  <span>Finalizar Revisión</span>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Finalizar revisión</span>
                 </button>
               )}
           </div>
