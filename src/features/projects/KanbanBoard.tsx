@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   Search,
   X,
@@ -31,7 +32,7 @@ import {
   isUserServiceLead,
 } from '../../services/projectService';
 import { formatMinutesSexagesimal } from '../../services/attendanceService';
-import { auth } from '../../services/firebase';
+import { auth, db } from '../../services/firebase';
 import { normalizeRole } from '../../services/rbac';
 import type { TaskNode } from '../../types/rayoner';
 import { formatTaskCode, formatReadableDueDate } from './taskFormatters';
@@ -142,16 +143,6 @@ function getPriorityBadgeMeta(priority?: string): {
   }
 }
 
-function getLocalDateIsoOffset(daysAhead: number): string {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() + daysAhead);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
 export function KanbanBoard() {
   useOperationalCatalogSync();
   const { user, addToast } = useCheckinStore();
@@ -181,7 +172,19 @@ export function KanbanBoard() {
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('none');
-  const [showAllPendingQueue, setShowAllPendingQueue] = useState<boolean>(false);
+
+  // Persistencia de orden manual por columna y tareas promovidas en Pendientes
+  const [manualTaskOrder, setManualTaskOrder] = useState<Record<string, number>>({});
+  const [promotedPendingIds, setPromotedPendingIds] = useState<string[]>([]);
+  const [isHiddenQueueModalOpen, setIsHiddenQueueModalOpen] = useState(false);
+  const [hiddenQueueSearch, setHiddenQueueSearch] = useState('');
+
+  // Estados Drag & Drop nativo HTML5
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverStageId, setDragOverStageId] = useState<
+    'pending' | 'progress' | 'review' | 'completed' | null
+  >(null);
+  const [dragOverTaskId, setDragOverTaskId] = useState<string | null>(null);
 
   // Estado del Drawer de Detalle y Bitácora
   const [selectedTaskForDetail, setSelectedTaskForDetail] = useState<TaskNode | null>(null);
@@ -211,6 +214,89 @@ export function KanbanBoard() {
   const [liveClockTick, setLiveClockTick] = useState<number>(0);
 
   const currentUserId = user?.id || '';
+
+  // Cargar orden personalizado y pendientes promovidas (localStorage + Firestore users/{uid})
+  useEffect(() => {
+    if (!currentUserId) return;
+    let isCancelled = false;
+
+    try {
+      const cachedOrder = localStorage.getItem(`rb_task_board_order_${currentUserId}`);
+      if (cachedOrder) {
+        const parsed = JSON.parse(cachedOrder);
+        if (parsed && typeof parsed === 'object') setManualTaskOrder(parsed);
+      }
+      const cachedPromoted = localStorage.getItem(`rb_task_board_promoted_${currentUserId}`);
+      if (cachedPromoted) {
+        const parsed = JSON.parse(cachedPromoted);
+        if (Array.isArray(parsed)) setPromotedPendingIds(parsed);
+      }
+    } catch {
+      // Ignorar errores de caché local
+    }
+
+    const loadRemotePreferences = async () => {
+      if (!db || !auth?.currentUser) return;
+      try {
+        const snap = await getDoc(doc(db, 'users', currentUserId));
+        if (!snap.exists() || isCancelled) return;
+        const data = snap.data() as {
+          taskBoardOrder?: Record<string, number>;
+          promotedPendingTaskIds?: string[];
+        };
+        if (data?.taskBoardOrder && typeof data.taskBoardOrder === 'object') {
+          setManualTaskOrder(data.taskBoardOrder);
+          localStorage.setItem(
+            `rb_task_board_order_${currentUserId}`,
+            JSON.stringify(data.taskBoardOrder)
+          );
+        }
+        if (Array.isArray(data?.promotedPendingTaskIds)) {
+          setPromotedPendingIds(data.promotedPendingTaskIds);
+          localStorage.setItem(
+            `rb_task_board_promoted_${currentUserId}`,
+            JSON.stringify(data.promotedPendingTaskIds)
+          );
+        }
+      } catch {
+        // Sin permisos o modo offline; mantener caché local
+      }
+    };
+
+    loadRemotePreferences();
+    return () => {
+      isCancelled = true;
+    };
+  }, [currentUserId]);
+
+  const persistBoardPreferences = async (
+    nextOrder: Record<string, number>,
+    nextPromoted: string[]
+  ) => {
+    if (!currentUserId) return;
+    try {
+      localStorage.setItem(`rb_task_board_order_${currentUserId}`, JSON.stringify(nextOrder));
+      localStorage.setItem(
+        `rb_task_board_promoted_${currentUserId}`,
+        JSON.stringify(nextPromoted)
+      );
+    } catch {
+      // Ignorar cuota de almacenamiento
+    }
+    if (!db || !auth?.currentUser) return;
+    try {
+      await setDoc(
+        doc(db, 'users', currentUserId),
+        {
+          taskBoardOrder: nextOrder,
+          promotedPendingTaskIds: nextPromoted,
+        },
+        { merge: true }
+      );
+    } catch {
+      // Fallback silencioso a localStorage
+    }
+  };
 
   const currentMember = useMemo(() => {
     if (!user) return null;
@@ -630,11 +716,159 @@ export function KanbanBoard() {
     return projects.find((p) => p.id === activeDetailTaskLive.projectId) || null;
   }, [activeDetailTaskLive, projects]);
 
+  const handlePromoteHiddenTask = (taskId: string) => {
+    const nextPromoted = Array.from(new Set([...promotedPendingIds, taskId]));
+    setPromotedPendingIds(nextPromoted);
+    persistBoardPreferences(manualTaskOrder, nextPromoted);
+    const taskObj = tasks.find((t) => t.id === taskId);
+    addToast(
+      `Actividad "${taskObj?.name || taskId}" subida al tablero de Pendientes.`,
+      'success'
+    );
+  };
+
+  const getSortedColumnTasks = (
+    stageId: 'pending' | 'progress' | 'review' | 'completed',
+    columnTasks: TaskNode[]
+  ): TaskNode[] => {
+    return [...columnTasks].sort((a, b) => {
+      const aOrder = manualTaskOrder[a.id];
+      const bOrder = manualTaskOrder[b.id];
+      const hasA = typeof aOrder === 'number';
+      const hasB = typeof bOrder === 'number';
+      if (hasA && hasB && aOrder !== bOrder) return aOrder - bOrder;
+      if (hasA && !hasB) return -1;
+      if (!hasA && hasB) return 1;
+
+      if (stageId === 'pending') {
+        const aDue = (a.dueDate || '').trim() || '9999-12-31';
+        const bDue = (b.dueDate || '').trim() || '9999-12-31';
+        if (aDue !== bDue) return aDue.localeCompare(bDue);
+
+        const pDiff = getPriorityWeight(a.priority) - getPriorityWeight(b.priority);
+        if (pDiff !== 0) return pDiff;
+
+        return (a.activityNumber || 9999) - (b.activityNumber || 9999);
+      }
+
+      return 0;
+    });
+  };
+
+  const handleDropOnTarget = (
+    targetStageId: 'pending' | 'progress' | 'review' | 'completed',
+    targetTaskId: string | null
+  ) => {
+    if (!draggedTaskId) return;
+    const draggedTask = filteredTasks.find((t) => t.id === draggedTaskId);
+    setDraggedTaskId(null);
+    setDragOverStageId(null);
+    setDragOverTaskId(null);
+    if (!draggedTask) return;
+
+    const sourceStageId = getEffectiveColumnId(draggedTask);
+    const actorName = currentMember?.name || user?.name || 'Usuario';
+
+    // Reordenamiento dentro de la misma columna
+    if (sourceStageId === targetStageId) {
+      const currentOrdered = getSortedColumnTasks(
+        targetStageId,
+        filteredTasks.filter((t) => getEffectiveColumnId(t) === targetStageId)
+      );
+      const filteredList = currentOrdered.filter((t) => t.id !== draggedTask.id);
+      let insertIdx = filteredList.length;
+      if (targetTaskId && targetTaskId !== draggedTask.id) {
+        const idxFound = filteredList.findIndex((t) => t.id === targetTaskId);
+        if (idxFound !== -1) insertIdx = idxFound;
+      }
+      filteredList.splice(insertIdx, 0, draggedTask);
+
+      const nextOrder: Record<string, number> = { ...manualTaskOrder };
+      filteredList.forEach((item, index) => {
+        nextOrder[item.id] = index + 1;
+      });
+      setManualTaskOrder(nextOrder);
+      persistBoardPreferences(nextOrder, promotedPendingIds);
+      return;
+    }
+
+    // Validación de rol al mover hacia FINALIZADAS
+    const project = projects.find((p) => p.id === draggedTask.projectId);
+    const canReviewDragged = canUserReviewTaskInProject(
+      { id: currentUserId || currentMember?.id, role: user?.role },
+      project,
+      draggedTask
+    );
+
+    if (targetStageId === 'completed' && !canReviewDragged) {
+      addToast(
+        'Las actividades requieren validación de tu Encargado o Supervisor en "En Revisión" antes de pasar a Finalizadas.',
+        'error'
+      );
+      return;
+    }
+
+    // Detener cronómetro activo si sale de En Proceso hacia otra columna
+    if (myActiveWorker?.taskId === draggedTask.id && targetStageId !== 'progress') {
+      stopWorkerTimer(currentUserId);
+    }
+
+    if (targetStageId === 'completed' && draggedTask.reviewStatus !== 'lead_reviewed') {
+      const client = clients.find(
+        (c) => c.id === (project?.clientId || draggedTask.companyId)
+      );
+      setReviewModalTask({
+        task: draggedTask,
+        projectName: project?.name || draggedTask.projectName,
+        companyName: client?.commercialName || client?.name || draggedTask.companyName,
+      });
+      return;
+    }
+
+    // Actualizar posición manual en columna destino si cayó sobre una tarjeta específica
+    const targetOrdered = getSortedColumnTasks(
+      targetStageId,
+      filteredTasks.filter((t) => getEffectiveColumnId(t) === targetStageId)
+    );
+    let insertIdx = targetOrdered.length;
+    if (targetTaskId) {
+      const foundIdx = targetOrdered.findIndex((t) => t.id === targetTaskId);
+      if (foundIdx !== -1) insertIdx = foundIdx;
+    }
+    targetOrdered.splice(insertIdx, 0, draggedTask);
+    const nextOrder: Record<string, number> = { ...manualTaskOrder };
+    targetOrdered.forEach((item, index) => {
+      nextOrder[item.id] = index + 1;
+    });
+    const nextPromoted = promotedPendingIds.filter((id) => id !== draggedTask.id);
+    setManualTaskOrder(nextOrder);
+    setPromotedPendingIds(nextPromoted);
+    persistBoardPreferences(nextOrder, nextPromoted);
+
+    moveTaskStatus(draggedTask.id, targetStageId, currentUserId, actorName);
+    const targetStageLabel =
+      STAGES.find((s) => s.id === targetStageId)?.title || targetStageId;
+    addToast(`"${draggedTask.name}" movida a ${targetStageLabel}.`, 'info');
+  };
+
   const renderBoard = () => {
-    const dueWindowLimitIso = getLocalDateIsoOffset(3);
+    // Calcular lista de pendientes ocultas para mostrar en el modal del 8.º bloque
+    const rawPendingTasks = filteredTasks.filter((t) => getEffectiveColumnId(t) === 'pending');
+    const sortedPendingAll = getSortedColumnTasks('pending', rawPendingTasks);
+    const promotedSet = new Set(promotedPendingIds);
+    const initialSeven = sortedPendingAll.slice(0, 7);
+    const visiblePendingIdsSet = new Set(initialSeven.map((t) => t.id));
+    const promotedExtras = sortedPendingAll.filter(
+      (t) => promotedSet.has(t.id) && !visiblePendingIdsSet.has(t.id)
+    );
+    const visiblePendingFinal = [...initialSeven, ...promotedExtras];
+    const finalVisiblePendingIds = new Set(visiblePendingFinal.map((t) => t.id));
+    const hiddenPendingTasks = sortedPendingAll.filter(
+      (t) => !finalVisiblePendingIds.has(t.id)
+    );
 
     return (
-      <div className="flex-1 flex flex-col p-5 sm:p-6 space-y-5 bg-slate-50/40 dark:bg-[#0B0F17]">
+      <div className="w-full max-w-none flex-1 flex flex-col px-4 sm:px-6 lg:px-8 py-5 space-y-5">
         {/* Barra de Filtros Plana e Integrada sin Bordes Agresivos */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex items-center flex-wrap gap-2">
@@ -874,58 +1108,46 @@ export function KanbanBoard() {
           </div>
         )}
 
-        {/* 4 Columnas del Tablero Kanban Minimalista (Dark Mode + Dosificador Progresivo) */}
-        <div className="flex-1 overflow-x-auto pb-4">
-          <div className="flex space-x-5 items-start min-h-[550px] min-w-[1220px]">
+        {/* 4 Columnas del Tablero Kanban Full-Width (1200px+ en 4 columnas iguales) */}
+        <div className="flex-1 w-full pb-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start w-full">
             {STAGES.map((stage) => {
-              const allColumnTasks = filteredTasks.filter((t) => getEffectiveColumnId(t) === stage.id);
+              const rawColumnTasks = filteredTasks.filter((t) => getEffectiveColumnId(t) === stage.id);
+              const allColumnTasks = getSortedColumnTasks(stage.id, rawColumnTasks);
 
-              // Dosificador Progresivo en "Pendientes" (Ventana de Enfoque anti-abrumo)
-              let visibleColumnTasks = allColumnTasks;
-              let hiddenPendingCount = 0;
-
-              if (
-                stage.id === 'pending' &&
-                !showAllPendingQueue &&
-                !searchTerm.trim() &&
-                allColumnTasks.length > 0
-              ) {
-                const sortPendingByUrgency = (a: TaskNode, b: TaskNode) => {
-                  const pDiff = getPriorityWeight(a.priority) - getPriorityWeight(b.priority);
-                  if (pDiff !== 0) return pDiff;
-                  const aDue = a.dueDate || '9999-12-31';
-                  const bDue = b.dueDate || '9999-12-31';
-                  if (aDue !== bDue) return aDue.localeCompare(bDue);
-                  return (a.activityNumber || 9999) - (b.activityNumber || 9999);
-                };
-
-                const urgentOrDueSoon: TaskNode[] = [];
-                const laterQueue: TaskNode[] = [];
-
-                allColumnTasks.forEach((t) => {
-                  const due = (t.dueDate || '').trim();
-                  const isDueSoonOrOverdue = Boolean(due && due <= dueWindowLimitIso);
-                  if (isDueSoonOrOverdue) {
-                    urgentOrDueSoon.push(t);
-                  } else {
-                    laterQueue.push(t);
-                  }
-                });
-
-                urgentOrDueSoon.sort(sortPendingByUrgency);
-                laterQueue.sort(sortPendingByUrgency);
-
-                const nextFiveBatch = laterQueue.slice(0, 5);
-                visibleColumnTasks = [...urgentOrDueSoon, ...nextFiveBatch];
-                hiddenPendingCount = Math.max(0, allColumnTasks.length - visibleColumnTasks.length);
-              }
+              // Regla de 8 Espacios en "NUEVA TAREA ASIGNADA": 7 urgentes (+ promovidas) + 1 bloque "+"
+              const isPendingLimited =
+                stage.id === 'pending' && !searchTerm.trim() && hiddenPendingTasks.length > 0;
+              const visibleColumnTasks =
+                stage.id === 'pending' && !searchTerm.trim()
+                  ? visiblePendingFinal
+                  : allColumnTasks;
+              const isColumnDragOver = dragOverStageId === stage.id && draggedTaskId !== null;
 
               return (
                 <div
                   key={stage.id}
                   id={stage.id === 'review' ? 'board-in-review-col' : undefined}
                   data-tour={stage.id === 'progress' ? 'board-column-progress' : undefined}
-                  className="flex-1 min-w-[290px] max-w-[340px] flex flex-col"
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverStageId !== stage.id) setDragOverStageId(stage.id);
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                      if (dragOverStageId === stage.id) setDragOverStageId(null);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleDropOnTarget(stage.id, null);
+                  }}
+                  className={`flex flex-col min-w-0 rounded-xl transition-colors ${
+                    isColumnDragOver
+                      ? 'bg-blue-50/40 dark:bg-blue-500/[0.04] ring-1 ring-blue-500/30 p-1.5 -m-1.5'
+                      : ''
+                  }`}
                 >
                   {/* Cabecera Limpia de la Columna */}
                   <div className="flex items-center justify-between mb-3 px-1">
@@ -1052,11 +1274,48 @@ export function KanbanBoard() {
                             ? 'bg-amber-400/80 dark:bg-amber-400/60'
                             : 'bg-blue-600 dark:bg-blue-500/70';
 
+                      const isBeingDragged = draggedTaskId === task.id;
+                      const isDropTarget = dragOverTaskId === task.id && draggedTaskId !== task.id;
+
                       return (
                         <div
                           key={task.id}
+                          draggable
+                          onDragStart={(e) => {
+                            const targetEl = e.target as HTMLElement | null;
+                            if (targetEl?.closest('button, a, select, input, textarea')) {
+                              e.preventDefault();
+                              return;
+                            }
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', task.id);
+                            setDraggedTaskId(task.id);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedTaskId(null);
+                            setDragOverStageId(null);
+                            setDragOverTaskId(null);
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            e.dataTransfer.dropEffect = 'move';
+                            if (dragOverTaskId !== task.id) setDragOverTaskId(task.id);
+                            if (dragOverStageId !== stage.id) setDragOverStageId(stage.id);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleDropOnTarget(stage.id, task.id);
+                          }}
                           onClick={() => setSelectedTaskForDetail(task)}
-                          className="bg-white dark:bg-[#121826] border border-slate-200/70 dark:border-white/[0.05] hover:border-slate-300 dark:hover:bg-[#171F30] dark:hover:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-xl p-3.5 transition-colors flex flex-col justify-between gap-3 cursor-pointer min-w-0"
+                          className={`bg-white dark:bg-[#121826] border border-slate-200/70 dark:border-white/[0.05] hover:border-slate-300 dark:hover:bg-[#171F30] dark:hover:border-white/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-xl p-3.5 transition-all flex flex-col justify-between gap-3 cursor-grab active:cursor-grabbing min-w-0 select-none ${
+                            isBeingDragged ? 'opacity-60 ring-2 ring-blue-700/40 scale-[1.01]' : ''
+                          } ${
+                            isDropTarget
+                              ? 'border-t-2 border-t-blue-700 ring-1 ring-blue-700/30'
+                              : ''
+                          }`}
                         >
                           {/* 1. Fila Superior: Código formal ACT-XX + Icono de Estatus a la izq | Prioridad a la der */}
                           <div className="flex items-center justify-between gap-2">
@@ -1300,28 +1559,24 @@ export function KanbanBoard() {
                       );
                     })}
 
-                    {/* Dosificador Progresivo: Indicador Discreto de Cola Oculta en Pendientes */}
-                    {stage.id === 'pending' && hiddenPendingCount > 0 && !showAllPendingQueue && (
+                    {/* 8.º Espacio en Pendientes: Bloque "+" para jalar actividades ocultas de la cola */}
+                    {isPendingLimited && (
                       <button
                         type="button"
-                        onClick={() => setShowAllPendingQueue(true)}
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-200/80 dark:border-white/[0.05] bg-white/70 dark:bg-white/[0.02] hover:bg-slate-100 dark:hover:bg-white/[0.05] text-xs font-normal text-slate-500 dark:text-[#94A3B8] hover:text-slate-800 dark:hover:text-[#E2E8F0] transition-colors cursor-pointer text-center"
+                        onClick={() => {
+                          setHiddenQueueSearch('');
+                          setIsHiddenQueueModalOpen(true);
+                        }}
+                        className="w-full min-h-[128px] border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-white/[0.02] hover:bg-blue-50/50 dark:hover:bg-blue-500/[0.06] hover:border-blue-400 dark:hover:border-blue-500/50 transition-colors cursor-pointer p-4 flex flex-col items-center justify-center text-center gap-1.5"
                       >
-                        + {hiddenPendingCount}{' '}
-                        {hiddenPendingCount === 1
-                          ? 'actividad programada más adelante'
-                          : 'actividades programadas más adelante'}{' '}
-                        <span className="font-medium text-blue-700 dark:text-blue-400/90">(Ver todas)</span>
-                      </button>
-                    )}
-
-                    {stage.id === 'pending' && showAllPendingQueue && allColumnTasks.length > 5 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllPendingQueue(false)}
-                        className="w-full py-2 px-3 rounded-xl border border-slate-200/80 dark:border-white/[0.05] bg-slate-100/70 dark:bg-white/[0.02] hover:bg-slate-200/70 dark:hover:bg-white/[0.05] text-[11px] font-medium text-slate-500 dark:text-[#94A3B8] transition-colors cursor-pointer text-center"
-                      >
-                        Volver a vista enfocada (próximos 3 días + 5 prioritarias)
+                        <Plus className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+                        <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                          Añadir pendiente al tablero
+                        </span>
+                        <span className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                          {hiddenPendingTasks.length}{' '}
+                          {hiddenPendingTasks.length === 1 ? 'oculta en cola' : 'ocultas en cola'}
+                        </span>
                       </button>
                     )}
 
@@ -1336,14 +1591,131 @@ export function KanbanBoard() {
             })}
           </div>
         </div>
+
+        {/* Modal Ligero Selector de Pendientes Ocultas en Cola */}
+        {isHiddenQueueModalOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fade-in"
+            onClick={() => setIsHiddenQueueModalOpen(false)}
+          >
+            <div
+              className="w-full max-w-xl max-h-[85vh] bg-white dark:bg-[#0B111E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex-shrink-0 px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                    Pendientes en cola ({hiddenPendingTasks.length})
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Selecciona una actividad para subirla a los espacios visibles de Nueva Tarea Asignada.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsHiddenQueueModalOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-shrink-0 px-5 py-3 border-b border-slate-100 dark:border-slate-800/80">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    autoFocus
+                    value={hiddenQueueSearch}
+                    onChange={(e) => setHiddenQueueSearch(e.target.value)}
+                    placeholder="Buscar por código ACT-XX, actividad o empresa..."
+                    className="w-full pl-8 pr-3 py-2 text-xs bg-slate-100/70 dark:bg-white/[0.04] border border-transparent focus:border-slate-300 dark:focus:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-5 py-3 divide-y divide-slate-100 dark:divide-white/[0.05]">
+                {hiddenPendingTasks
+                  .filter((t, i) => {
+                    const q = hiddenQueueSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    const code = formatTaskCode(t.activityNumber, i + 1).toLowerCase();
+                    const proj = projects.find((p) => p.id === t.projectId);
+                    const cli = clients.find((c) => c.id === (proj?.clientId || t.companyId));
+                    const comp = (cli?.commercialName || cli?.name || t.companyName || '').toLowerCase();
+                    return (
+                      code.includes(q) ||
+                      t.name.toLowerCase().includes(q) ||
+                      comp.includes(q) ||
+                      (proj?.name || '').toLowerCase().includes(q)
+                    );
+                  })
+                  .map((t, i) => {
+                    const code = formatTaskCode(t.activityNumber, i + 1);
+                    const proj = projects.find((p) => p.id === t.projectId);
+                    const cli = clients.find((c) => c.id === (proj?.clientId || t.companyId));
+                    const compName = cli?.commercialName || cli?.name || t.companyName || 'Empresa';
+                    const pMeta = getPriorityBadgeMeta(t.priority);
+                    const dueInfo = formatReadableDueDate(t.dueDate, false);
+
+                    return (
+                      <div
+                        key={t.id}
+                        className="py-3 flex items-center justify-between gap-4"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-2 text-[11px]">
+                            <span className="font-mono font-medium text-slate-400">{code}</span>
+                            <span className={`font-medium ${pMeta.textClass}`}>{pMeta.label}</span>
+                            {dueInfo && (
+                              <span
+                                className={`tabular-nums ${
+                                  dueInfo.isUrgent
+                                    ? 'text-rose-600 dark:text-rose-400 font-medium'
+                                    : 'text-slate-400'
+                                }`}
+                              >
+                                · {dueInfo.label}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
+                            {t.name}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            {compName} · {proj?.name || t.projectName || 'Servicio'}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handlePromoteHiddenTask(t.id)}
+                          className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30 dark:hover:bg-blue-500/25 transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Subir al tablero</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+
+                {hiddenPendingTasks.length === 0 && (
+                  <div className="py-8 text-center text-xs text-slate-400">
+                    No quedan actividades ocultas en cola.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
 
   return (
-    <div className="w-full mt-2 animate-fade-in flex flex-col min-h-[75vh] bg-white dark:bg-[#0B0F17] rounded-2xl border border-slate-200/80 dark:border-transparent overflow-hidden">
-      {/* Cabecera Superior Minimalista */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/[0.05] px-5 sm:px-6 py-3.5 bg-white dark:bg-[#0B0F17]">
+    <div className="w-full max-w-none animate-fade-in flex flex-col min-h-[75vh]">
+      {/* Cabecera Superior Full-Width Sin Recuadro Exterior */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/[0.06] px-4 sm:px-6 lg:px-8 py-3.5">
         {/* Izquierda: Título + Botón Primario */}
         <div className="flex items-center gap-3 flex-wrap">
           <h2 className="text-lg font-medium text-slate-900 dark:text-[#E2E8F0] tracking-tight">

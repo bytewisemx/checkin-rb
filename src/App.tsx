@@ -47,7 +47,11 @@ function EmployeeDashboard({ initialTab = 'checkin' }: EmployeeDashboardProps) {
   const unreadTaskAlerts = canAccessTasks ? myNotifications.filter((n) => !n.read).slice(0, 3) : [];
 
   return (
-    <main className="w-full pb-12 px-4 lg:px-8 animate-fade-in bg-[#F8FAFC] dark:bg-[#090E17] text-slate-900 dark:text-slate-200">
+    <main
+      className={`w-full pb-12 animate-fade-in bg-[#F8FAFC] dark:bg-[#090E17] text-slate-900 dark:text-slate-200 ${
+        resolvedTab === 'projects' ? 'px-0' : 'px-4 lg:px-8'
+      }`}
+    >
       {/* Aviso editorial de notificación de tarea */}
       {canAccessTasks && unreadTaskAlerts.length > 0 && (
         <div className="max-w-7xl mx-auto py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

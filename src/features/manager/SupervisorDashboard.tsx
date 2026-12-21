@@ -186,9 +186,17 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
   };
 
   return (
-    <div className="w-full max-w-[96vw] mx-auto px-4 md:px-8 py-8 space-y-8 animate-fade-in bg-[#F8FAFC] dark:bg-[#090E17] text-slate-900 dark:text-slate-200">
+    <div
+      className={`w-full mx-auto py-8 space-y-8 animate-fade-in bg-[#F8FAFC] dark:bg-[#090E17] text-slate-900 dark:text-slate-200 ${
+        resolvedTab === 'my_tasks' ? 'max-w-none px-0' : 'max-w-[96vw] px-4 md:px-8'
+      }`}
+    >
       {/* 1. Cabecera Ejecutiva de Supervisión */}
-      <header className="space-y-6 border-b border-slate-200 dark:border-slate-800 pb-6">
+      <header
+        className={`space-y-6 border-b border-slate-200 dark:border-slate-800 pb-6 ${
+          resolvedTab === 'my_tasks' ? 'px-4 sm:px-6 lg:px-8' : ''
+        }`}
+      >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">

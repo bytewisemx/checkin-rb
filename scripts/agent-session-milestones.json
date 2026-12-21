@@ -2542,5 +2542,21 @@
     "filesChanged": [],
     "statSummary": "Hito de arquitectura e implementación asistida por IA",
     "url": ""
+  },
+  {
+    "id": "agent-step-14643",
+    "origin": "Historial Agente IA",
+    "stepIndex": 14643,
+    "hash": "IA-14643",
+    "fullHash": "agent-session-step-14643",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-21T17:18:25Z",
+    "dateFormattedMX": "21 Dic 2026 • 11:18 AM",
+    "message": "Actúa como Arquitecto Frontend Senior y Especialista UI/UX. En el tablero \"Mis Tareas\" (manteniendo la tipografía Aleo + Archiv...",
+    "body": "Actúa como Arquitecto Frontend Senior y Especialista UI/UX. En el tablero **\"Mis Tareas\"** (manteniendo la tipografía **Aleo + Archivo**, tema claro/oscuro minimalista, el cronómetro en vivo y la lógica de revisión), necesito aplicar **3 mejoras estructurales**:\n---\n### 1. Expansión Total del Tablero (Full-Width Sin Recuadro Exterior)\n- **Elimina el recuadro exterior** que encierra todo el módulo de **\"Mis Tareas\"** y cualquier `max-w-*` estrecho (`max-w-7xl`, `max-w-[1400px]`, etc.).\n- Haz que el tablero y la barra de filtros se expandan fluidamente a todo el ancho útil del viewport (`w-full px-4 sm:px-6 lg:px-8 max-w-none`).\n- Distribuye las 4 columnas (**`NUEVA TAREA ASIGNADA`**, **`EN PROCESO`**, **`EN REVISIÓN`**, **`FINALIZADAS`**) aprovechando todo el espacio horizontal en pantallas de escritorio (`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start`), manteniendo scroll horizontal controlado solo en pantallas muy pequeñas.\n---\n### 2. Bloques de Actividades Movibles (Drag & Drop de Posición, Prioridad y Estatus)\nConvierte cada card de actividad en un **bloque arrastrable y reordenable** (usando `@dnd-kit/core` + `@dnd-kit/sortable` o drag-and-drop nativo HTML5 fluido con indicador visual de caída):\n1. **Reordenar dentro de la misma columna (Prioridad personal):**\n- El usuario puede arrastrar una card hacia arriba o abajo en su columna para decidir qué atiende primero.\n- Guarda el orden personalizado (`manualOrder` por usuario en Firestore `users/{uid}/taskOrders` o directamente en la tarea) para que persista al recargar la página.\n2. **Arrastrar entre co",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
   }
 ]
