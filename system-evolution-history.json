@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-21T17:20:47.868Z",
+  "generatedAt": "2026-12-21T17:39:27.589Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "totalGitCommits": 213,
-  "totalAgentMilestones": 160,
-  "totalEntries": 373,
+  "totalGitCommits": 214,
+  "totalAgentMilestones": 161,
+  "totalEntries": 375,
   "firstEntryDate": "2026-06-16T16:53:58-06:00",
-  "latestEntryDate": "2026-12-21T17:18:25Z",
+  "latestEntryDate": "2026-12-21T17:38:06Z",
   "entries": [
     {
       "id": "git-db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9",
@@ -7475,6 +7475,45 @@
       "dateFormattedMX": "21 Dic 2026 • 11:18 AM",
       "message": "Actúa como Arquitecto Frontend Senior y Especialista UI/UX. En el tablero \"Mis Tareas\" (manteniendo la tipografía Aleo + Archiv...",
       "body": "Actúa como Arquitecto Frontend Senior y Especialista UI/UX. En el tablero **\"Mis Tareas\"** (manteniendo la tipografía **Aleo + Archivo**, tema claro/oscuro minimalista, el cronómetro en vivo y la lógica de revisión), necesito aplicar **3 mejoras estructurales**:\n---\n### 1. Expansión Total del Tablero (Full-Width Sin Recuadro Exterior)\n- **Elimina el recuadro exterior** que encierra todo el módulo de **\"Mis Tareas\"** y cualquier `max-w-*` estrecho (`max-w-7xl`, `max-w-[1400px]`, etc.).\n- Haz que el tablero y la barra de filtros se expandan fluidamente a todo el ancho útil del viewport (`w-full px-4 sm:px-6 lg:px-8 max-w-none`).\n- Distribuye las 4 columnas (**`NUEVA TAREA ASIGNADA`**, **`EN PROCESO`**, **`EN REVISIÓN`**, **`FINALIZADAS`**) aprovechando todo el espacio horizontal en pantallas de escritorio (`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start`), manteniendo scroll horizontal controlado solo en pantallas muy pequeñas.\n---\n### 2. Bloques de Actividades Movibles (Drag & Drop de Posición, Prioridad y Estatus)\nConvierte cada card de actividad en un **bloque arrastrable y reordenable** (usando `@dnd-kit/core` + `@dnd-kit/sortable` o drag-and-drop nativo HTML5 fluido con indicador visual de caída):\n1. **Reordenar dentro de la misma columna (Prioridad personal):**\n- El usuario puede arrastrar una card hacia arriba o abajo en su columna para decidir qué atiende primero.\n- Guarda el orden personalizado (`manualOrder` por usuario en Firestore `users/{uid}/taskOrders` o directamente en la tarea) para que persista al recargar la página.\n2. **Arrastrar entre co",
+      "filesChanged": [],
+      "statSummary": "Hito de arquitectura e implementación asistida por IA",
+      "url": ""
+    },
+    {
+      "id": "git-6115c288db76430a63e0d7791449b994827f9647",
+      "origin": "GitHub Commit",
+      "hash": "6115c28",
+      "fullHash": "6115c288db76430a63e0d7791449b994827f9647",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-21T11:21:34-06:00",
+      "dateFormattedMX": "21 Dic 2026 • 11:21 AM",
+      "message": "feat(kanban): tablero full-width, drag and drop y regla de 8 espacios",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json                 |  25 +-",
+        "public/system-evolution-history.json         |  50 ++-",
+        "scripts/agent-session-milestones.json        |  16 +",
+        "src/App.tsx                                  |   6 +-",
+        "src/features/manager/SupervisorDashboard.tsx |  12 +-",
+        "src/features/projects/KanbanBoard.tsx        | 536 +++++++++++++++++++++++----"
+      ],
+      "statSummary": "6 files changed, 553 insertions(+), 92 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6115c288db76430a63e0d7791449b994827f9647"
+    },
+    {
+      "id": "agent-step-14706",
+      "origin": "Historial Agente IA",
+      "stepIndex": 14706,
+      "hash": "IA-14706",
+      "fullHash": "agent-session-step-14706",
+      "author": "Sesión Agente IA (Antigravity)",
+      "branch": "workspace-local",
+      "date": "2026-12-21T17:38:06Z",
+      "dateFormattedMX": "21 Dic 2026 • 11:38 AM",
+      "message": "Actúa como Diseñador UI/UX Senior y Arquitecto Frontend. Necesito aplicar una limpieza visual final y expansión full-width en l...",
+      "body": "Actúa como Diseñador UI/UX Senior y Arquitecto Frontend. Necesito aplicar una limpieza visual final y expansión **full-width** en la pestaña **\"Proyectos y Tiempos\" (Supervisión de Proyectos)**, manteniendo la tipografía **Aleo + Archivo**, la paleta corporativa sobria (azul marino/pizarra, `slate-900`, `slate-500`, `bg-white`) y toda la funcionalidad actual.\n---\n### 1. Expansión Total del Tablero (Full-Width Sin Recuadro Exterior)\n- **Elimina el `max-w-*` estrecho** que encierra las métricas, filtros y tabla. Expande todo el módulo fluidamente al ancho completo del viewport: `w-full px-4 sm:px-6 lg:px-8 max-w-none`.\n- **Quita los bordes de contenedor exterior** en la franja de KPIs y en la tabla cuando sea posible; sepáralos únicamente con líneas divisorias horizontales finas (`border-b border-slate-200/80`) y aire limpio sobre el fondo.\n---\n### 2. Reducir Texto en Primer Plano y Reemplazar Botones por Iconos\n1. **Cabecera principal:**\n- Deja solo el título **`Supervisión de Proyectos`** en `font-display` (`Aleo`) y **elimina el subtítulo explicativo** de abajo para ganar altura vertical.\n2. **Barra de filtros y acciones (Todo en una sola línea limpia):**\n- **Elimina el encabezado `EMPRESAS / CLIENTES REGISTRADOS (6)`** que agrega texto innecesario sobre las pestañas.\n- Mantén las pestañas planas de empresas a la izquierda (o justo debajo de la barra de herramientas) y convierte las acciones de la derecha en **botones compactos con icono y `title`/tooltip**:\n- **`Todos los presupuestos`:** Conviértelo en un icono de filtro compacto (` `) que despliega un popover al hacer c",
       "filesChanged": [],
       "statSummary": "Hito de arquitectura e implementación asistida por IA",
       "url": ""

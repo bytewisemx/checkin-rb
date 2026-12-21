@@ -1,9 +1,29 @@
 {
-  "generatedAt": "2026-12-21T17:20:47.865Z",
+  "generatedAt": "2026-12-21T17:39:27.587Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 213,
+  "total": 214,
   "commits": [
+    {
+      "hash": "6115c28",
+      "fullHash": "6115c288db76430a63e0d7791449b994827f9647",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-21T11:21:34-06:00",
+      "message": "feat(kanban): tablero full-width, drag and drop y regla de 8 espacios",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json                 |  25 +-",
+        "public/system-evolution-history.json         |  50 ++-",
+        "scripts/agent-session-milestones.json        |  16 +",
+        "src/App.tsx                                  |   6 +-",
+        "src/features/manager/SupervisorDashboard.tsx |  12 +-",
+        "src/features/projects/KanbanBoard.tsx        | 536 +++++++++++++++++++++++----"
+      ],
+      "statSummary": "6 files changed, 553 insertions(+), 92 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/6115c288db76430a63e0d7791449b994827f9647"
+    },
     {
       "hash": "ed868fa",
       "fullHash": "ed868fa1c16a39eb8ca0e26b924e98e4db851b40",
