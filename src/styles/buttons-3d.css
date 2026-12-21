@@ -10,7 +10,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Plus Jakarta Sans', 'Space Grotesk', sans-serif;
+  font-family: 'Archivo', system-ui, sans-serif;
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -70,7 +70,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Plus Jakarta Sans', 'Space Grotesk', sans-serif;
+  font-family: 'Archivo', system-ui, sans-serif;
   font-size: 0.875rem;
   font-weight: 500;
   padding: 10px calc(16px + var(--d)) 10px 16px;
@@ -121,7 +121,7 @@
 .btn-corporate-secondary {
   --btn-depth: 2px;
   --btn-edge-color: rgba(30, 64, 175, 0.45);
-  font-family: 'Plus Jakarta Sans', 'Space Grotesk', sans-serif;
+  font-family: 'Archivo', system-ui, sans-serif;
   box-shadow: 0 var(--btn-depth) 0 0 var(--btn-edge-color);
   transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.16s ease, background-color 0.16s ease;
 }
