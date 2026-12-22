@@ -1,9 +1,31 @@
 {
-  "generatedAt": "2026-12-22T17:11:33.455Z",
+  "generatedAt": "2026-12-22T17:23:12.225Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 215,
+  "total": 216,
   "commits": [
+    {
+      "hash": "6839529",
+      "fullHash": "683952981c8200cf8af988d5bd765cafd24a6f19",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-22T11:12:28-06:00",
+      "message": "feat(kanban): rediseño por pestañas de proyecto, fuente Inter y zona de caida rayada",
+      "body": "",
+      "filesChanged": [
+        "index.html                            |   2 +-",
+        "public/github-changelog.json          |  23 +-",
+        "public/system-evolution-history.json  |  48 +-",
+        "scripts/agent-session-milestones.json |  16 +",
+        "src/features/projects/KanbanBoard.tsx | 966 +++++++++++++++++-----------------",
+        "src/index.css                         |  22 +-",
+        "src/styles/buttons-3d.css             |   6 +-",
+        "tailwind.config.js                    |   4 +-"
+      ],
+      "statSummary": "8 files changed, 590 insertions(+), 497 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/683952981c8200cf8af988d5bd765cafd24a6f19"
+    },
     {
       "hash": "a63c3b4",
       "fullHash": "a63c3b4fefa834d26d05600fc0dee69d6b20346a",
