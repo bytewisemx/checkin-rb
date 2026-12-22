@@ -1,9 +1,28 @@
 {
-  "generatedAt": "2026-12-22T22:53:30.452Z",
+  "generatedAt": "2026-12-22T23:18:07.700Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 220,
+  "total": 221,
   "commits": [
+    {
+      "hash": "38cb114",
+      "fullHash": "38cb114f8a9d80e0e877de96594e3ca58a992ecd",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-22T16:57:15-06:00",
+      "message": "feat(rh): rediseñar UserAttendanceDrawer al estilo Studio Board",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json             |  26 ++-",
+        "public/system-evolution-history.json     |  67 +++++++-",
+        "scripts/agent-session-milestones.json    |  32 ++++",
+        "src/features/history/CalendarView.tsx    |  41 ++---",
+        "src/features/rh/UserAttendanceDrawer.tsx | 270 ++++++++++++++++++-------------"
+      ],
+      "statSummary": "5 files changed, 294 insertions(+), 142 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/38cb114f8a9d80e0e877de96594e3ca58a992ecd"
+    },
     {
       "hash": "fe688ca",
       "fullHash": "fe688cab9faea671706bcd83f812a6d534f381ab",
