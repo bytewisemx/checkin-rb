@@ -2574,5 +2574,21 @@
     "filesChanged": [],
     "statSummary": "Hito de arquitectura e implementación asistida por IA",
     "url": ""
+  },
+  {
+    "id": "agent-step-14748",
+    "origin": "Historial Agente IA",
+    "stepIndex": 14748,
+    "hash": "IA-14748",
+    "fullHash": "agent-session-step-14748",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-22T17:08:26Z",
+    "dateFormattedMX": "22 Dic 2026 • 11:08 AM",
+    "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el tablero Kanban de Actividades (\"Mis Tareas\") par...",
+    "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el tablero **Kanban de Actividades (\"Mis Tareas\")** para que iguale la estructura visual, distribución y limpieza de la imagen de referencia, **multiplicando el tablero en pestañas independientes por cada Servicio/Proyecto asignado** y aplicando la misma **tipografía sans-serif moderna de forma global** en toda la plataforma.\n**REGLA DE ESTABILIDAD:** Mantén intacta la persistencia en Firestore (`projects`, `tasks`, `users`), el motor de Check-in, el cronómetro en vivo, el drag-and-drop y la lógica de revisión por roles (`Encargado`, `Supervisor`, `Gerente`).\n---\n### 1. Tipografía Global (Igualar a la Referencia)\n- Reemplaza las fuentes actuales por **`Inter`** (Google Fonts) en todo el proyecto para lograr el mismo aspecto limpio, geométrico y moderno de la imagen:\n- En `index.html`, carga `Inter:wght@400;500;600;700`.\n- En `tailwind.config.js` (o `src/index.css` con `@theme`), define **`font-sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']`** como fuente global para `body`, encabezados (`h1`, `h2`, `h3`), botones, tablas, inputs y modales.\n- Aplica `antialiased` en el `body` y `tabular-nums` en contadores, fechas y horas.\n---\n### 2. Tableros Kanban Independientes por Proyecto (Pestañas Dinámicas)\nEn lugar de mezclar todas las actividades de distintos clientes en un solo tablero gigante:\n- **Generación Automática de Pestañas:**\n- Lee los proyectos/servicios asignados al usuario autenticado (ej. si tiene 2 servicios asignados, renderiza **2 pestañas independientes**; si tiene 3, muestra 3",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
   }
 ]
