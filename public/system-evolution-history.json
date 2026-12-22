@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-22T17:44:43.694Z",
+  "generatedAt": "2026-12-22T17:57:53.618Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "totalGitCommits": 218,
-  "totalAgentMilestones": 165,
-  "totalEntries": 383,
+  "totalGitCommits": 219,
+  "totalAgentMilestones": 166,
+  "totalEntries": 385,
   "firstEntryDate": "2026-06-16T16:53:58-06:00",
-  "latestEntryDate": "2026-12-22T17:43:26Z",
+  "latestEntryDate": "2026-12-22T17:54:22Z",
   "entries": [
     {
       "id": "git-db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9",
@@ -7668,6 +7668,44 @@
       "dateFormattedMX": "22 Dic 2026 • 11:43 AM",
       "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar la pestaña \"Clientes y Empresas\" para que iguale ex...",
       "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar la pestaña **\"Clientes y Empresas\"** para que iguale exactamente el lenguaje visual, paleta suave, sombras ligeras y tipografía **`Inter`** del diseño de referencia (*Studio Board* Kanban) y de la vista *Proyectos y Tiempos*, manteniendo intacta toda la lógica de creación, edición y vinculación de servicios en Firestore.\n---\n### 1. Lienzo Global y Tipografía (`Inter`)\n- **Fondo general:** Cambia el fondo blanco plano por el mismo lienzo gris-azulado suave: `bg-[#F4F6FA] min-h-screen w-full px-4 sm:px-6 lg:px-8 py-5 max-w-none`.\n- **Tipografía:** Aplica **`Inter`** (`font-sans antialiased`) en títulos, subtítulos, controles y filas, usando `tabular-nums` en claves, fechas, RFC, horas y conteo de proyectos.\n- **Cabecera limpia:** Mantén el título **`Clientes y Empresas`** (`text-lg font-semibold text-slate-800`) sin subtítulo largo de relleno, acompañado del botón **`Nueva Empresa`** (`bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs font-medium px-3.5 py-2 shadow-sm inline-flex items-center gap-1.5`).\n---\n### 2. Barra de Filtros Flotante (Unificada)\nEnvuelve el buscador y los 3 selectores en una **barra blanca limpia sin bordes pesados**:\n- `bg-white rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-2.5 flex flex-wrap lg:flex-nowrap items-center gap-2.5 mb-5`.\n- **Buscador:** `bg-slate-50/80 border border-transparent focus:bg-white focus:border-blue-300 rounded-md px-3 py-1.5 text-sm text-slate-700 flex-1`.\n- **Selectores (`Estatus`, `Sector`, `Ordenar`):** Controles planos suaves (`bg-s",
+      "filesChanged": [],
+      "statSummary": "Hito de arquitectura e implementación asistida por IA",
+      "url": ""
+    },
+    {
+      "id": "git-14a7ea77e35d4aa19cd7dae5ea0751c27fccc15f",
+      "origin": "GitHub Commit",
+      "hash": "14a7ea7",
+      "fullHash": "14a7ea77e35d4aa19cd7dae5ea0751c27fccc15f",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-22T11:45:21-06:00",
+      "dateFormattedMX": "22 Dic 2026 • 11:45 AM",
+      "message": "feat(clients): rediseñar Clientes y Empresas al estilo Studio Board",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json                       |  23 +-",
+        "public/system-evolution-history.json               |  48 +-",
+        "scripts/agent-session-milestones.json              |  16 +",
+        "src/features/manager/SupervisorDashboard.tsx       |   2 +-",
+        ".../manager/rayoner/ClientsDirectoryView.tsx       | 508 +++++++++++----------"
+      ],
+      "statSummary": "5 files changed, 351 insertions(+), 246 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/14a7ea77e35d4aa19cd7dae5ea0751c27fccc15f"
+    },
+    {
+      "id": "agent-step-14935",
+      "origin": "Historial Agente IA",
+      "stepIndex": 14935,
+      "hash": "IA-14935",
+      "fullHash": "agent-session-step-14935",
+      "author": "Sesión Agente IA (Antigravity)",
+      "branch": "workspace-local",
+      "date": "2026-12-22T17:54:22Z",
+      "dateFormattedMX": "22 Dic 2026 • 11:54 AM",
+      "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el tablero de \"Asistencia y Equipos\" (Usuarios) par...",
+      "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el tablero de **\"Asistencia y Equipos\" (Usuarios)** para que adopte exactamente el lenguaje visual de la imagen de referencia (*Studio Board*: lienzo `#F4F6FA`, tipografía **`Inter`**, tarjetas blancas elevadas, acentos superiores finos de `3px`, pills limpios y botones circulares) e **integrar la vista de \"Asistencia General del Personal\"** del equipo (similar al perfil de RH), manteniendo intacta la lógica de Firestore, el cronómetro en vivo y las restricciones RBAC.\n---\n### 1. Lienzo Global, Tipografía (`Inter`) y Navegación de Sub-pestañas\n- **Fondo general:** `bg-[#F4F6FA] min-h-screen w-full px-4 sm:px-6 lg:px-8 py-5 max-w-none`.\n- **Tipografía:** Usa **`Inter`** (`font-sans antialiased`) de forma global, con `tabular-nums` en horas, tarifas, fechas y contadores.\n- **Sub-pestañas planas en la parte superior** (sin botón azul eléctrico):\n- **`Miembros Activos (4)`** — Directorio y control en vivo por integrante.\n- **`Asistencia General`** — Tabla concentrada de asistencia diaria/semanal del equipo (mismo enfoque operativo que el perfil de **RH**).\n- **`Invitaciones Enviadas (3)`** — Solicitudes de alta y pendientes de aprobación por TI.\n- Estilo activo: `text-slate-800 font-semibold border-b-2 border-blue-500 pb-2`.\n---\n### 2. Tarjetas KPI Superiores (Estilo Columnas de Referencia)\nAgrega en la parte superior (visibles tanto en `Miembros Activos` como en `Asistencia General`) **4 tarjetas blancas flotantes** (`grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5`), cada una con `bg-white rounded-lg shado",
       "filesChanged": [],
       "statSummary": "Hito de arquitectura e implementación asistida por IA",
       "url": ""

@@ -2,30 +2,30 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
-import { 
-  registerWithEmail, 
-  loginWithGoogle, 
-  logoutFirebase, 
-  isFirebaseConfigured 
+import {
+  registerWithEmail,
+  loginWithGoogle,
+  logoutFirebase,
+  isFirebaseConfigured
 } from '../../services/firebase';
-import { 
-  validateInvitationToken, 
-  consumeInvitationToken 
+import {
+  validateInvitationToken,
+  consumeInvitationToken
 } from '../../services/invitations';
 import { saveOrUpdateUserProfile } from '../../services/userService';
-import { 
-  loadFaceApiModels, 
+import {
+  loadFaceApiModels,
   detectSingleFaceDescriptor,
-  DEFAULT_BIOMETRIC_THRESHOLD 
+  DEFAULT_BIOMETRIC_THRESHOLD
 } from '../../services/facialBiometrics';
 import { normalizeRole, type UserRole } from '../../services/rbac';
 import type { Invitation } from '../../types/invitation';
-import { 
-  AlertCircle, 
-  RefreshCw, 
-  ScanFace, 
-  CheckCircle2, 
-  Camera, 
+import {
+  AlertCircle,
+  RefreshCw,
+  ScanFace,
+  CheckCircle2,
+  Camera,
   CameraOff,
   ArrowRight,
   ShieldCheck
@@ -97,7 +97,7 @@ export function RegisterPage() {
         } else {
           setTokenError(
             result.error ||
-              'Este enlace de invitación ya fue utilizado o ha expirado. Inicia sesión con tus credenciales.'
+            'Este enlace de invitación ya fue utilizado o ha expirado. Inicia sesión con tus credenciales.'
           );
         }
       } catch {
@@ -542,10 +542,10 @@ export function RegisterPage() {
   // VISTA PRINCIPAL: FLUJO DIRECTO DE 2 PASOS
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4 font-sans animate-fade-in">
-      
+
       {/* Tarjeta Centralizada */}
       <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xl p-8">
-        
+
         {/* PASO 1: Datos Personales y Acceso */}
         {currentStep === 1 && (
           <>
@@ -752,11 +752,10 @@ export function RegisterPage() {
               {cameraActive && !enrollmentSuccess && (
                 <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
                   <div
-                    className={`w-44 h-56 rounded-[45%] border-2 transition-colors duration-300 ${
-                      faceDetected
+                    className={`w-44 h-56 rounded-[45%] border-2 transition-colors duration-300 ${faceDetected
                         ? 'border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
                         : 'border-slate-400/60 border-dashed'
-                    }`}
+                      }`}
                   />
                 </div>
               )}

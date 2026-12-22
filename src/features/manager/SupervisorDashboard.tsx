@@ -188,7 +188,7 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
   return (
     <div
       className={`w-full max-w-none min-h-screen font-sans antialiased animate-fade-in text-slate-900 dark:text-slate-200 ${
-        resolvedTab === 'tree' || resolvedTab === 'my_tasks' || resolvedTab === 'clients'
+        resolvedTab === 'tree' || resolvedTab === 'my_tasks' || resolvedTab === 'clients' || resolvedTab === 'attendance'
           ? 'bg-[#F4F6FA] dark:bg-[#0B0F17]'
           : 'bg-[#F8FAFC] dark:bg-[#090E17]'
       } ${

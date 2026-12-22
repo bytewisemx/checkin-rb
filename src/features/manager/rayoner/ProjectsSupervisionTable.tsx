@@ -337,11 +337,10 @@ export function ProjectsSupervisionTable({
               onClick={() => setIsBudgetPopoverOpen((prev) => !prev)}
               title="Filtrar por estado de presupuesto"
               aria-label="Filtrar por estado de presupuesto"
-              className={`relative p-2 rounded-lg border transition-colors cursor-pointer ${
-                budgetFilter !== 'all'
-                  ? 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
-                  : 'bg-white dark:bg-[#121826] border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-slate-800 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
+              className={`relative p-2 rounded-lg border transition-colors cursor-pointer ${budgetFilter !== 'all'
+                ? 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
+                : 'bg-white dark:bg-[#121826] border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-slate-800 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
             >
               <SlidersHorizontal className="w-4 h-4" />
               {budgetFilter !== 'all' && (
@@ -364,11 +363,10 @@ export function ProjectsSupervisionTable({
                       setBudgetFilter(opt.value as any);
                       setIsBudgetPopoverOpen(false);
                     }}
-                    className={`w-full text-left px-3.5 py-2 text-xs transition-colors cursor-pointer ${
-                      budgetFilter === opt.value
-                        ? 'font-semibold text-blue-600 bg-blue-50/70 dark:text-blue-300 dark:bg-blue-500/15'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05]'
-                    }`}
+                    className={`w-full text-left px-3.5 py-2 text-xs transition-colors cursor-pointer ${budgetFilter === opt.value
+                      ? 'font-semibold text-blue-600 bg-blue-50/70 dark:text-blue-300 dark:bg-blue-500/15'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05]'
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -417,11 +415,10 @@ export function ProjectsSupervisionTable({
             <button
               type="button"
               onClick={() => setSelectedCompanyId('all')}
-              className={`shrink-0 whitespace-nowrap text-xs pb-2 transition-colors cursor-pointer border-b-2 ${
-                selectedCompanyId === 'all'
-                  ? 'text-slate-800 dark:text-white font-semibold border-blue-500'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
-              }`}
+              className={`shrink-0 whitespace-nowrap text-xs pb-2 transition-colors cursor-pointer border-b-2 ${selectedCompanyId === 'all'
+                ? 'text-slate-800 dark:text-white font-semibold border-blue-500'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
+                }`}
             >
               <span>Todas</span>
               <span className="text-xs text-slate-400 ml-1 tabular-nums font-normal">
@@ -440,11 +437,10 @@ export function ProjectsSupervisionTable({
                   key={company.id}
                   type="button"
                   onClick={() => setSelectedCompanyId(company.id)}
-                  className={`shrink-0 whitespace-nowrap text-xs pb-2 transition-colors cursor-pointer border-b-2 ${
-                    isSelected
-                      ? 'text-slate-800 dark:text-white font-semibold border-blue-500'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
-                  }`}
+                  className={`shrink-0 whitespace-nowrap text-xs pb-2 transition-colors cursor-pointer border-b-2 ${isSelected
+                    ? 'text-slate-800 dark:text-white font-semibold border-blue-500'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
+                    }`}
                 >
                   <span>{displayName}</span>
                   <span className="text-xs text-slate-400 ml-1 tabular-nums font-normal">
@@ -604,26 +600,24 @@ export function ProjectsSupervisionTable({
                             {formattedConsumed}h / {formattedBudget}h
                           </span>
                           <span
-                            className={`font-semibold ${
-                              isOverBudget
-                                ? 'text-rose-600 dark:text-rose-400'
-                                : isWarning
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-slate-500 dark:text-slate-400'
-                            }`}
+                            className={`font-semibold ${isOverBudget
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : isWarning
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-slate-500 dark:text-slate-400'
+                              }`}
                           >
                             {percent}%
                           </span>
                         </div>
                         <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
                           <div
-                            className={`h-1.5 rounded-full transition-all duration-300 ${
-                              isOverBudget
-                                ? 'bg-rose-500'
-                                : isWarning
-                                  ? 'bg-amber-400'
-                                  : 'bg-blue-500'
-                            }`}
+                            className={`h-1.5 rounded-full transition-all duration-300 ${isOverBudget
+                              ? 'bg-rose-500'
+                              : isWarning
+                                ? 'bg-amber-400'
+                                : 'bg-blue-500'
+                              }`}
                             style={{ width: `${Math.min(percent, 100)}%` }}
                           />
                         </div>
@@ -754,10 +748,10 @@ export function ProjectsSupervisionTable({
                     {isSupervisor
                       ? 'No tienes proyectos ni servicios asignados actualmente.'
                       : projects.length === 0
-                      ? clients.length === 0
-                        ? 'No hay empresas ni proyectos registrados.'
-                        : 'No hay proyectos registrados.'
-                      : 'No se encontraron proyectos con los criterios de búsqueda o filtro seleccionados.'}
+                        ? clients.length === 0
+                          ? 'No hay empresas ni proyectos registrados.'
+                          : 'No hay proyectos registrados.'
+                        : 'No se encontraron proyectos con los criterios de búsqueda o filtro seleccionados.'}
                   </div>
                   {projects.length === 0 && clients.length === 0 && canCreateCompany && (
                     <div className="flex justify-center">
