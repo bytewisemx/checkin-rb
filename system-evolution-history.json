@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-22T17:23:12.227Z",
+  "generatedAt": "2026-12-22T17:35:29.810Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "totalGitCommits": 216,
-  "totalAgentMilestones": 163,
-  "totalEntries": 379,
+  "totalGitCommits": 217,
+  "totalAgentMilestones": 164,
+  "totalEntries": 381,
   "firstEntryDate": "2026-06-16T16:53:58-06:00",
-  "latestEntryDate": "2026-12-22T17:21:54Z",
+  "latestEntryDate": "2026-12-22T17:33:43Z",
   "entries": [
     {
       "id": "git-db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9",
@@ -7593,6 +7593,43 @@
       "dateFormattedMX": "22 Dic 2026 • 11:21 AM",
       "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. En el tablero Kanban de Actividades (\"Mis Tareas\") —manteniendo la tip...",
       "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. En el tablero **Kanban de Actividades (\"Mis Tareas\")** —manteniendo la tipografía global **Inter**, el diseño limpio de columnas con acento superior de color y la persistencia en Firestore—, necesito aplicar estos **3 ajustes de navegación y carga visual**:\n---\n### 1. Reemplazar la Barra Horizontal de Proyectos por un Menú Desplegable (Hamburguesa)\nEn lugar de mostrar una fila larga de pestañas que se satura cuando el usuario tiene muchos servicios/proyectos asignados:\n- **Botón Compacto de Selector (`Menu` / Hamburguesa):**\n- Coloca en la esquina superior izquierda del Kanban un botón limpio con icono de hamburguesa (` `) acompañado únicamente del **nombre del proyecto activo** (o `\"Todos los proyectos\"` si está en vista global) y un chevron discreto.\n- **Menú Desplegable (Dropdown / Drawer Compacto):**\n- Al pulsar el botón hamburguesa, despliega una lista vertical limpia (`bg-white border border-slate-200 rounded-xl shadow-xl w-80 max-h-[65vh] flex flex-col overflow-hidden`):\n- **Buscador rápido arriba** (visible si el usuario tiene más de 5 proyectos) para filtrar por nombre o empresa.\n- **Primera opción fija:** **`Todos (All)`** — con el contador total de actividades asignadas.\n- **Lista de Proyectos/Servicios Asignados:** Cada opción muestra el nombre del servicio, la empresa en texto tenue y su contador de actividades activas.\n- **Estado Activo:** Resalta el proyecto seleccionado con `bg-blue-50 text-blue-700 font-semibold`.\n- **Actualización de Cabecera:**\n- Al elegir un proyecto específico, actualiza la fila d",
+      "filesChanged": [],
+      "statSummary": "Hito de arquitectura e implementación asistida por IA",
+      "url": ""
+    },
+    {
+      "id": "git-123090e07ddc9c43f894c7f39b669f02efc2e7c1",
+      "origin": "GitHub Commit",
+      "hash": "123090e",
+      "fullHash": "123090e07ddc9c43f894c7f39b669f02efc2e7c1",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-22T11:24:29-06:00",
+      "dateFormattedMX": "22 Dic 2026 • 11:24 AM",
+      "message": "feat(kanban): menu hamburguesa de proyectos y limite de 7 por columna",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json          |  26 ++-",
+        "public/system-evolution-history.json  |  51 ++++-",
+        "scripts/agent-session-milestones.json |  16 ++",
+        "src/features/projects/KanbanBoard.tsx | 373 +++++++++++++++++++++++++---------"
+      ],
+      "statSummary": "4 files changed, 360 insertions(+), 106 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/123090e07ddc9c43f894c7f39b669f02efc2e7c1"
+    },
+    {
+      "id": "agent-step-14847",
+      "origin": "Historial Agente IA",
+      "stepIndex": 14847,
+      "hash": "IA-14847",
+      "fullHash": "agent-session-step-14847",
+      "author": "Sesión Agente IA (Antigravity)",
+      "branch": "workspace-local",
+      "date": "2026-12-22T17:33:43Z",
+      "dateFormattedMX": "22 Dic 2026 • 11:33 AM",
+      "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar la pestaña \"Proyectos y Tiempos\" (Supervisión de Pr...",
+      "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar la pestaña **\"Proyectos y Tiempos\" (Supervisión de Proyectos)** para que tenga exactamente el mismo lenguaje visual, paleta suave, sombras ligeras y tipografía **`Inter`** que el diseño de referencia (*Studio Board* Kanban), manteniendo intacta toda la funcionalidad actual (acordeón de actividades, cronómetro en vivo, asignación de equipo, drawer de detalles del proyecto y exportación a `.xlsx`).\n---\n### 1. Lienzo Global y Tipografía (`Inter`)\n- **Fondo general de la vista:** Cambia el fondo blanco plano por el mismo lienzo suave gris-azulado del Kanban: `bg-[#F4F6FA] min-h-screen w-full px-4 sm:px-6 lg:px-8 py-5`.\n- **Tipografía:** Usa **`Inter`** (`font-sans antialiased`) de forma global, con `tabular-nums` en horas, porcentajes y contadores.\n- **Sin `max-w-*` estrecho:** Mantén la vista expandida a todo el ancho útil del viewport (`w-full max-w-none`).\n---\n### 2. Tarjetas KPI Superiores (Estilo Columnas de Referencia)\nReemplaza la franja actual de 3 KPIs separados por líneas por **3 tarjetas blancas flotantes** (`grid grid-cols-1 md:grid-cols-3 gap-5 mb-5`), cada una con `bg-white rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden`:\n- **Colaboradores Activos:** Barra fina superior de `3px` (`bg-gradient-to-r from-emerald-400 to-teal-400`). Título en `text-xs font-semibold text-slate-500`, valor `0` en `text-2xl font-semibold text-slate-800` y subtítulo `Sin actividad en vivo`.\n- **En Observación:** Barra fina superior de `3px` (`bg-gradient-to-r from-orange-400 to-amber-400`). Valo",
       "filesChanged": [],
       "statSummary": "Hito de arquitectura e implementación asistida por IA",
       "url": ""
