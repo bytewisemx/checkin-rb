@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-21T17:39:27.589Z",
+  "generatedAt": "2026-12-22T17:11:33.458Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "totalGitCommits": 214,
-  "totalAgentMilestones": 161,
-  "totalEntries": 375,
+  "totalGitCommits": 215,
+  "totalAgentMilestones": 162,
+  "totalEntries": 377,
   "firstEntryDate": "2026-06-16T16:53:58-06:00",
-  "latestEntryDate": "2026-12-21T17:38:06Z",
+  "latestEntryDate": "2026-12-22T17:08:26Z",
   "entries": [
     {
       "id": "git-db0d18da8d9ac45f50b5cb3ffb6bb7d00b496cb9",
@@ -7514,6 +7514,44 @@
       "dateFormattedMX": "21 Dic 2026 • 11:38 AM",
       "message": "Actúa como Diseñador UI/UX Senior y Arquitecto Frontend. Necesito aplicar una limpieza visual final y expansión full-width en l...",
       "body": "Actúa como Diseñador UI/UX Senior y Arquitecto Frontend. Necesito aplicar una limpieza visual final y expansión **full-width** en la pestaña **\"Proyectos y Tiempos\" (Supervisión de Proyectos)**, manteniendo la tipografía **Aleo + Archivo**, la paleta corporativa sobria (azul marino/pizarra, `slate-900`, `slate-500`, `bg-white`) y toda la funcionalidad actual.\n---\n### 1. Expansión Total del Tablero (Full-Width Sin Recuadro Exterior)\n- **Elimina el `max-w-*` estrecho** que encierra las métricas, filtros y tabla. Expande todo el módulo fluidamente al ancho completo del viewport: `w-full px-4 sm:px-6 lg:px-8 max-w-none`.\n- **Quita los bordes de contenedor exterior** en la franja de KPIs y en la tabla cuando sea posible; sepáralos únicamente con líneas divisorias horizontales finas (`border-b border-slate-200/80`) y aire limpio sobre el fondo.\n---\n### 2. Reducir Texto en Primer Plano y Reemplazar Botones por Iconos\n1. **Cabecera principal:**\n- Deja solo el título **`Supervisión de Proyectos`** en `font-display` (`Aleo`) y **elimina el subtítulo explicativo** de abajo para ganar altura vertical.\n2. **Barra de filtros y acciones (Todo en una sola línea limpia):**\n- **Elimina el encabezado `EMPRESAS / CLIENTES REGISTRADOS (6)`** que agrega texto innecesario sobre las pestañas.\n- Mantén las pestañas planas de empresas a la izquierda (o justo debajo de la barra de herramientas) y convierte las acciones de la derecha en **botones compactos con icono y `title`/tooltip**:\n- **`Todos los presupuestos`:** Conviértelo en un icono de filtro compacto (` `) que despliega un popover al hacer c",
+      "filesChanged": [],
+      "statSummary": "Hito de arquitectura e implementación asistida por IA",
+      "url": ""
+    },
+    {
+      "id": "git-a63c3b4fefa834d26d05600fc0dee69d6b20346a",
+      "origin": "GitHub Commit",
+      "hash": "a63c3b4",
+      "fullHash": "a63c3b4fefa834d26d05600fc0dee69d6b20346a",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-21T11:41:24-06:00",
+      "dateFormattedMX": "21 Dic 2026 • 11:41 AM",
+      "message": "style(projects): full-width, iconos compactos y limpieza de tabla",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json                       |  24 +-",
+        "public/system-evolution-history.json               |  49 +++-",
+        "scripts/agent-session-milestones.json              |  16 ++",
+        "src/features/manager/SupervisorDashboard.tsx       |  27 +-",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 303 ++++++++++++---------"
+      ],
+      "statSummary": "5 files changed, 261 insertions(+), 158 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/a63c3b4fefa834d26d05600fc0dee69d6b20346a"
+    },
+    {
+      "id": "agent-step-14748",
+      "origin": "Historial Agente IA",
+      "stepIndex": 14748,
+      "hash": "IA-14748",
+      "fullHash": "agent-session-step-14748",
+      "author": "Sesión Agente IA (Antigravity)",
+      "branch": "workspace-local",
+      "date": "2026-12-22T17:08:26Z",
+      "dateFormattedMX": "22 Dic 2026 • 11:08 AM",
+      "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el tablero Kanban de Actividades (\"Mis Tareas\") par...",
+      "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el tablero **Kanban de Actividades (\"Mis Tareas\")** para que iguale la estructura visual, distribución y limpieza de la imagen de referencia, **multiplicando el tablero en pestañas independientes por cada Servicio/Proyecto asignado** y aplicando la misma **tipografía sans-serif moderna de forma global** en toda la plataforma.\n**REGLA DE ESTABILIDAD:** Mantén intacta la persistencia en Firestore (`projects`, `tasks`, `users`), el motor de Check-in, el cronómetro en vivo, el drag-and-drop y la lógica de revisión por roles (`Encargado`, `Supervisor`, `Gerente`).\n---\n### 1. Tipografía Global (Igualar a la Referencia)\n- Reemplaza las fuentes actuales por **`Inter`** (Google Fonts) en todo el proyecto para lograr el mismo aspecto limpio, geométrico y moderno de la imagen:\n- En `index.html`, carga `Inter:wght@400;500;600;700`.\n- En `tailwind.config.js` (o `src/index.css` con `@theme`), define **`font-sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']`** como fuente global para `body`, encabezados (`h1`, `h2`, `h3`), botones, tablas, inputs y modales.\n- Aplica `antialiased` en el `body` y `tabular-nums` en contadores, fechas y horas.\n---\n### 2. Tableros Kanban Independientes por Proyecto (Pestañas Dinámicas)\nEn lugar de mezclar todas las actividades de distintos clientes en un solo tablero gigante:\n- **Generación Automática de Pestañas:**\n- Lee los proyectos/servicios asignados al usuario autenticado (ej. si tiene 2 servicios asignados, renderiza **2 pestañas independientes**; si tiene 3, muestra 3",
       "filesChanged": [],
       "statSummary": "Hito de arquitectura e implementación asistida por IA",
       "url": ""
