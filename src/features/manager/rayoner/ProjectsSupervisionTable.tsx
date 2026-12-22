@@ -1,5 +1,5 @@
 
-import { useState, useMemo, useEffect, useRef, Fragment } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Search,
   Plus,
@@ -313,22 +313,22 @@ export function ProjectsSupervisionTable({
   return (
     <div className="w-full space-y-6">
       {/* Barra de Filtros y Acciones Rápidas */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-2">
-        {/* Buscador */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Buscador blanco suave */}
         <div className="relative w-full sm:w-80">
           <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
-            <Search className="w-3.5 h-3.5" />
+            <Search className="w-4 h-4" />
           </span>
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar proyecto, cliente o colaborador..."
-            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-xs py-2 pl-9 pr-3 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-blue-700 outline-none transition-colors"
+            className="w-full bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.08] rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.03)] text-sm py-2 pl-9 pr-3 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:border-blue-500 outline-none transition-colors"
           />
         </div>
 
-        {/* Filtro y Botones de Acción Compactos con Icono */}
+        {/* Filtro y Botones de Acción Compactos */}
         <div className="flex items-center gap-2">
           {/* Popover de Presupuesto */}
           <div className="relative" ref={budgetPopoverRef}>
@@ -337,20 +337,20 @@ export function ProjectsSupervisionTable({
               onClick={() => setIsBudgetPopoverOpen((prev) => !prev)}
               title="Filtrar por estado de presupuesto"
               aria-label="Filtrar por estado de presupuesto"
-              className={`relative p-2 rounded-lg transition-colors cursor-pointer ${
+              className={`relative p-2 rounded-lg border transition-colors cursor-pointer ${
                 budgetFilter !== 'all'
-                  ? 'bg-blue-50 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300'
-                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800'
+                  ? 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30'
+                  : 'bg-white dark:bg-[#121826] border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-slate-800 hover:border-slate-300 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" />
               {budgetFilter !== 'all' && (
-                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-blue-700 dark:bg-blue-400" />
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
               )}
             </button>
 
             {isBudgetPopoverOpen && (
-              <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1.5 z-30">
+              <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-1.5 z-30">
                 {[
                   { value: 'all', label: 'Todos los presupuestos' },
                   { value: 'overbudget', label: 'Sobregiro (>100%)' },
@@ -366,8 +366,8 @@ export function ProjectsSupervisionTable({
                     }}
                     className={`w-full text-left px-3.5 py-2 text-xs transition-colors cursor-pointer ${
                       budgetFilter === opt.value
-                        ? 'font-semibold text-blue-800 bg-blue-50/70 dark:text-blue-300 dark:bg-blue-950/50'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        ? 'font-semibold text-blue-600 bg-blue-50/70 dark:text-blue-300 dark:bg-blue-500/15'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05]'
                     }`}
                   >
                     {opt.label}
@@ -384,7 +384,7 @@ export function ProjectsSupervisionTable({
               onClick={() => setIsCompanyModalOpen(true)}
               title="Registrar nueva empresa"
               aria-label="Registrar nueva empresa"
-              className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
+              className="p-2 bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.08] text-slate-500 hover:text-slate-800 hover:border-slate-300 dark:text-slate-400 dark:hover:text-white rounded-lg transition-colors cursor-pointer shrink-0"
             >
               <Building2 className="w-4 h-4" />
             </button>
@@ -401,7 +401,7 @@ export function ProjectsSupervisionTable({
               );
               setIsProjectModalOpen(true);
             }}
-            className="bg-blue-800 hover:bg-blue-900 text-white text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+            className="bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium px-3.5 py-2 rounded-lg shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5 shrink-0"
           >
             <Plus className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">Servicio</span>
@@ -409,17 +409,17 @@ export function ProjectsSupervisionTable({
         </div>
       </div>
 
-      {/* 1. Barra Horizontal Minimalista de Empresas / Clientes (Sin título redundante) */}
+      {/* 1. Barra Horizontal Minimalista de Empresas / Clientes */}
       {availableClients.length > 0 && (
-        <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800">
+        <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 dark:border-white/[0.08]">
           <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
             {/* Pestaña: Todas */}
             <button
               type="button"
               onClick={() => setSelectedCompanyId('all')}
-              className={`shrink-0 whitespace-nowrap text-xs pb-2.5 transition-colors cursor-pointer border-b-2 ${
+              className={`shrink-0 whitespace-nowrap text-xs pb-2 transition-colors cursor-pointer border-b-2 ${
                 selectedCompanyId === 'all'
-                  ? 'text-slate-900 dark:text-white font-semibold border-blue-700'
+                  ? 'text-slate-800 dark:text-white font-semibold border-blue-500'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
               }`}
             >
@@ -440,9 +440,9 @@ export function ProjectsSupervisionTable({
                   key={company.id}
                   type="button"
                   onClick={() => setSelectedCompanyId(company.id)}
-                  className={`shrink-0 whitespace-nowrap text-xs pb-2.5 transition-colors cursor-pointer border-b-2 ${
+                  className={`shrink-0 whitespace-nowrap text-xs pb-2 transition-colors cursor-pointer border-b-2 ${
                     isSelected
-                      ? 'text-slate-900 dark:text-white font-semibold border-blue-700'
+                      ? 'text-slate-800 dark:text-white font-semibold border-blue-500'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
                   }`}
                 >
@@ -462,7 +462,7 @@ export function ProjectsSupervisionTable({
                 value={companyFilterText}
                 onChange={(e) => setCompanyFilterText(e.target.value)}
                 placeholder="Filtrar empresas..."
-                className="w-full bg-transparent border-b border-slate-200 dark:border-slate-800 text-xs py-1 px-1 text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-blue-700 transition-colors"
+                className="w-full bg-transparent border-b border-slate-200 dark:border-slate-800 text-xs py-1 px-1 text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-blue-500 transition-colors"
               />
             </div>
           )}
@@ -471,316 +471,329 @@ export function ProjectsSupervisionTable({
 
       {/* Aviso informativo cuando el Supervisor aún no tiene proyectos asignados */}
       {availableClients.length === 0 && isSupervisor && (
-        <div className="p-4 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2.5">
-          <FileText className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+        <div className="p-4 bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2.5">
+          <FileText className="w-4 h-4 text-slate-400 shrink-0" />
           <span>
             No tienes proyectos ni servicios asignados directamente en este momento. Cuando un Gerente o Socio te asigne como Encargado o Colaborador en un servicio, aparecerá aquí automáticamente.
           </span>
         </div>
       )}
 
-      {/* 2. Tabla de Supervisión Full-Width Sin Recuadro Exterior */}
-      <div className="w-full">
-        <div className="w-full overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                <th className="py-3 px-3 min-w-[240px]">Proyecto / Cliente</th>
-                <th className="py-3 px-3 whitespace-nowrap">Equipo Asignado</th>
-                <th className="py-3 px-3 min-w-[180px]">Consumo de Horas</th>
-                <th className="py-3 px-3 whitespace-nowrap">Estado</th>
-                <th className="py-3 px-3 whitespace-nowrap">Actividad en Vivo</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800 text-sm">
-              {filteredProjects.map(
-                ({
-                  project,
-                  client,
-                  consumedHours,
-                  budgetHours,
-                  percent,
-                  isOverBudget,
-                  isWarning,
-                  assignedMembers,
-                  activeWorker,
-                }) => {
-                  const isExpanded = expandedProjectIds.has(project.id);
+      {/* 2. Lista de Proyectos como "Filas-Tarjeta" Elevadas */}
+      <div className="w-full pb-16">
+        {/* Encabezados sutiles encima de las tarjetas */}
+        {filteredProjects.length > 0 && (
+          <div className="hidden lg:grid lg:grid-cols-12 gap-4 items-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-4 pb-2">
+            <div className="lg:col-span-4">Proyecto / Cliente</div>
+            <div className="lg:col-span-2">Equipo Asignado</div>
+            <div className="lg:col-span-2">Consumo de Horas</div>
+            <div className="lg:col-span-1">Estado</div>
+            <div className="lg:col-span-2">Actividad en Vivo</div>
+            <div className="lg:col-span-1 text-right">Acciones</div>
+          </div>
+        )}
 
-                  const bluePalette = [
-                    'bg-slate-700 text-white dark:bg-slate-600',
-                    'bg-blue-900/85 text-white dark:bg-blue-800/80',
-                    'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
-                    'bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200',
-                  ];
+        <div className="space-y-2.5">
+          {filteredProjects.map(
+            ({
+              project,
+              client,
+              consumedHours,
+              budgetHours,
+              percent,
+              isOverBudget,
+              isWarning,
+              assignedMembers,
+              activeWorker,
+            }) => {
+              const isExpanded = expandedProjectIds.has(project.id);
 
-                  const formattedConsumed = Number(consumedHours).toFixed(1);
-                  const formattedBudget = Number(budgetHours).toFixed(1);
+              const bluePalette = [
+                'bg-slate-700 text-white dark:bg-slate-600',
+                'bg-blue-600 text-white dark:bg-blue-500',
+                'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+                'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-200',
+              ];
 
-                  return (
-                    <Fragment key={project.id}>
-                      <tr
-                        className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors ${isExpanded ? 'bg-slate-50/40 dark:bg-slate-800/20' : ''
-                          }`}
+              const formattedConsumed = Number(consumedHours).toFixed(1);
+              const formattedBudget = Number(budgetHours).toFixed(1);
+
+              return (
+                <div
+                  key={project.id}
+                  className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:shadow-md dark:border dark:border-white/[0.06] transition-all overflow-hidden"
+                >
+                  <div className="px-4 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                    {/* 1. Servicio / Cliente */}
+                    <div className="lg:col-span-4 flex items-center gap-2.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleProjectExpand(project.id)}
+                        className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus-visible:outline-none transition-colors cursor-pointer shrink-0"
+                        title={isExpanded ? 'Ocultar actividades' : 'Ver actividades'}
                       >
-                        {/* 1. Proyecto / Cliente (Sin foco negro, solo servicio y cliente) */}
-                        <td className="py-3.5 px-3">
-                          <div className="flex items-center gap-2.5">
-                            <button
-                              type="button"
-                              onClick={() => toggleProjectExpand(project.id)}
-                              className="p-1 rounded-md text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 focus:outline-none focus-visible:outline-none transition-colors cursor-pointer shrink-0"
-                              title={isExpanded ? 'Ocultar actividades' : 'Ver actividades'}
-                            >
-                              {isExpanded ? (
-                                <ChevronDown className="w-4 h-4 text-slate-700 dark:text-slate-300" />
-                              ) : (
-                                <ChevronRight className="w-4 h-4" />
-                              )}
-                            </button>
-                            <div
-                              className="flex flex-col min-w-0 cursor-pointer"
-                              onClick={() => toggleProjectExpand(project.id)}
-                              title={`${project.code}${client?.startDate ? ` · Inicio: ${client.startDate}` : ''}`}
-                            >
-                              <span className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate hover:text-blue-800 dark:hover:text-blue-400 transition-colors">
-                                {project.name}
-                              </span>
-                              <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                                {client?.commercialName || client?.name || 'Empresa'}
-                              </span>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* 2. Equipo Asignado */}
-                        <td className="py-3.5 px-3">
-                          <div className="flex items-center">
-                            {assignedMembers.length > 0 ? (
-                              <div className="flex -space-x-1.5 items-center shrink-0">
-                                {assignedMembers.slice(0, 4).map((m, idx) => {
-                                  const initials = m.name
-                                    .split(' ')
-                                    .map((n) => n[0])
-                                    .slice(0, 2)
-                                    .join('')
-                                    .toUpperCase();
-                                  const colorClass = bluePalette[idx % bluePalette.length];
-                                  const photo = m.photoURL || (m as any).avatarUrl;
-
-                                  return (
-                                    <div
-                                      key={m.id}
-                                      title={`${m.name} (${m.roleTitle || 'Colaborador'})`}
-                                      className={`relative w-7 h-7 rounded-full ring-2 ring-white dark:ring-[#090E17] flex items-center justify-center text-[10px] font-semibold flex-shrink-0 overflow-hidden select-none ${!photo ? colorClass : ''}`}
-                                    >
-                                      {photo ? (
-                                        <img
-                                          src={photo}
-                                          referrerPolicy="no-referrer"
-                                          className="w-full h-full rounded-full object-cover"
-                                          alt={m.name}
-                                        />
-                                      ) : (
-                                        <span>{initials}</span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            ) : (
-                              <span className="text-xs text-slate-400 dark:text-slate-600">—</span>
-                            )}
-                          </div>
-                        </td>
-
-                        {/* 3. Consumo de Horas (Presupuesto vs. Real) */}
-                        <td className="py-3.5 px-3" data-tour="project-card-metrics">
-                          <div className="w-full max-w-[200px]">
-                            <div className="flex justify-between items-center text-xs mb-1 tabular-nums">
-                              <span className="font-medium text-slate-700 dark:text-slate-200">
-                                {formattedConsumed}h / {formattedBudget}h
-                              </span>
-                              <span
-                                className={`font-medium ${isOverBudget
-                                  ? 'text-rose-600 dark:text-rose-400'
-                                  : isWarning
-                                    ? 'text-amber-700 dark:text-amber-400'
-                                    : 'text-slate-500 dark:text-slate-400'
-                                  }`}
-                              >
-                                {percent}%
-                              </span>
-                            </div>
-                            <div className="w-full bg-slate-200/70 dark:bg-slate-800 rounded-full h-1 overflow-hidden">
-                              <div
-                                className={`h-1 rounded-full transition-all duration-300 ${isOverBudget
-                                  ? 'bg-rose-600'
-                                  : isWarning
-                                    ? 'bg-amber-500'
-                                    : 'bg-blue-800 dark:bg-blue-600'
-                                  }`}
-                                style={{ width: `${Math.min(percent, 100)}%` }}
-                              />
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* 4. Estado (Texto plano sutil) */}
-                        <td className="py-3.5 px-3 whitespace-nowrap">
-                          {isOverBudget ? (
-                            <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
-                              Atrasado
-                            </span>
-                          ) : isWarning ? (
-                            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                              En observación
-                            </span>
-                          ) : (
-                            <span className="text-xs text-slate-600 dark:text-slate-400">
-                              En curso
-                            </span>
-                          )}
-                        </td>
-
-                        {/* 5. Actividad en Vivo con Cronometraje en Tiempo Real */}
-                        <td className="py-3.5 px-3">
-                          {activeWorker ? (
-                            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-blue-50/80 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 text-xs font-medium">
-                              <span className="font-medium text-slate-800 dark:text-slate-100 truncate max-w-[120px]" title={activeWorker.userName}>
-                                {activeWorker.userName}
-                              </span>
-                              <span className="text-slate-300 dark:text-slate-700">·</span>
-                              <LiveTimerCell
-                                startedAt={activeWorker.startedAt || activeWorker.startedAtMs}
-                                accumulatedSeconds={activeWorker.accumulatedSeconds || 0}
-                                isRunning={activeWorker.isRunning !== false}
-                              />
-                            </div>
-                          ) : (
-                            <span className="text-xs text-slate-400 dark:text-slate-600">—</span>
-                          )}
-                        </td>
-
-                        {/* 6. Acciones de Supervisión (3 iconos limpios) */}
-                        <td className="py-3.5 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            {/* Asignar equipo */}
-                            <button
-                              type="button"
-                              onClick={() => setTeamAssignmentProject(project)}
-                              className="text-slate-400 hover:text-blue-800 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-md transition-colors cursor-pointer"
-                              title="Asignar equipo"
-                            >
-                              <UserPlus className="w-4 h-4" />
-                            </button>
-
-                            {/* Abrir plan de actividades */}
-                            <button
-                              type="button"
-                              onClick={() => setTasksDrawerProject(project)}
-                              className="text-slate-400 hover:text-blue-800 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-md transition-colors cursor-pointer"
-                              title="Abrir plan de actividades"
-                            >
-                              <ListChecks className="w-4 h-4" />
-                            </button>
-
-                            {/* Detalles del proyecto */}
-                            <button
-                              type="button"
-                              onClick={() => setDetailsDrawerProject(project)}
-                              className="text-slate-400 hover:text-blue-800 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 p-1.5 rounded-md transition-colors cursor-pointer"
-                              title="Detalles del proyecto"
-                            >
-                              <FileText className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-
-                      {/* 3. Acordeón Expandible de Rubros y Actividades (100% customizable en todos los servicios) */}
-                      {isExpanded && (
-                        <tr className="bg-slate-50/70 dark:bg-slate-800/30 border-b border-slate-200/80 dark:border-slate-800">
-                          <td colSpan={6} className="p-4 sm:p-5">
-                            <AuditServiceAccordionView
-                              project={project}
-                              onOpenTaskModal={onOpenTaskModal}
-                            />
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                }
-              )}
-
-              {/* Estado vacío adaptativo según contexto */}
-              {filteredProjects.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="text-center py-12 px-4">
-                    {selectedCompanyId && selectedCompanyId !== 'all' ? (
-                      <div className="max-w-md mx-auto space-y-3">
-                        <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 flex items-center justify-center mx-auto">
-                          <ListTodo className="w-5 h-5" />
-                        </div>
-                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {isSupervisor
-                            ? 'No tienes proyectos ni servicios asignados en esta empresa'
-                            : 'Esta empresa aún no tiene proyectos o servicios registrados'}
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          {isSupervisor
-                            ? 'Puedes crear un nuevo servicio como líder operativo o esperar a ser asignado por un Gerente o Socio.'
-                            : 'Crea el primer servicio para comenzar a registrar actividades, horas y supervisión de equipo.'}
-                        </p>
-                        <div className="pt-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedProjectIdForEdit(null);
-                              setPreselectedClientIdForProject(selectedCompanyId);
-                              setIsProjectModalOpen(true);
-                            }}
-                            className="bg-blue-800 hover:bg-blue-900 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                          >
-                            <Plus className="w-3.5 h-3.5 shrink-0" />
-                            <span>Crear Primer Servicio</span>
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-3 text-slate-400 text-xs">
-                        <div>
-                          {isSupervisor
-                            ? 'No tienes proyectos ni servicios asignados actualmente.'
-                            : projects.length === 0
-                            ? clients.length === 0
-                              ? 'No hay empresas ni proyectos registrados.'
-                              : 'No hay proyectos registrados.'
-                            : 'No se encontraron proyectos con los criterios de búsqueda o filtro seleccionados.'}
-                        </div>
-                        {projects.length === 0 && clients.length === 0 && canCreateCompany && (
-                          <div className="flex justify-center">
-                            <button
-                              type="button"
-                              onClick={() => setIsCompanyModalOpen(true)}
-                              className="text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
-                            >
-                              <Plus className="w-3.5 h-3.5 shrink-0" />
-                              <span>Nueva Empresa</span>
-                            </button>
-                          </div>
+                        {isExpanded ? (
+                          <ChevronDown className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" />
                         )}
+                      </button>
+                      <div
+                        className="flex flex-col min-w-0 cursor-pointer"
+                        onClick={() => toggleProjectExpand(project.id)}
+                        title={`${project.code}${client?.startDate ? ` · Inicio: ${client.startDate}` : ''}`}
+                      >
+                        <span className="text-[13px] font-semibold text-slate-700 dark:text-slate-100 truncate hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                          {project.name}
+                        </span>
+                        <span className="text-[12px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
+                          {client?.commercialName || client?.name || 'Empresa'}
+                        </span>
                       </div>
-                    )}
-                  </td>
-                </tr>
+                    </div>
+
+                    {/* 2. Equipo Asignado */}
+                    <div className="lg:col-span-2 flex items-center">
+                      {assignedMembers.length > 0 ? (
+                        <div className="flex items-center -space-x-2 shrink-0">
+                          {assignedMembers.slice(0, 4).map((m, idx) => {
+                            const initials = m.name
+                              .split(' ')
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join('')
+                              .toUpperCase();
+                            const colorClass = bluePalette[idx % bluePalette.length];
+                            const photo = m.photoURL || (m as any).avatarUrl;
+
+                            return (
+                              <div
+                                key={m.id}
+                                title={`${m.name} (${m.roleTitle || 'Colaborador'})`}
+                                className={`relative w-7 h-7 rounded-full ring-2 ring-white dark:ring-[#121826] flex items-center justify-center text-[10px] font-semibold flex-shrink-0 overflow-hidden select-none ${!photo ? colorClass : 'bg-white'}`}
+                              >
+                                {photo ? (
+                                  <img
+                                    src={photo}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full rounded-full object-cover"
+                                    alt={m.name}
+                                  />
+                                ) : (
+                                  <span>{initials}</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                          {assignedMembers.length > 4 && (
+                            <div className="relative w-7 h-7 rounded-full ring-2 ring-white dark:ring-[#121826] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[10px] font-semibold">
+                              +{assignedMembers.length - 4}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-300 dark:text-slate-600">—</span>
+                      )}
+                    </div>
+
+                    {/* 3. Consumo de Horas */}
+                    <div className="lg:col-span-2" data-tour="project-card-metrics">
+                      <div className="w-full max-w-[200px]">
+                        <div className="flex justify-between items-center text-xs mb-1 tabular-nums">
+                          <span className="font-medium text-slate-700 dark:text-slate-200">
+                            {formattedConsumed}h / {formattedBudget}h
+                          </span>
+                          <span
+                            className={`font-semibold ${
+                              isOverBudget
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : isWarning
+                                  ? 'text-amber-600 dark:text-amber-400'
+                                  : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            {percent}%
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+                          <div
+                            className={`h-1.5 rounded-full transition-all duration-300 ${
+                              isOverBudget
+                                ? 'bg-rose-500'
+                                : isWarning
+                                  ? 'bg-amber-400'
+                                  : 'bg-blue-500'
+                            }`}
+                            style={{ width: `${Math.min(percent, 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 4. Estado (Pill compacto estilo Studio Board) */}
+                    <div className="lg:col-span-1 whitespace-nowrap">
+                      {isOverBudget ? (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
+                          Atrasado
+                        </span>
+                      ) : isWarning ? (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
+                          En observación
+                        </span>
+                      ) : (project as any).status === 'completed' ? (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          Completado
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
+                          En curso
+                        </span>
+                      )}
+                    </div>
+
+                    {/* 5. Actividad en Vivo */}
+                    <div className="lg:col-span-2">
+                      {activeWorker ? (
+                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-50/80 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 text-xs font-medium">
+                          <span className="font-medium truncate max-w-[115px]" title={activeWorker.userName}>
+                            {activeWorker.userName}
+                          </span>
+                          <span className="opacity-40">·</span>
+                          <LiveTimerCell
+                            startedAt={activeWorker.startedAt || activeWorker.startedAtMs}
+                            accumulatedSeconds={activeWorker.accumulatedSeconds || 0}
+                            isRunning={activeWorker.isRunning !== false}
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-300 dark:text-slate-600">—</span>
+                      )}
+                    </div>
+
+                    {/* 6. Acciones (3 botones circulares sutiles) */}
+                    <div className="lg:col-span-1 flex items-center lg:justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setTeamAssignmentProject(project)}
+                        className="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+                        title="Asignar equipo"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setTasksDrawerProject(project)}
+                        className="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+                        title="Plan de actividades"
+                      >
+                        <ListChecks className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDetailsDrawerProject(project)}
+                        className="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+                        title="Detalles del proyecto"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Acordeón Desplegado Integrado */}
+                  {isExpanded && (
+                    <div className="bg-slate-50/70 dark:bg-white/[0.02] border-t border-slate-100 dark:border-white/[0.06] p-4">
+                      <AuditServiceAccordionView
+                        project={project}
+                        onOpenTaskModal={onOpenTaskModal}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            }
+          )}
+
+          {/* Estado vacío adaptativo según contexto */}
+          {filteredProjects.length === 0 && (
+            <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] text-center py-12 px-4">
+              {selectedCompanyId && selectedCompanyId !== 'all' ? (
+                <div className="max-w-md mx-auto space-y-3">
+                  <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300 flex items-center justify-center mx-auto">
+                    <ListTodo className="w-5 h-5" />
+                  </div>
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {isSupervisor
+                      ? 'No tienes proyectos ni servicios asignados en esta empresa'
+                      : 'Esta empresa aún no tiene proyectos o servicios registrados'}
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    {isSupervisor
+                      ? 'Puedes crear un nuevo servicio como líder operativo o esperar a ser asignado por un Gerente o Socio.'
+                      : 'Crea el primer servicio para comenzar a registrar actividades, horas y supervisión de equipo.'}
+                  </p>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedProjectIdForEdit(null);
+                        setPreselectedClientIdForProject(selectedCompanyId);
+                        setIsProjectModalOpen(true);
+                      }}
+                      className="bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium px-3.5 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <Plus className="w-3.5 h-3.5 shrink-0" />
+                      <span>Crear Primer Servicio</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3 text-slate-400 text-xs">
+                  <div>
+                    {isSupervisor
+                      ? 'No tienes proyectos ni servicios asignados actualmente.'
+                      : projects.length === 0
+                      ? clients.length === 0
+                        ? 'No hay empresas ni proyectos registrados.'
+                        : 'No hay proyectos registrados.'
+                      : 'No se encontraron proyectos con los criterios de búsqueda o filtro seleccionados.'}
+                  </div>
+                  {projects.length === 0 && clients.length === 0 && canCreateCompany && (
+                    <div className="flex justify-center">
+                      <button
+                        type="button"
+                        onClick={() => setIsCompanyModalOpen(true)}
+                        className="text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5 shrink-0" />
+                        <span>Nueva Empresa</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
-            </tbody>
-          </table>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Botón Flotante Circular (FAB +) Consistente con el Kanban */}
+      <button
+        type="button"
+        onClick={() => {
+          setSelectedProjectIdForEdit(null);
+          setPreselectedClientIdForProject(
+            selectedCompanyId && selectedCompanyId !== 'all' ? selectedCompanyId : (availableClients[0]?.id || null)
+          );
+          setIsProjectModalOpen(true);
+        }}
+        title="Nuevo Servicio"
+        aria-label="Nuevo Servicio"
+        className="fixed bottom-6 right-6 w-12 h-12 rounded-full bg-blue-500 hover:bg-blue-600 text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer z-40"
+      >
+        <Plus className="w-5 h-5" />
+      </button>
 
       {/* Modal Sobrio para Alta de Empresa / Cliente (Solo Socio, Gerente y TI) */}
       <CreateCompanyModal

@@ -187,13 +187,19 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
 
   return (
     <div
-      className={`w-full max-w-none py-6 space-y-6 animate-fade-in bg-[#F8FAFC] dark:bg-[#090E17] text-slate-900 dark:text-slate-200 ${
-        resolvedTab === 'my_tasks' ? 'px-0' : 'px-4 sm:px-6 lg:px-8'
+      className={`w-full max-w-none min-h-screen font-sans antialiased animate-fade-in text-slate-900 dark:text-slate-200 ${
+        resolvedTab === 'tree' || resolvedTab === 'my_tasks'
+          ? 'bg-[#F4F6FA] dark:bg-[#0B0F17]'
+          : 'bg-[#F8FAFC] dark:bg-[#090E17]'
+      } ${
+        resolvedTab === 'my_tasks'
+          ? 'px-0 py-5 space-y-4'
+          : 'px-4 sm:px-6 lg:px-8 py-5 space-y-5'
       }`}
     >
       {/* 1. Cabecera Ejecutiva de Supervisión */}
       <header
-        className={`border-b border-slate-200/80 dark:border-slate-800 pb-4 ${
+        className={`pb-3 ${
           resolvedTab === 'my_tasks' ? 'px-4 sm:px-6 lg:px-8' : ''
         }`}
       >
@@ -364,61 +370,70 @@ export function SupervisorDashboard({ initialTab }: SupervisorDashboardProps = {
           </nav>
         </div>
 
-        {/* 2. Franja Horizontal Compacta de Métricas sin Recuadro Exterior */}
+        {/* 2. Tres Tarjetas KPI Flotantes (Estilo Columnas Studio Board) */}
         {resolvedTab === 'tree' && (
-          <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-slate-800 animate-fade-in">
-            {/* Métrica 1: Colaboradores Activos */}
-            <div className="pb-3 md:pb-0 md:pr-6 flex flex-col justify-between min-w-0">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Colaboradores activos
-              </span>
-              <div className="mt-1 flex items-baseline gap-2.5 flex-wrap">
-                <span className="text-xl font-semibold text-slate-900 dark:text-white tabular-nums">
-                  {activeWorkers.length}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-5 animate-fade-in">
+            {/* Tarjeta 1: Colaboradores Activos */}
+            <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.04)] dark:border dark:border-white/[0.06] overflow-hidden flex flex-col">
+              <div className="h-[3px] w-full bg-gradient-to-r from-emerald-400 to-teal-400" />
+              <div className="p-4 flex flex-col justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Colaboradores Activos
                 </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  {activeWorkers.length > 0
-                    ? `${activeWorkers[0].userName} cronometrando`
-                    : 'Sin actividad en vivo'}
-                </span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-2xl font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {activeWorkers.length}
+                  </span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500 truncate">
+                    {activeWorkers.length > 0
+                      ? `${activeWorkers[0].userName} cronometrando`
+                      : 'Sin actividad en vivo'}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Métrica 2: En Observación */}
-            <div className="py-3 md:py-0 md:px-6 flex flex-col justify-between min-w-0">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                En observación
-              </span>
-              <div className="mt-1 flex items-baseline gap-2.5 flex-wrap">
-                <span className="text-xl font-semibold text-slate-900 dark:text-white tabular-nums">
-                  {projectsInAlert.length}
+            {/* Tarjeta 2: En Observación */}
+            <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.04)] dark:border dark:border-white/[0.06] overflow-hidden flex flex-col">
+              <div className="h-[3px] w-full bg-gradient-to-r from-orange-400 to-amber-400" />
+              <div className="p-4 flex flex-col justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  En Observación
                 </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  {projectsInAlert.length > 0
-                    ? `${projectsInAlert.length} ${projectsInAlert.length === 1 ? 'proyecto' : 'proyectos'} con ≥80% de horas`
-                    : 'Dentro del margen'}
-                </span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-2xl font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {projectsInAlert.length}
+                  </span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500 truncate">
+                    {projectsInAlert.length > 0
+                      ? `${projectsInAlert.length} ${projectsInAlert.length === 1 ? 'proyecto' : 'proyectos'} con ≥80% de horas`
+                      : 'Dentro del margen'}
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* Métrica 3: Eficiencia Global */}
-            <div className="pt-3 md:pt-0 md:pl-6 flex flex-col justify-between min-w-0">
-              <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Eficiencia global
-              </span>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="text-xl font-semibold text-slate-900 dark:text-white tabular-nums">
-                  {globalEfficiency}%
+            {/* Tarjeta 3: Eficiencia Global */}
+            <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.04)] dark:border dark:border-white/[0.06] overflow-hidden flex flex-col">
+              <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+              <div className="p-4 flex flex-col justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  Eficiencia Global
                 </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                  {Number(totalActualAllTasks).toFixed(1)}h / {Number(totalBudgetedAllProjects).toFixed(1)}h
-                </span>
-              </div>
-              <div className="w-full bg-slate-200/70 dark:bg-slate-800 rounded-full h-1 overflow-hidden mt-2">
-                <div
-                  className="h-1 rounded-full bg-blue-800 dark:bg-blue-600 transition-all duration-300"
-                  style={{ width: `${Math.min(globalEfficiency, 100)}%` }}
-                />
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-2xl font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                    {globalEfficiency}%
+                  </span>
+                  <span className="text-xs text-slate-400 dark:text-slate-500 tabular-nums truncate">
+                    {Number(totalActualAllTasks).toFixed(1)}h / {Number(totalBudgetedAllProjects).toFixed(1)}h
+                  </span>
+                </div>
+                <div className="w-full bg-slate-100 dark:bg-white/[0.06] rounded-full h-1.5 overflow-hidden">
+                  <div
+                    className="h-1.5 rounded-full bg-blue-500 transition-all duration-300"
+                    style={{ width: `${Math.min(globalEfficiency, 100)}%` }}
+                  />
+                </div>
               </div>
             </div>
           </div>

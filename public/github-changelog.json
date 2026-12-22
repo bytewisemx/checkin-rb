@@ -1,9 +1,27 @@
 {
-  "generatedAt": "2026-12-22T17:23:12.225Z",
+  "generatedAt": "2026-12-22T17:35:29.807Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 216,
+  "total": 217,
   "commits": [
+    {
+      "hash": "123090e",
+      "fullHash": "123090e07ddc9c43f894c7f39b669f02efc2e7c1",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-22T11:24:29-06:00",
+      "message": "feat(kanban): menu hamburguesa de proyectos y limite de 7 por columna",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json          |  26 ++-",
+        "public/system-evolution-history.json  |  51 ++++-",
+        "scripts/agent-session-milestones.json |  16 ++",
+        "src/features/projects/KanbanBoard.tsx | 373 +++++++++++++++++++++++++---------"
+      ],
+      "statSummary": "4 files changed, 360 insertions(+), 106 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/123090e07ddc9c43f894c7f39b669f02efc2e7c1"
+    },
     {
       "hash": "6839529",
       "fullHash": "683952981c8200cf8af988d5bd765cafd24a6f19",
