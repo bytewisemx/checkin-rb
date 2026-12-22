@@ -2622,5 +2622,21 @@
     "filesChanged": [],
     "statSummary": "Hito de arquitectura e implementación asistida por IA",
     "url": ""
+  },
+  {
+    "id": "agent-step-14892",
+    "origin": "Historial Agente IA",
+    "stepIndex": 14892,
+    "hash": "IA-14892",
+    "fullHash": "agent-session-step-14892",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-22T17:43:26Z",
+    "dateFormattedMX": "22 Dic 2026 • 11:43 AM",
+    "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar la pestaña \"Clientes y Empresas\" para que iguale ex...",
+    "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar la pestaña **\"Clientes y Empresas\"** para que iguale exactamente el lenguaje visual, paleta suave, sombras ligeras y tipografía **`Inter`** del diseño de referencia (*Studio Board* Kanban) y de la vista *Proyectos y Tiempos*, manteniendo intacta toda la lógica de creación, edición y vinculación de servicios en Firestore.\n---\n### 1. Lienzo Global y Tipografía (`Inter`)\n- **Fondo general:** Cambia el fondo blanco plano por el mismo lienzo gris-azulado suave: `bg-[#F4F6FA] min-h-screen w-full px-4 sm:px-6 lg:px-8 py-5 max-w-none`.\n- **Tipografía:** Aplica **`Inter`** (`font-sans antialiased`) en títulos, subtítulos, controles y filas, usando `tabular-nums` en claves, fechas, RFC, horas y conteo de proyectos.\n- **Cabecera limpia:** Mantén el título **`Clientes y Empresas`** (`text-lg font-semibold text-slate-800`) sin subtítulo largo de relleno, acompañado del botón **`Nueva Empresa`** (`bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs font-medium px-3.5 py-2 shadow-sm inline-flex items-center gap-1.5`).\n---\n### 2. Barra de Filtros Flotante (Unificada)\nEnvuelve el buscador y los 3 selectores en una **barra blanca limpia sin bordes pesados**:\n- `bg-white rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-2.5 flex flex-wrap lg:flex-nowrap items-center gap-2.5 mb-5`.\n- **Buscador:** `bg-slate-50/80 border border-transparent focus:bg-white focus:border-blue-300 rounded-md px-3 py-1.5 text-sm text-slate-700 flex-1`.\n- **Selectores (`Estatus`, `Sector`, `Ordenar`):** Controles planos suaves (`bg-s",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
   }
 ]

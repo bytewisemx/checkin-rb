@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { Settings2, Plus, Search } from 'lucide-react';
 import { useRayonerStore } from '../../../store/useRayonerStore';
 import { useCheckinStore } from '../../../store/useCheckinStore';
 import {
@@ -14,6 +15,26 @@ import type { Client } from '../../../types/rayoner';
 
 type StatusFilter = 'all' | 'active' | 'renewal' | 'inactive';
 type SortOption = 'newest' | 'alpha_asc' | 'hours_desc' | 'renewal_asc';
+
+const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function formatReadableDateEs(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const match = dateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return dateStr;
+  const year = match[1];
+  const monthIdx = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const monthLabel = MONTHS_ES[monthIdx] || match[2];
+  return `${day} ${monthLabel} ${year}`;
+}
+
+function getCompanyInitials(name: string): string {
+  const parts = (name || 'EM').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'EM';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
 
 /**
  * Calcula los días calendario restantes hasta una fecha YYYY-MM-DD.
@@ -161,8 +182,8 @@ export function ClientsDirectoryView() {
   // Guardia RBAC estricta en componente: Supervisor, Colaborador y RH bloqueados
   if (!canAccess) {
     return (
-      <div className="bg-white dark:bg-[#101726] border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
-        <h3 className="text-sm font-bold font-['Space_Grotesk'] text-slate-900 dark:text-white">
+      <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] p-8 text-center space-y-2">
+        <h3 className="text-sm font-semibold text-slate-800 dark:text-white">
           Acceso Restringido
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -197,95 +218,86 @@ export function ClientsDirectoryView() {
     searchQuery.trim() !== '' || statusFilter !== 'all' || sectorFilter !== 'all';
 
   return (
-    <div className="space-y-6 py-2 font-sans animate-fade-in">
-      {/* Encabezado y Acción Principal Minimalista */}
-      <div className="flex items-center justify-between pb-6 border-b border-slate-200 dark:border-slate-800/60">
-        <div>
-          <h1 className="text-xl font-semibold font-['Space_Grotesk'] text-slate-900 dark:text-slate-100 tracking-tight">
-            Clientes y Empresas
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Catálogo corporativo y expedientes vigentes
-          </p>
-        </div>
+    <div className="w-full max-w-none font-sans antialiased space-y-5 animate-fade-in pb-16">
+      {/* Cabecera Limpia */}
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold text-slate-800 dark:text-slate-100 tracking-tight">
+          Clientes y Empresas
+        </h1>
 
         {canManage && (
           <button
             type="button"
             data-tour="btn-directory-new-company"
             onClick={handleOpenCreateCompany}
-            className="px-5 py-2.5 text-sm font-medium text-white bg-[#1E3A8A] hover:bg-[#1D4ED8] rounded-md transition-colors cursor-pointer shrink-0"
+            className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs font-medium px-3.5 py-2 shadow-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
           >
-            Nueva Empresa
+            <Plus className="w-3.5 h-3.5" />
+            <span>Nueva Empresa</span>
           </button>
         )}
       </div>
 
-      {/* Barra de Búsqueda, Filtros y Ordenamiento (Aireada sin cajas anidadas) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 pt-1 pb-2">
+      {/* Barra de Filtros Flotante (Unificada) */}
+      <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:border dark:border-white/[0.06] p-2.5 flex flex-wrap lg:flex-nowrap items-center gap-2.5 mb-5">
         {/* Buscador */}
-        <div className="md:col-span-5">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar por razón social, clave, RFC o contacto..."
-            className="w-full bg-white dark:bg-[#0D1320] text-slate-900 dark:text-slate-100 text-sm border border-slate-200 dark:border-slate-700/60 rounded-md py-2.5 px-3.5 focus:outline-none focus:border-[#1E3A8A] transition-colors"
+            className="w-full bg-slate-50/80 dark:bg-white/[0.04] border border-transparent focus:bg-white dark:focus:bg-[#161E2E] focus:border-blue-300 dark:focus:border-slate-700 rounded-md pl-9 pr-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 outline-none transition-colors"
           />
         </div>
 
-        {/* Filtro Estatus */}
-        <div className="md:col-span-2">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-            className="w-full bg-white dark:bg-[#0D1320] text-slate-800 dark:text-slate-200 text-sm border border-slate-200 dark:border-slate-700/60 rounded-md py-2.5 px-3.5 focus:outline-none focus:border-[#1E3A8A] cursor-pointer transition-colors"
-          >
-            <option value="all">Estatus: Todos</option>
-            <option value="active">Activas</option>
-            <option value="renewal">Próx. Renovación</option>
-            <option value="inactive">Inactivas</option>
-          </select>
-        </div>
+        {/* Selector Estatus */}
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+          className="bg-slate-50/80 hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] border border-transparent rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 outline-none cursor-pointer transition-colors"
+        >
+          <option value="all" className="bg-white dark:bg-[#121826]">Estatus: Todos</option>
+          <option value="active" className="bg-white dark:bg-[#121826]">Activas</option>
+          <option value="renewal" className="bg-white dark:bg-[#121826]">Próx. Renovación</option>
+          <option value="inactive" className="bg-white dark:bg-[#121826]">Inactivas</option>
+        </select>
 
-        {/* Filtro Sector */}
-        <div className="md:col-span-2">
-          <select
-            value={sectorFilter}
-            onChange={(e) => setSectorFilter(e.target.value)}
-            className="w-full bg-white dark:bg-[#0D1320] text-slate-800 dark:text-slate-200 text-sm border border-slate-200 dark:border-slate-700/60 rounded-md py-2.5 px-3.5 focus:outline-none focus:border-[#1E3A8A] cursor-pointer transition-colors"
-          >
-            <option value="all">Sector: Todos</option>
-            {availableSectors.map((sector) => (
-              <option key={sector} value={sector}>
-                {sector}
-              </option>
-            ))}
-          </select>
-        </div>
+        {/* Selector Sector */}
+        <select
+          value={sectorFilter}
+          onChange={(e) => setSectorFilter(e.target.value)}
+          className="bg-slate-50/80 hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] border border-transparent rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 outline-none cursor-pointer transition-colors"
+        >
+          <option value="all" className="bg-white dark:bg-[#121826]">Sector: Todos</option>
+          {availableSectors.map((sector) => (
+            <option key={sector} value={sector} className="bg-white dark:bg-[#121826]">
+              {sector}
+            </option>
+          ))}
+        </select>
 
-        {/* Ordenar por */}
-        <div className="md:col-span-3">
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="w-full bg-white dark:bg-[#0D1320] text-slate-800 dark:text-slate-200 text-sm border border-slate-200 dark:border-slate-700/60 rounded-md py-2.5 px-3.5 focus:outline-none focus:border-[#1E3A8A] cursor-pointer transition-colors"
-          >
-            <option value="newest">Ordenar: Más recientes</option>
-            <option value="alpha_asc">Ordenar: Nombre (A - Z)</option>
-            <option value="hours_desc">Ordenar: Mayor tiempo invertido</option>
-            <option value="renewal_asc">Ordenar: Renovación próxima</option>
-          </select>
-        </div>
+        {/* Selector Ordenar */}
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as SortOption)}
+          className="bg-slate-50/80 hover:bg-slate-100 dark:bg-white/[0.04] dark:hover:bg-white/[0.07] border border-transparent rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 outline-none cursor-pointer transition-colors"
+        >
+          <option value="newest" className="bg-white dark:bg-[#121826]">Ordenar: Más recientes</option>
+          <option value="alpha_asc" className="bg-white dark:bg-[#121826]">Ordenar: Nombre (A - Z)</option>
+          <option value="hours_desc" className="bg-white dark:bg-[#121826]">Ordenar: Mayor tiempo invertido</option>
+          <option value="renewal_asc" className="bg-white dark:bg-[#121826]">Ordenar: Renovación próxima</option>
+        </select>
       </div>
 
-      {/* Tabla de Directorio o Estado Vacío Limpio */}
+      {/* Lista de Empresas como "Filas-Tarjeta" Elevadas */}
       {clients.length === 0 ? (
-        <div className="py-16 px-6 text-center space-y-4 border-b border-slate-200 dark:border-slate-800/60">
-          <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+        <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] py-14 px-6 text-center space-y-3">
+          <p className="text-sm text-slate-700 dark:text-slate-200 font-medium">
             No hay clientes o empresas registradas en el directorio.
           </p>
-          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
             Da de alta tu primera empresa para vincular proyectos, presupuestos en horas y asignación de tareas.
           </p>
           {canManage && (
@@ -293,195 +305,202 @@ export function ClientsDirectoryView() {
               <button
                 type="button"
                 onClick={handleOpenCreateCompany}
-                className="px-5 py-2.5 text-sm font-medium text-white bg-[#1E3A8A] hover:bg-[#1D4ED8] rounded-md transition-colors cursor-pointer"
+                className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs font-medium px-4 py-2 shadow-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                Registrar Primera Empresa
+                <Plus className="w-3.5 h-3.5" />
+                <span>Registrar Primera Empresa</span>
               </button>
             </div>
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse font-sans">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800/80 text-xs font-medium text-slate-500 dark:text-slate-400">
-                <th className="py-3.5 px-5 min-w-[240px]">Empresa</th>
-                <th className="py-3.5 px-5 min-w-[180px]">Clave / RFC</th>
-                <th className="py-3.5 px-5 min-w-[180px]">Contacto Principal</th>
-                <th className="py-3.5 px-5 min-w-[160px]">Inicio / Vigencia</th>
-                <th className="py-3.5 px-5 text-right min-w-[150px]">Tiempo Invertido</th>
-                <th className="py-3.5 px-5 min-w-[110px]">Estatus</th>
-                <th className="py-3.5 px-5 text-right min-w-[160px]">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800/40 text-sm text-slate-700 dark:text-slate-300">
-              {filteredCompanies.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 px-5 text-center text-slate-500 dark:text-slate-400 space-y-2">
-                    <div>No se encontraron empresas con los filtros aplicados.</div>
-                    {hasActiveFilters && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery('');
-                          setStatusFilter('all');
-                          setSectorFilter('all');
-                        }}
-                        className="text-sm font-medium text-[#1E3A8A] dark:text-sky-400 hover:underline cursor-pointer"
-                      >
-                        Limpiar filtros
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ) : (
-                filteredCompanies.map(
-                  ({
-                    company,
-                    activeProjectsCount,
-                    investedMinutes,
-                    daysToRenewal,
-                    isUpcomingRenewal,
-                  }) => {
-                    const isActive = company.isActive !== false;
-                    return (
-                      <tr
-                        key={company.id}
-                        className="hover:bg-slate-50/60 dark:hover:bg-slate-900/40 transition-colors"
-                      >
-                        {/* 1. Empresa */}
-                        <td className="py-4 px-5">
-                          <div className="flex items-center gap-3">
-                            <CompanyLogoBadge
-                              name={company.name}
-                              commercialName={company.commercialName}
-                              logoUrl={company.logoUrl}
-                              className="w-9 h-9 text-xs"
-                            />
-                            <div className="min-w-0">
-                              <button
-                                type="button"
-                                onClick={() => setSelectedDetailCompany(company)}
-                                className="font-medium text-slate-900 dark:text-slate-100 hover:text-[#1E3A8A] dark:hover:text-sky-400 text-left block truncate max-w-[240px] cursor-pointer"
-                              >
-                                {company.commercialName || company.name}
-                              </button>
-                              {company.commercialName && company.commercialName !== company.name && (
-                                <span className="text-xs text-slate-500 dark:text-slate-400 block truncate max-w-[240px] mt-0.5">
-                                  {company.name}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </td>
+        <div className="w-full">
+          {/* Encabezados sutiles encima de las tarjetas */}
+          {filteredCompanies.length > 0 && (
+            <div className="hidden lg:grid lg:grid-cols-12 gap-4 items-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-4 pb-2">
+              <div className="lg:col-span-3">Empresa</div>
+              <div className="lg:col-span-2">Clave / RFC</div>
+              <div className="lg:col-span-2">Contacto Principal</div>
+              <div className="lg:col-span-2">Inicio / Vigencia</div>
+              <div className="lg:col-span-1 text-right">Tiempo</div>
+              <div className="lg:col-span-1">Estatus</div>
+              <div className="lg:col-span-1 text-right">Acciones</div>
+            </div>
+          )}
 
-                        {/* 2. Clave / RFC */}
-                        <td className="py-4 px-5">
-                          <div className="text-slate-800 dark:text-slate-200 tabular-nums">
-                            {company.code || company.taxId || '—'}
-                          </div>
-                          {company.code && company.taxId && (
-                            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                              RFC: {company.taxId}
-                            </div>
-                          )}
-                          {company.industry && (
-                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[180px]">
-                              {company.industry}
-                            </div>
-                          )}
-                        </td>
-
-                        {/* 3. Contacto Principal */}
-                        <td className="py-4 px-5">
-                          <div className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[190px]">
-                            {company.contactName || '—'}
-                          </div>
-                          {(company.contactEmail || company.contactPhone) && (
-                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[200px] tabular-nums">
-                              {[company.contactEmail, company.contactPhone]
-                                .filter(Boolean)
-                                .join(' • ')}
-                            </div>
-                          )}
-                        </td>
-
-                        {/* 4. Inicio / Vigencia */}
-                        <td className="py-4 px-5 tabular-nums">
-                          <div className="text-slate-800 dark:text-slate-200">
-                            {company.startDate || '—'}
-                          </div>
-                          {company.renewalDate ? (
-                            <div
-                              className={`text-xs mt-0.5 ${
-                                isUpcomingRenewal
-                                  ? 'text-amber-600 dark:text-amber-400 font-medium'
-                                  : 'text-slate-500 dark:text-slate-400'
-                              }`}
-                            >
-                              Renov.: {company.renewalDate}
-                              {isUpcomingRenewal && daysToRenewal !== null
-                                ? ` (${daysToRenewal}d)`
-                                : ''}
-                            </div>
-                          ) : (
-                            <div className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                              Sin vencimiento
-                            </div>
-                          )}
-                        </td>
-
-                        {/* 5. Proyectos y Tiempo Invertido (Xh Ym) */}
-                        <td className="py-4 px-5 text-right">
-                          <div className="font-['Space_Grotesk'] font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-                            {formatMinutesSexagesimal(investedMinutes)}
-                          </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {activeProjectsCount}{' '}
-                            {activeProjectsCount === 1 ? 'proyecto' : 'proyectos'}
-                          </div>
-                        </td>
-
-                        {/* 6. Estatus (Punto discreto 6px, sin píldoras chillonas) */}
-                        <td className="py-4 px-5">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                isActive ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-slate-400 dark:bg-slate-500'
-                              }`}
-                            />
-                            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                              {isActive ? 'Activa' : 'Inactiva'}
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* 7. Acciones */}
-                        <td className="py-4 px-5 text-right">
-                          <div className="inline-flex items-center justify-end gap-3">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedDetailCompany(company)}
-                              className="text-sm font-medium text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 transition cursor-pointer"
-                            >
-                              Gestionar
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenNewProjectForCompany(company.id)}
-                              className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-                            >
-                              + Proyecto
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  }
-                )
+          {filteredCompanies.length === 0 ? (
+            <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] py-12 px-5 text-center text-slate-400 text-xs space-y-2">
+              <div>No se encontraron empresas con los filtros aplicados.</div>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setStatusFilter('all');
+                    setSectorFilter('all');
+                  }}
+                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
               )}
-            </tbody>
-          </table>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {filteredCompanies.map(
+                ({
+                  company,
+                  activeProjectsCount,
+                  investedMinutes,
+                  daysToRenewal,
+                  isUpcomingRenewal,
+                }) => {
+                  const isActive = company.isActive !== false;
+                  const displayName = company.commercialName || company.name;
+                  const initials = getCompanyInitials(displayName);
+                  const rfcAndSector = [
+                    company.code && company.taxId ? `RFC: ${company.taxId}` : '',
+                    company.industry || '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+
+                  return (
+                    <div
+                      key={company.id}
+                      className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:shadow-md dark:border dark:border-white/[0.06] transition-all px-4 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center"
+                    >
+                      {/* 1. Empresa */}
+                      <div className="lg:col-span-3 flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-white/[0.08] text-slate-600 dark:text-slate-200 font-semibold text-xs flex items-center justify-center ring-2 ring-white dark:ring-[#121826] shrink-0 overflow-hidden select-none">
+                          {company.logoUrl ? (
+                            <img
+                              src={company.logoUrl}
+                              alt={displayName}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span>{initials}</span>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedDetailCompany(company)}
+                            className="text-[13px] font-semibold text-slate-700 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 text-left block truncate max-w-full cursor-pointer transition-colors"
+                          >
+                            {displayName}
+                          </button>
+                          {company.commercialName && company.commercialName !== company.name && (
+                            <span className="text-[11px] text-slate-400 dark:text-slate-500 block truncate mt-0.5">
+                              {company.name}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* 2. Clave / RFC */}
+                      <div className="lg:col-span-2 min-w-0">
+                        <div className="text-xs font-medium text-slate-700 dark:text-slate-200 tabular-nums truncate">
+                          {company.code || company.taxId || '—'}
+                        </div>
+                        {rfcAndSector && (
+                          <div className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums mt-0.5 truncate">
+                            {rfcAndSector}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 3. Contacto Principal */}
+                      <div className="lg:col-span-2 min-w-0">
+                        <div className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                          {company.contactName || '—'}
+                        </div>
+                        {(company.contactEmail || company.contactPhone) && (
+                          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate tabular-nums">
+                            {[company.contactEmail, company.contactPhone]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 4. Inicio / Vigencia */}
+                      <div className="lg:col-span-2 tabular-nums">
+                        <div className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                          {formatReadableDateEs(company.startDate)}
+                        </div>
+                        {company.renewalDate ? (
+                          <div
+                            className={`text-[11px] mt-0.5 ${
+                              isUpcomingRenewal
+                                ? 'text-amber-600 dark:text-amber-400 font-medium'
+                                : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                          >
+                            Renov.: {formatReadableDateEs(company.renewalDate)}
+                            {isUpcomingRenewal && daysToRenewal !== null
+                              ? ` (${daysToRenewal}d)`
+                              : ''}
+                          </div>
+                        ) : (
+                          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                            Sin vencimiento
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 5. Tiempo Invertido */}
+                      <div className="lg:col-span-1 lg:text-right">
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
+                          {formatMinutesSexagesimal(investedMinutes)}
+                        </div>
+                        <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                          {activeProjectsCount}{' '}
+                          {activeProjectsCount === 1 ? 'proyecto' : 'proyectos'}
+                        </div>
+                      </div>
+
+                      {/* 6. Estatus */}
+                      <div className="lg:col-span-1">
+                        <span
+                          className={`inline-flex items-center text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
+                            isActive
+                              ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              : 'bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400'
+                          }`}
+                        >
+                          {isActive ? 'Activa' : 'Inactiva'}
+                        </span>
+                      </div>
+
+                      {/* 7. Acciones (2 botones circulares sutiles) */}
+                      <div className="lg:col-span-1 flex items-center lg:justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDetailCompany(company)}
+                          title="Gestionar empresa"
+                          aria-label="Gestionar empresa"
+                          className="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Settings2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenNewProjectForCompany(company.id)}
+                          title="Nuevo Servicio en esta empresa"
+                          aria-label="Nuevo Servicio en esta empresa"
+                          className="w-7 h-7 rounded-full border border-slate-200 dark:border-slate-700 text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-white/[0.06] flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -752,6 +771,19 @@ export function ClientsDirectoryView() {
         }}
         initialClientId={preselectedClientId}
       />
+
+      {/* Botón Flotante (FAB +) Consistente con el Kanban */}
+      {canManage && (
+        <button
+          type="button"
+          onClick={handleOpenCreateCompany}
+          title="Nueva Empresa"
+          aria-label="Nueva Empresa"
+          className="fixed bottom-6 right-6 w-12 h-12 rounded-full bg-blue-500 hover:bg-blue-600 text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer z-40"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+      )}
     </div>
   );
 }
