@@ -2590,5 +2590,21 @@
     "filesChanged": [],
     "statSummary": "Hito de arquitectura e implementación asistida por IA",
     "url": ""
+  },
+  {
+    "id": "agent-step-14809",
+    "origin": "Historial Agente IA",
+    "stepIndex": 14809,
+    "hash": "IA-14809",
+    "fullHash": "agent-session-step-14809",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-22T17:21:54Z",
+    "dateFormattedMX": "22 Dic 2026 • 11:21 AM",
+    "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. En el tablero Kanban de Actividades (\"Mis Tareas\") —manteniendo la tip...",
+    "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. En el tablero **Kanban de Actividades (\"Mis Tareas\")** —manteniendo la tipografía global **Inter**, el diseño limpio de columnas con acento superior de color y la persistencia en Firestore—, necesito aplicar estos **3 ajustes de navegación y carga visual**:\n---\n### 1. Reemplazar la Barra Horizontal de Proyectos por un Menú Desplegable (Hamburguesa)\nEn lugar de mostrar una fila larga de pestañas que se satura cuando el usuario tiene muchos servicios/proyectos asignados:\n- **Botón Compacto de Selector (`Menu` / Hamburguesa):**\n- Coloca en la esquina superior izquierda del Kanban un botón limpio con icono de hamburguesa (` `) acompañado únicamente del **nombre del proyecto activo** (o `\"Todos los proyectos\"` si está en vista global) y un chevron discreto.\n- **Menú Desplegable (Dropdown / Drawer Compacto):**\n- Al pulsar el botón hamburguesa, despliega una lista vertical limpia (`bg-white border border-slate-200 rounded-xl shadow-xl w-80 max-h-[65vh] flex flex-col overflow-hidden`):\n- **Buscador rápido arriba** (visible si el usuario tiene más de 5 proyectos) para filtrar por nombre o empresa.\n- **Primera opción fija:** **`Todos (All)`** — con el contador total de actividades asignadas.\n- **Lista de Proyectos/Servicios Asignados:** Cada opción muestra el nombre del servicio, la empresa en texto tenue y su contador de actividades activas.\n- **Estado Activo:** Resalta el proyecto seleccionado con `bg-blue-50 text-blue-700 font-semibold`.\n- **Actualización de Cabecera:**\n- Al elegir un proyecto específico, actualiza la fila d",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
   }
 ]

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   Search,
@@ -17,6 +17,8 @@ import {
   Flag,
   MoreVertical,
   MessageSquare,
+  Menu,
+  ChevronDown,
 } from 'lucide-react';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
@@ -168,7 +170,10 @@ export function KanbanBoard() {
   } = useRayonerStore();
 
   const [activeTab, setActiveTab] = useState<TabType>('board');
-  const [activeBoardProjectId, setActiveBoardProjectId] = useState<string>('');
+  const [activeBoardProjectId, setActiveBoardProjectId] = useState<string>('all');
+  const [isProjectMenuOpen, setIsProjectMenuOpen] = useState(false);
+  const [projectMenuSearch, setProjectMenuSearch] = useState('');
+  const projectMenuRef = useRef<HTMLDivElement>(null);
   const [selectedRubro, setSelectedRubro] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
@@ -178,11 +183,25 @@ export function KanbanBoard() {
   const [isProjectTaskModalOpen, setIsProjectTaskModalOpen] = useState(false);
   const [isTeamAssignModalOpen, setIsTeamAssignModalOpen] = useState(false);
 
-  // Persistencia de orden manual por columna y tareas promovidas en Pendientes
+  // Persistencia de orden manual por columna, tareas promovidas y columnas expandidas
   const [manualTaskOrder, setManualTaskOrder] = useState<Record<string, number>>({});
   const [promotedPendingIds, setPromotedPendingIds] = useState<string[]>([]);
-  const [isHiddenQueueModalOpen, setIsHiddenQueueModalOpen] = useState(false);
+  const [expandedColumns, setExpandedColumns] = useState<Record<string, boolean>>({});
+  const [hiddenModalStageId, setHiddenModalStageId] = useState<
+    'pending' | 'progress' | 'review' | 'completed' | null
+  >(null);
   const [hiddenQueueSearch, setHiddenQueueSearch] = useState('');
+
+  useEffect(() => {
+    if (!isProjectMenuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (projectMenuRef.current && !projectMenuRef.current.contains(event.target as Node)) {
+        setIsProjectMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isProjectMenuOpen]);
 
   // Estados Drag & Drop nativo HTML5
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -392,11 +411,18 @@ export function KanbanBoard() {
     });
   }, [tasks, projects, assignments, currentUserId, currentMember, user, userIdentity]);
 
-  // Proyectos disponibles como pestañas independientes del Kanban:
+  // Proyectos disponibles en el menú hamburguesa del Kanban:
+  const baseTasksForBoard = useMemo(() => {
+    if (isExecutiveRole && userAssignedTasks.length === 0) {
+      return tasks.filter((t) => t.isActive !== false && t.isApplicable !== false);
+    }
+    return userAssignedTasks.filter((t) => t.isApplicable !== false);
+  }, [isExecutiveRole, userAssignedTasks, tasks]);
+
   const boardProjectTabs = useMemo(() => {
     const map = new Map<
       string,
-      { id: string; name: string; clientName?: string; isExtraordinary?: boolean }
+      { id: string; name: string; clientName?: string; taskCount: number; isExtraordinary?: boolean }
     >();
 
     const sourceProjects = isExecutiveRole
@@ -418,41 +444,51 @@ export function KanbanBoard() {
 
     sourceProjects.forEach((p) => {
       const cli = clients.find((c) => c.id === p.clientId);
+      const count = baseTasksForBoard.filter((t) => t.projectId === p.id).length;
       map.set(p.id, {
         id: p.id,
         name: p.name,
         clientName: cli?.commercialName || cli?.name,
+        taskCount: count,
       });
     });
 
-    const hasExtraordinary = userAssignedTasks.some(
+    const extraordinaryTasks = baseTasksForBoard.filter(
       (t) => t.isExtraordinary || t.projectId === 'prj-extraordinario'
     );
-    if (hasExtraordinary) {
+    if (extraordinaryTasks.length > 0) {
       map.set('extraordinary', {
         id: 'extraordinary',
         name: 'Extraordinarias',
+        taskCount: extraordinaryTasks.length,
         isExtraordinary: true,
       });
     }
 
     return Array.from(map.values());
-  }, [projects, clients, userAssignedTasks, isExecutiveRole, currentUserId, currentMember]);
+  }, [projects, clients, userAssignedTasks, baseTasksForBoard, isExecutiveRole, currentUserId, currentMember]);
 
   useEffect(() => {
-    if (boardProjectTabs.length === 0) {
-      if (activeBoardProjectId) setActiveBoardProjectId('');
-      return;
-    }
-    if (!activeBoardProjectId || !boardProjectTabs.some((t) => t.id === activeBoardProjectId)) {
-      setActiveBoardProjectId(boardProjectTabs[0].id);
+    if (
+      activeBoardProjectId !== 'all' &&
+      !boardProjectTabs.some((t) => t.id === activeBoardProjectId)
+    ) {
+      setActiveBoardProjectId('all');
     }
   }, [boardProjectTabs, activeBoardProjectId]);
 
   const activeBoardProject = useMemo(() => {
-    if (!activeBoardProjectId || activeBoardProjectId === 'extraordinary') return null;
+    if (!activeBoardProjectId || activeBoardProjectId === 'all' || activeBoardProjectId === 'extraordinary') {
+      return null;
+    }
     return projects.find((p) => p.id === activeBoardProjectId) || null;
   }, [projects, activeBoardProjectId]);
+
+  const activeBoardProjectLabel = useMemo(() => {
+    if (activeBoardProjectId === 'all') return 'Todos los proyectos';
+    if (activeBoardProjectId === 'extraordinary') return 'Extraordinarias';
+    return activeBoardProject?.name || 'Todos los proyectos';
+  }, [activeBoardProjectId, activeBoardProject]);
 
   const activeProjectMembers = useMemo(() => {
     if (!activeBoardProject) return [];
@@ -487,7 +523,7 @@ export function KanbanBoard() {
         : userAssignedTasks;
     sourceTasks
       .filter((t) => {
-        if (!activeBoardProjectId) return true;
+        if (!activeBoardProjectId || activeBoardProjectId === 'all') return true;
         if (activeBoardProjectId === 'extraordinary') {
           return t.isExtraordinary || t.projectId === 'prj-extraordinario';
         }
@@ -562,7 +598,7 @@ export function KanbanBoard() {
 
     if (activeBoardProjectId === 'extraordinary') {
       result = result.filter((t) => t.isExtraordinary || t.projectId === 'prj-extraordinario');
-    } else if (activeBoardProjectId) {
+    } else if (activeBoardProjectId && activeBoardProjectId !== 'all') {
       result = result.filter((t) => t.projectId === activeBoardProjectId);
     }
 
@@ -896,56 +932,151 @@ export function KanbanBoard() {
   };
 
   const renderBoard = () => {
-    // Calcular lista de pendientes ocultas para mostrar en el modal del 8.º bloque
-    const rawPendingTasks = filteredTasks.filter((t) => getEffectiveColumnId(t) === 'pending');
-    const sortedPendingAll = getSortedColumnTasks('pending', rawPendingTasks);
     const promotedSet = new Set(promotedPendingIds);
-    const initialSeven = sortedPendingAll.slice(0, 7);
-    const visiblePendingIdsSet = new Set(initialSeven.map((t) => t.id));
-    const promotedExtras = sortedPendingAll.filter(
-      (t) => promotedSet.has(t.id) && !visiblePendingIdsSet.has(t.id)
+    const columnStateByStage = STAGES.reduce(
+      (acc, st) => {
+        const raw = filteredTasks.filter((t) => getEffectiveColumnId(t) === st.id);
+        const sorted = getSortedColumnTasks(st.id, raw);
+        const isExpanded = Boolean(expandedColumns[st.id]);
+        if (isExpanded || searchTerm.trim()) {
+          acc[st.id] = { all: sorted, visible: sorted, hidden: [] };
+          return acc;
+        }
+        const initialSeven = sorted.slice(0, 7);
+        const initialSet = new Set(initialSeven.map((t) => t.id));
+        const promotedExtras = sorted.filter(
+          (t) => promotedSet.has(t.id) && !initialSet.has(t.id)
+        );
+        const visible = [...initialSeven, ...promotedExtras];
+        const visibleSet = new Set(visible.map((t) => t.id));
+        const hidden = sorted.filter((t) => !visibleSet.has(t.id));
+        acc[st.id] = { all: sorted, visible, hidden };
+        return acc;
+      },
+      {} as Record<
+        'pending' | 'progress' | 'review' | 'completed',
+        { all: TaskNode[]; visible: TaskNode[]; hidden: TaskNode[] }
+      >
     );
-    const visiblePendingFinal = [...initialSeven, ...promotedExtras];
-    const finalVisiblePendingIds = new Set(visiblePendingFinal.map((t) => t.id));
-    const hiddenPendingTasks = sortedPendingAll.filter(
-      (t) => !finalVisiblePendingIds.has(t.id)
-    );
+
+    const activeHiddenStageMeta = hiddenModalStageId
+      ? STAGES.find((s) => s.id === hiddenModalStageId) || null
+      : null;
+    const activeHiddenTasks = hiddenModalStageId
+      ? columnStateByStage[hiddenModalStageId]?.hidden || []
+      : [];
+
+    const filteredProjectTabs = boardProjectTabs.filter((tab) => {
+      const q = projectMenuSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        tab.name.toLowerCase().includes(q) ||
+        (tab.clientName || '').toLowerCase().includes(q)
+      );
+    });
 
     return (
       <div className="w-full max-w-none flex-1 flex flex-col px-4 sm:px-6 lg:px-8 py-5 space-y-5 bg-[#F4F6FA] dark:bg-[#0B0F17]">
-        {/* Cabecera Dinámica por Proyecto: Pestañas Independientes a la izq + Equipo del Proyecto a la der */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-white/[0.08]">
-          <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
-            {boardProjectTabs.map((tab) => {
-              const isActiveTab = tab.id === activeBoardProjectId;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveBoardProjectId(tab.id);
-                    setSelectedRubro('all');
-                  }}
-                  className={`shrink-0 whitespace-nowrap text-sm pb-2.5 transition-colors cursor-pointer border-b-2 ${
-                    isActiveTab
-                      ? 'text-slate-800 dark:text-slate-100 font-semibold border-blue-600'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-transparent'
-                  }`}
-                >
-                  <span>{tab.name}</span>
-                  {tab.clientName && (
-                    <span className="ml-1.5 text-xs font-normal text-slate-400 dark:text-slate-500">
-                      · {tab.clientName}
+        {/* Cabecera Dinámica: Botón Hamburguesa de Proyectos a la izq + Equipo del Proyecto a la der */}
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
+          <div className="relative" ref={projectMenuRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setProjectMenuSearch('');
+                setIsProjectMenuOpen((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold shadow-2xs transition-colors cursor-pointer"
+            >
+              <Menu className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+              <span className="truncate max-w-[260px] sm:max-w-[340px]">
+                {activeBoardProjectLabel}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                  isProjectMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isProjectMenuOpen && (
+              <div className="absolute left-0 mt-2 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl w-80 max-h-[65vh] flex flex-col overflow-hidden z-40">
+                {boardProjectTabs.length > 5 && (
+                  <div className="p-2.5 border-b border-slate-100 dark:border-white/[0.06]">
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        autoFocus
+                        value={projectMenuSearch}
+                        onChange={(e) => setProjectMenuSearch(e.target.value)}
+                        placeholder="Buscar proyecto o empresa..."
+                        className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
+                  {/* Primera opción fija: Todos (All) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveBoardProjectId('all');
+                      setSelectedRubro('all');
+                      setIsProjectMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                      activeBoardProjectId === 'all'
+                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-semibold'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05] font-medium'
+                    }`}
+                  >
+                    <span>Todos (All)</span>
+                    <span className="text-[11px] tabular-nums opacity-75">
+                      {baseTasksForBoard.length}
                     </span>
-                  )}
-                </button>
-              );
-            })}
+                  </button>
+
+                  {filteredProjectTabs.map((tab) => {
+                    const isSelected = tab.id === activeBoardProjectId;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveBoardProjectId(tab.id);
+                          setSelectedRubro('all');
+                          setIsProjectMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-semibold'
+                            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs truncate">{tab.name}</div>
+                          {tab.clientName && (
+                            <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 truncate">
+                              {tab.clientName}
+                            </div>
+                          )}
+                        </div>
+                        <span className="text-[11px] tabular-nums opacity-75 shrink-0">
+                          {tab.taskCount}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Avatares del equipo asignado al proyecto activo + botón circular + */}
           {activeBoardProject && (
-            <div className="flex items-center gap-2 pb-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <div className="flex -space-x-2 items-center">
                 {activeProjectMembers.slice(0, 5).map((member) => {
                   const photo = member.photoURL || (member as any).avatarUrl;
@@ -1176,15 +1307,12 @@ export function KanbanBoard() {
         <div className="flex-1 w-full pb-16">
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start w-full">
             {STAGES.map((stage) => {
-              const rawColumnTasks = filteredTasks.filter((t) => getEffectiveColumnId(t) === stage.id);
-              const allColumnTasks = getSortedColumnTasks(stage.id, rawColumnTasks);
-
-              const isPendingLimited =
-                stage.id === 'pending' && !searchTerm.trim() && hiddenPendingTasks.length > 0;
-              const visibleColumnTasks =
-                stage.id === 'pending' && !searchTerm.trim()
-                  ? visiblePendingFinal
-                  : allColumnTasks;
+              const stageData = columnStateByStage[stage.id];
+              const allColumnTasks = stageData.all;
+              const visibleColumnTasks = stageData.visible;
+              const hiddenColumnTasks = stageData.hidden;
+              const hasHiddenTasks = hiddenColumnTasks.length > 0 && !searchTerm.trim();
+              const isColumnExpanded = Boolean(expandedColumns[stage.id]);
               const isColumnDragOver = dragOverStageId === stage.id && draggedTaskId !== null;
 
               return (
@@ -1258,17 +1386,29 @@ export function KanbanBoard() {
                           >
                             Ordenar por fecha
                           </button>
-                          {isPendingLimited && (
+                          {hasHiddenTasks && (
                             <button
                               type="button"
                               onClick={() => {
                                 setOpenColumnMenuId(null);
                                 setHiddenQueueSearch('');
-                                setIsHiddenQueueModalOpen(true);
+                                setHiddenModalStageId(stage.id);
                               }}
                               className="w-full text-left px-3 py-1.5 text-blue-700 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                             >
-                              Ver cola ({hiddenPendingTasks.length})
+                              Ver ocultas ({hiddenColumnTasks.length})
+                            </button>
+                          )}
+                          {isColumnExpanded && allColumnTasks.length > 7 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenColumnMenuId(null);
+                                setExpandedColumns((prev) => ({ ...prev, [stage.id]: false }));
+                              }}
+                              className="w-full text-left px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                            >
+                              Limitar a 7 visibles
                             </button>
                           )}
                         </div>
@@ -1474,6 +1614,14 @@ export function KanbanBoard() {
                               {task.name}
                             </h4>
 
+                            {activeBoardProjectId === 'all' && (
+                              <div className="text-[11px] text-slate-400 dark:text-slate-500 truncate -mt-1.5 mb-2">
+                                {task.isExtraordinary || task.projectId === 'prj-extraordinario'
+                                  ? 'Actividad Extraordinaria'
+                                  : `${displayCompanyName} · ${displayProjectName}`}
+                              </div>
+                            )}
+
                             {/* 3. Pie de la Tarjeta (Metadatos Minimalistas) */}
                             <div className="flex items-center justify-between gap-2 pt-0.5">
                               <div className="flex items-center gap-3 text-slate-400 text-[11px] tabular-nums min-w-0">
@@ -1542,24 +1690,38 @@ export function KanbanBoard() {
                       <div className="h-24 bg-[repeating-linear-gradient(-45deg,#f8fafc,#f8fafc_6px,#eef2f6_6px,#eef2f6_12px)] dark:bg-[repeating-linear-gradient(-45deg,rgba(255,255,255,0.02),rgba(255,255,255,0.02)_6px,rgba(255,255,255,0.05)_6px,rgba(255,255,255,0.05)_12px)] border border-slate-200 dark:border-slate-700 rounded-md" />
                     )}
 
-                    {/* 8.º Espacio en Pendientes: Bloque "+" para jalar actividades ocultas de la cola */}
-                    {isPendingLimited && (
+                    {/* 8.º Espacio en Cualquier Columna: Bloque "+" para mostrar/añadir ocultas */}
+                    {hasHiddenTasks && (
                       <button
                         type="button"
                         onClick={() => {
                           setHiddenQueueSearch('');
-                          setIsHiddenQueueModalOpen(true);
+                          setHiddenModalStageId(stage.id);
                         }}
-                        className="w-full min-h-[104px] border border-dashed border-slate-200 dark:border-slate-700 rounded-md bg-slate-50/60 dark:bg-white/[0.02] hover:bg-blue-50/50 dark:hover:bg-blue-500/[0.06] hover:border-blue-400 transition-colors cursor-pointer p-3 flex flex-col items-center justify-center text-center gap-1"
+                        className="w-full border border-dashed border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/40 dark:hover:bg-blue-500/[0.06] rounded-md p-3 text-center cursor-pointer transition-colors space-y-1"
                       >
-                        <Plus className="w-4 h-4 text-slate-400" />
-                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                          Añadir pendiente al tablero
-                        </span>
-                        <span className="text-[11px] text-slate-400 tabular-nums">
-                          {hiddenPendingTasks.length}{' '}
-                          {hiddenPendingTasks.length === 1 ? 'oculta en cola' : 'ocultas en cola'}
-                        </span>
+                        <Plus className="w-4 h-4 text-slate-400 mx-auto" />
+                        <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                          Mostrar / añadir otra
+                        </div>
+                        <div className="text-[11px] text-slate-400 tabular-nums">
+                          {hiddenColumnTasks.length}{' '}
+                          {hiddenColumnTasks.length === 1
+                            ? 'oculta en esta columna'
+                            : 'ocultas en esta columna'}
+                        </div>
+                      </button>
+                    )}
+
+                    {isColumnExpanded && allColumnTasks.length > 7 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedColumns((prev) => ({ ...prev, [stage.id]: false }))
+                        }
+                        className="w-full py-2 text-[11px] font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer text-center"
+                      >
+                        Volver a 7 actividades visibles
                       </button>
                     )}
 
@@ -1596,11 +1758,11 @@ export function KanbanBoard() {
           <Plus className="w-5 h-5" />
         </button>
 
-        {/* Modal Ligero Selector de Pendientes Ocultas en Cola */}
-        {isHiddenQueueModalOpen && (
+        {/* Modal Ligero Selector de Actividades Ocultas por Columna */}
+        {hiddenModalStageId && activeHiddenStageMeta && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-fade-in"
-            onClick={() => setIsHiddenQueueModalOpen(false)}
+            onClick={() => setHiddenModalStageId(null)}
           >
             <div
               className="w-full max-w-xl max-h-[85vh] bg-white dark:bg-[#0B111E] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
@@ -1609,19 +1771,32 @@ export function KanbanBoard() {
               <div className="flex-shrink-0 px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    Pendientes en cola ({hiddenPendingTasks.length})
+                    {activeHiddenStageMeta.title} ocultas ({activeHiddenTasks.length})
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Selecciona una actividad para subirla a los espacios visibles de Nueva Tarea Asignada.
+                    Elige una o varias actividades para subirlas a la vista del tablero.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsHiddenQueueModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const stageKey = hiddenModalStageId;
+                      setExpandedColumns((prev) => ({ ...prev, [stageKey]: true }));
+                      setHiddenModalStageId(null);
+                    }}
+                    className="px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Ver todas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHiddenModalStageId(null)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               <div className="flex-shrink-0 px-5 py-3 border-b border-slate-100 dark:border-slate-800/80">
@@ -1632,14 +1807,14 @@ export function KanbanBoard() {
                     autoFocus
                     value={hiddenQueueSearch}
                     onChange={(e) => setHiddenQueueSearch(e.target.value)}
-                    placeholder="Buscar por código ACT-XX, actividad o empresa..."
+                    placeholder="Buscar por código ACT-XX, actividad, proyecto o empresa..."
                     className="w-full pl-8 pr-3 py-2 text-xs bg-slate-100/70 dark:bg-white/[0.04] border border-transparent focus:border-slate-300 dark:focus:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 outline-none"
                   />
                 </div>
               </div>
 
               <div className="flex-1 overflow-y-auto px-5 py-3 divide-y divide-slate-100 dark:divide-white/[0.05]">
-                {hiddenPendingTasks
+                {activeHiddenTasks
                   .filter((t, i) => {
                     const q = hiddenQueueSearch.trim().toLowerCase();
                     if (!q) return true;
@@ -1660,7 +1835,7 @@ export function KanbanBoard() {
                     const cli = clients.find((c) => c.id === (proj?.clientId || t.companyId));
                     const compName = cli?.commercialName || cli?.name || t.companyName || 'Empresa';
                     const pMeta = getPriorityBadgeMeta(t.priority);
-                    const dueInfo = formatReadableDueDate(t.dueDate, false);
+                    const dueInfo = formatReadableDueDate(t.dueDate, hiddenModalStageId === 'completed');
 
                     return (
                       <div
@@ -1702,9 +1877,9 @@ export function KanbanBoard() {
                     );
                   })}
 
-                {hiddenPendingTasks.length === 0 && (
+                {activeHiddenTasks.length === 0 && (
                   <div className="py-8 text-center text-xs text-slate-400">
-                    No quedan actividades ocultas en cola.
+                    No quedan actividades ocultas en esta columna.
                   </div>
                 )}
               </div>
