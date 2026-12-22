@@ -4,7 +4,6 @@ import { useRayonerStore } from '../../store/useRayonerStore';
 import { getEffectiveModules } from '../../services/rbac';
 import {
   MapPin,
-  ScanFace,
   ShieldCheck,
   Lock,
   Clock,
@@ -510,92 +509,90 @@ export function CheckinPanel() {
     );
   }
 
+  const isShiftActive = Boolean(activeCheckin && activeCheckin.status !== 'completed');
+
+  const statusPill = requiresFacialBiometrics
+    ? hasEnrolledVector
+      ? {
+          label: isShiftActive ? 'Turno activo · Biometría lista' : 'Biometría lista',
+          cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
+        }
+      : {
+          label: 'Biometría pendiente',
+          cls: 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400',
+        }
+    : isShiftActive
+      ? {
+          label: 'Turno activo',
+          cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
+        }
+      : {
+          label: isOffline ? 'Sin conexión' : 'En espera',
+          cls: isOffline
+            ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
+            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+        };
+
   return (
-    <div className="w-full mt-4 flex flex-col min-h-[70vh] bg-transparent pb-10">
-      {/* Header Superior con Frase del Día y Estatus Biométrico Vectorial */}
-      <div className="w-full px-4 sm:px-8 py-4 sm:py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <DailyQuoteCard />
+    <div className="w-full flex flex-col font-sans antialiased pb-10 space-y-5">
+      {errorMsg && (
+        <div className="w-full max-w-2xl mx-auto text-rose-600 bg-rose-50 border border-rose-200/70 rounded-xl px-4 py-2.5 text-xs font-medium text-center">
+          {errorMsg}
+        </div>
+      )}
 
-        <div className="flex items-center space-x-4">
-          {requiresFacialBiometrics ? (
-            <div
-              title={
-                hasEnrolledVector
-                  ? 'Reconocimiento facial activo (vector calibrado)'
-                  : 'Reconocimiento facial inactivo / no calibrado'
-              }
-              aria-label={
-                hasEnrolledVector
-                  ? 'Reconocimiento facial activo'
-                  : 'Reconocimiento facial inactivo'
-              }
-              className={`p-1.5 rounded-md transition-colors ${hasEnrolledVector
-                ? 'text-emerald-500 dark:text-emerald-400'
-                : 'text-rose-500 dark:text-rose-500'
-                }`}
-            >
-              <ScanFace className="w-5 h-5" />
-            </div>
-          ) : (
-            <span
-              title="Exento de verificación facial"
-              aria-label="Exento de verificación facial"
-              className="p-1.5 text-slate-400 dark:text-slate-500"
-            >
-              <ScanFace className="w-5 h-5 opacity-60" />
-            </span>
-          )}
+      {/* 1. Alerta Destacada: Jornada Anterior sin Cierre Detectada */}
+      {hasPendingRegularization && (
+        <div className="w-full max-w-2xl mx-auto p-5 rounded-2xl bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 shadow-xs space-y-3 animate-fade-in">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold text-blue-950 dark:text-blue-100">
+              Jornada anterior sin cierre detectada ({formattedPendingDate})
+            </h3>
+            <p className="text-xs text-blue-900/80 dark:text-blue-200/80 leading-relaxed">
+              Tu cronómetro se detuvo automáticamente a las 23:59 hrs.{' '}
+              <strong className="text-blue-950 dark:text-white font-semibold">
+                Define tu hora de salida real
+              </strong>{' '}
+              para contabilizar correctamente tu jornada y el tiempo de tus tareas antes de iniciar hoy.
+            </p>
+          </div>
 
-          {/* Indicador discreto de presencia / en línea */}
-          <div className="flex items-center" title={isOffline ? 'Sin conexión' : 'En línea'}>
-            <div
-              className={`w-2.5 h-2.5 rounded-full ${isOffline ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
-                }`}
-            />
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={() => setIsRegularizationModalOpen(true)}
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              Regularizar Hora de Salida
+            </button>
           </div>
         </div>
-      </div>
+      )}
 
-      <div className="flex-1 flex flex-col items-center justify-center relative px-4">
-        {errorMsg && (
-          <div className="absolute top-0 text-red-500 text-sm font-medium">{errorMsg}</div>
-        )}
+      {/* 2. Bloque Central del Centro de Asistencia (Tarjeta Blanca Flotante con Barra de 3px) */}
+      <div className="w-full max-w-2xl mx-auto bg-white dark:bg-[#121826] rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden">
+        {/* Acento superior de 3px */}
+        <div
+          className={`h-[3px] w-full bg-gradient-to-r ${
+            isShiftActive ? 'from-emerald-400 to-teal-400' : 'from-blue-500 to-indigo-400'
+          }`}
+        />
 
-        {/* 1. Alerta Destacada en Tonos Azules Corporativos: Jornada Anterior sin Cierre Detectada (Regla 2.1) */}
-        {hasPendingRegularization && (
-          <div className="w-full max-w-xl mx-auto mb-6 p-5 sm:p-6 rounded-2xl bg-blue-50/90 dark:bg-blue-950/40 border-2 border-blue-600/40 dark:border-blue-500/40 shadow-xs space-y-3.5 animate-fade-in">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-pulse shrink-0" />
-                <h3 className="text-sm sm:text-base font-bold text-blue-950 dark:text-blue-100">
-                  Jornada anterior sin cierre detectada ({formattedPendingDate})
-                </h3>
-              </div>
-              <p className="text-xs text-blue-900/85 dark:text-blue-200/85 leading-relaxed pl-4.5">
-                Tu cronómetro se detuvo automáticamente a las 23:59 hrs.{' '}
-                <strong className="text-blue-950 dark:text-white font-semibold">
-                  Define tu hora de salida real
-                </strong>{' '}
-                para contabilizar correctamente tu jornada y el tiempo de tus tareas antes de iniciar hoy.
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end pt-1">
-              <button
-                type="button"
-                onClick={() => setIsRegularizationModalOpen(true)}
-                className="px-5 py-2.5 bg-blue-700 hover:bg-blue-800 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-2"
-              >
-                <span>Regularizar Hora de Salida</span>
-              </button>
-            </div>
+        <div className="p-8 flex flex-col items-center relative">
+          {/* Pill de estado integrado en esquina superior derecha */}
+          <div className="w-full flex items-center justify-between mb-2">
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Centro de Asistencia
+            </span>
+            <span
+              className={`text-[11px] font-medium px-2.5 py-1 rounded-full ${statusPill.cls}`}
+            >
+              {statusPill.label}
+            </span>
           </div>
-        )}
 
-        {/* Control Principal Táctil 3D de Jornada (En reposo: Botón Play Táctil 3D / Activo: Anillo de 12h y cronómetro) */}
-        <div className="w-full flex flex-col items-center justify-center animate-fade-in py-2">
           <TactileShiftTimer
-            isActive={Boolean(activeCheckin && activeCheckin.status !== 'completed')}
+            isActive={isShiftActive}
             isPaused={isCurrentlyPaused}
             elapsedSeconds={secondsElapsed}
             elapsedMinutes={Math.min(720, Math.floor(secondsElapsed / 60))}
@@ -616,32 +613,32 @@ export function CheckinPanel() {
               <button
                 type="button"
                 onClick={() => setIsRegularizationModalOpen(true)}
-                className="px-6 py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-md transition-all active:scale-95 cursor-pointer flex items-center gap-2"
+                className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-2"
               >
-                <Clock className="w-4 h-4" />
+                <Clock className="w-3.5 h-3.5" />
                 <span>Regularizar Hora de Salida Real</span>
               </button>
-              <p className="text-[11px] text-blue-800/80 dark:text-blue-300/80 font-medium">
-                • Jornada congelada a las 23:59 hrs. Define tu hora de salida para habilitar nueva jornada.
+              <p className="text-[11px] text-slate-400">
+                Jornada congelada a las 23:59 hrs. Define tu hora de salida para habilitar nueva jornada.
               </p>
             </div>
           )}
 
           {/* Metadatos de Geolocalización y Validación Facial si la jornada está activa */}
-          {Boolean(activeCheckin && activeCheckin.status !== 'completed') && (
-            <div className="flex flex-col sm:flex-row items-center gap-4 text-xs font-medium text-slate-500 dark:text-[#94A3B8] tracking-wide mt-3">
-              <div className="flex items-center">
-                <MapPin className="w-3.5 h-3.5 mr-1.5 text-blue-700 dark:text-[#38BDF8]" />
+          {isShiftActive && (
+            <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-slate-500 dark:text-slate-400 mt-4">
+              <div className="flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                 <span>{activeCheckin?.address ? activeCheckin.address : 'Ubicación Registrada'}</span>
               </div>
 
               {activeCheckin?.biometricMatchScore != null && (
-                <div className="flex items-center space-x-1.5 text-blue-700 dark:text-[#38BDF8]">
-                  <ShieldCheck className="w-3.5 h-3.5 text-blue-700 dark:text-[#38BDF8]" />
+                <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  <ShieldCheck className="w-3.5 h-3.5" />
                   <span>
-                    Vector Facial Validado ({activeCheckin.biometricMatchScore}%
+                    Vector Validado ({activeCheckin.biometricMatchScore}%
                     {activeCheckin.biometricDistance != null
-                      ? ` • d=${activeCheckin.biometricDistance}`
+                      ? ` · d=${activeCheckin.biometricDistance}`
                       : ''}
                     )
                   </span>
@@ -649,11 +646,14 @@ export function CheckinPanel() {
               )}
             </div>
           )}
+
+          {/* Cita inspiracional discreta y centrada al pie de la tarjeta */}
+          <DailyQuoteCard variant="minimal" />
         </div>
       </div>
 
-      {/* Historial Reciente Deslizable del Mes */}
-      <div data-tour="attendance-history-card" className="mt-10 w-full max-w-5xl mx-auto px-2 sm:px-4">
+      {/* 3. Historial Reciente en Tira Semanal Minimalista */}
+      <div data-tour="attendance-history-card" className="w-full max-w-2xl mx-auto">
         <StripCardCalendar />
       </div>
 

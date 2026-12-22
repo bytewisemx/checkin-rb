@@ -139,38 +139,32 @@ export function RHDashboard() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-6 py-6 font-sans space-y-6 animate-fade-in text-slate-900 dark:text-slate-100">
-      {/* 1. Cabecera y Tabs Segmentados */}
+    <div className="bg-[#F4F6FA] dark:bg-[#0B0F17] min-h-screen w-full px-4 sm:px-6 lg:px-8 py-5 max-w-none font-sans antialiased space-y-5 animate-fade-in text-slate-900 dark:text-slate-100">
+      {/* 1. Cabecera Limpia y Tabs Segmentados */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
             <span>Recursos Humanos</span>
             <span>/</span>
-            <span className="text-blue-600 dark:text-sky-400 font-bold">Control de Asistencias</span>
+            <span>Control de Asistencias</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Control General de Asistencias
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Supervisión de jornadas, incidencias biométricas y consolidación de nómina.
-          </p>
-          {user?.assignedTeams && user.assignedTeams.length > 0 && (
-            <div className="flex items-center gap-1.5 mt-2">
-              <span className="text-[11px] font-semibold text-slate-400">
-                Visibilidad Aislada por TI:
-              </span>
-              <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl font-semibold tracking-tight text-slate-800 dark:text-white">
+              Control General de Asistencias
+            </h1>
+            {user?.assignedTeams && user.assignedTeams.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
                 {user.assignedTeams.map((t) => (
                   <span
                     key={t}
-                    className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/60 dark:border-rose-900/60"
+                    className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium px-2.5 py-0.5 rounded-full"
                   >
                     {t}
                   </span>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Pestañas de Vista Pills */}
@@ -211,12 +205,12 @@ export function RHDashboard() {
             </button>
           )}
 
-          {/* Botón de actualizar registro facial: Solo visible cuando RH está en Mi Asistencia */}
+          {/* Botón secundario sobrio de actualizar registro facial */}
           {rhTab === 'my_checkin' && (
             <button
               type="button"
               onClick={() => setIsRecalibrateOpen(true)}
-              className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer ml-1"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-blue-300 text-slate-700 dark:text-slate-200 text-xs font-medium px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors ml-1"
             >
               Actualizar Mi Facial
             </button>

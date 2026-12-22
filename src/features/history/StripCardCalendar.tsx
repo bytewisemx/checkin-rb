@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useCheckinStore, type CheckinRecord } from '../../store/useCheckinStore';
 import { format, isSameDay } from 'date-fns';
 import { es } from 'date-fns/locale';
@@ -27,61 +27,36 @@ interface DayDetailData {
 
 export function StripCardCalendar() {
   const { history, activeCheckin } = useCheckinStore();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  
+
   const today = useMemo(() => new Date(), []);
   const [selectedDayDetail, setSelectedDayDetail] = useState<DayDetailData | null>(null);
-
-  // Fecha de referencia visual (año y mes seleccionados en la navegación)
-  const [viewDate, setViewDate] = useState<Date>(() => new Date());
-
-  const currentYear = viewDate.getFullYear();
-  const currentMonth = viewDate.getMonth();
-
-  // Generamos los días del mes visualizado: si es el mes actual, hasta hoy (o el mes completo)
-  const isCurrentMonth = currentYear === today.getFullYear() && currentMonth === today.getMonth();
-  const daysInMonthCount = new Date(currentYear, currentMonth + 1, 0).getDate();
-  const maxDay = isCurrentMonth ? today.getDate() : daysInMonthCount;
+  const [selectedDateIso, setSelectedDateIso] = useState<string>(() =>
+    format(new Date(), 'yyyy-MM-dd')
+  );
+  // Ventana semanal: 0 = últimos 7 días hasta hoy, 1 = semana anterior, etc.
+  const [weekOffset, setWeekOffset] = useState<number>(0);
 
   const daysToDisplay = useMemo(() => {
+    const endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - weekOffset * 7);
     const list: Date[] = [];
-    for (let day = 1; day <= maxDay; day++) {
-      list.push(new Date(currentYear, currentMonth, day));
+    for (let i = 6; i >= 0; i--) {
+      list.push(new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() - i));
     }
     return list;
-  }, [currentYear, currentMonth, maxDay]);
+  }, [today, weekOffset]);
 
-  // Al cambiar de mes o al montar, desplazarse hacia el final (el día más reciente)
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
-    }
-  }, [daysToDisplay.length, viewDate]);
-
-  // Navegación de mes con < y >
-  const handlePrevMonth = () => {
-    setViewDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
+  // Navegación semanal con < y >
+  const handlePrevWeek = () => {
+    setWeekOffset((prev) => prev + 1);
   };
 
-  const handleNextMonth = () => {
-    setViewDate((prev) => {
-      const next = new Date(prev.getFullYear(), prev.getMonth() + 1, 1);
-      // No permitir avanzar más allá del mes presente
-      if (next > today) return prev;
-      return next;
-    });
+  const handleNextWeek = () => {
+    setWeekOffset((prev) => Math.max(0, prev - 1));
   };
 
   const handleGoToToday = () => {
-    setViewDate(new Date());
-    setTimeout(() => {
-      if (scrollRef.current) {
-        scrollRef.current.scrollTo({
-          left: scrollRef.current.scrollWidth,
-          behavior: 'smooth',
-        });
-      }
-    }, 50);
+    setWeekOffset(0);
+    setSelectedDateIso(format(today, 'yyyy-MM-dd'));
   };
 
   // Obtener la información del check-in para una fecha específica
@@ -162,45 +137,45 @@ export function StripCardCalendar() {
     };
   };
 
-  // Formato sobrio de Mes y Año: "Noviembre 2026"
-  const monthTitle = format(viewDate, 'MMMM yyyy', { locale: es });
+  const referenceDate = daysToDisplay[daysToDisplay.length - 1] || today;
+  const monthTitle = format(referenceDate, 'MMMM yyyy', { locale: es });
   const formattedMonthTitle = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
 
   return (
-    <div className="w-full bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs animate-fade-in space-y-3.5 select-none">
+    <div className="w-full max-w-2xl mx-auto bg-white dark:bg-[#121826] rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] p-4 animate-fade-in space-y-3.5 select-none">
       {/* 1. Cabecera Minimalista y Sobria */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 tracking-tight">
+        <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 tracking-tight">
           {formattedMonthTitle}
         </h3>
 
-        <div className="flex items-center space-x-1.5">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={handleGoToToday}
-            className="text-xs font-medium text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="text-xs font-medium text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 px-2.5 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             title="Ir al día de hoy"
           >
             Hoy
           </button>
 
-          <div className="flex items-center space-x-0.5 border border-slate-200 dark:border-slate-800 rounded-lg p-0.5">
+          <div className="flex items-center gap-0.5 bg-slate-50 dark:bg-slate-800/60 rounded-lg p-0.5">
             <button
               type="button"
-              onClick={handlePrevMonth}
-              className="p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Mes anterior"
-              aria-label="Mes anterior"
+              onClick={handlePrevWeek}
+              className="p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              title="Semana anterior"
+              aria-label="Semana anterior"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={handleNextMonth}
-              disabled={isCurrentMonth}
-              className="p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
-              title="Mes siguiente"
-              aria-label="Mes siguiente"
+              onClick={handleNextWeek}
+              disabled={weekOffset === 0}
+              className="p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              title="Semana siguiente"
+              aria-label="Semana siguiente"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -208,35 +183,34 @@ export function StripCardCalendar() {
         </div>
       </div>
 
-      {/* 2. Tira Horizontal de Tarjetas de Día Esbeltas */}
-      <div
-        ref={scrollRef}
-        className="flex items-center space-x-2 overflow-x-auto no-scrollbar scroll-smooth py-1"
-        style={{ scrollSnapType: 'x mandatory' }}
-      >
+      {/* 2. Tira de 7 Días Completos Centrados (Sin Scroll Horizontal Grueso) */}
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
         {daysToDisplay.map((dateObj, idx) => {
           const entry = getDayEntry(dateObj);
           const dayName = format(dateObj, 'E', { locale: es }).toUpperCase().slice(0, 3);
           const dayNumber = format(dateObj, 'd');
-          const isToday = isSameDay(dateObj, today);
+          const isoKey = format(dateObj, 'yyyy-MM-dd');
+          const isSelected = isoKey === selectedDateIso;
 
           return (
             <button
               key={idx}
               type="button"
-              style={{ scrollSnapAlign: 'start' }}
-              onClick={() => setSelectedDayDetail(entry)}
-              className={`flex flex-col items-center justify-between py-2 px-1.5 min-w-[56px] h-20 rounded-xl transition-all duration-200 cursor-pointer shrink-0 border ${
-                isToday
-                  ? 'border-2 border-blue-600 bg-blue-50/20 text-blue-600 dark:border-blue-500 dark:bg-blue-950/20'
-                  : 'border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-slate-50/60 dark:hover:bg-slate-800/50'
+              onClick={() => {
+                setSelectedDateIso(isoKey);
+                setSelectedDayDetail(entry);
+              }}
+              className={`flex flex-col items-center justify-between py-2 px-1 h-20 rounded-xl transition-all duration-150 cursor-pointer ${
+                isSelected
+                  ? 'bg-blue-50/70 dark:bg-blue-950/30 border border-blue-500/80 text-blue-700 dark:text-blue-400'
+                  : 'border border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-600 dark:text-slate-300'
               }`}
               title={`Ver detalle del ${dayName} ${dayNumber}`}
             >
               {/* Día de la semana */}
               <span
                 className={`text-[10px] font-semibold tracking-wider ${
-                  isToday ? 'text-blue-600 dark:text-blue-400 font-bold' : 'text-slate-400 dark:text-slate-500'
+                  isSelected ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'
                 }`}
               >
                 {dayName}
@@ -244,8 +218,8 @@ export function StripCardCalendar() {
 
               {/* Número de día */}
               <span
-                className={`text-base font-bold tracking-tight ${
-                  isToday ? 'text-blue-600 dark:text-blue-400' : 'text-slate-800 dark:text-slate-100'
+                className={`text-base font-semibold tabular-nums tracking-tight ${
+                  isSelected ? 'text-blue-700 dark:text-blue-400' : 'text-slate-800 dark:text-slate-100'
                 }`}
               >
                 {dayNumber}
@@ -255,14 +229,14 @@ export function StripCardCalendar() {
               <div className="flex items-center justify-center h-4">
                 {entry.hasRecord ? (
                   entry.isLate ? (
-                    <span 
+                    <span
                       className="w-4 h-4 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center p-0.5"
                       title={`Retardo: +${entry.minutesLate}m`}
                     >
                       <AlertCircle className="w-3 h-3 stroke-[2.5]" />
                     </span>
                   ) : (
-                    <span 
+                    <span
                       className="w-4 h-4 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center p-0.5"
                       title="Asistencia puntual a tiempo"
                     >
@@ -270,7 +244,7 @@ export function StripCardCalendar() {
                     </span>
                   )
                 ) : (
-                  <span className="w-3 h-0.5 bg-slate-300 dark:bg-slate-700 rounded-full my-1.5" />
+                  <span className="w-3 h-0.5 bg-slate-200 dark:bg-slate-700 rounded-full my-1.5" />
                 )}
               </div>
             </button>

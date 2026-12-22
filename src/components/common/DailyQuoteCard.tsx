@@ -2,7 +2,11 @@ import { useState, useMemo } from 'react';
 import { Quote, RefreshCw } from 'lucide-react';
 import { getDailyQuote } from '../../services/quotes';
 
-export function DailyQuoteCard() {
+interface DailyQuoteCardProps {
+  variant?: 'default' | 'minimal';
+}
+
+export function DailyQuoteCard({ variant = 'default' }: DailyQuoteCardProps) {
   const [quoteOffset, setQuoteOffset] = useState(0);
   const [isRotating, setIsRotating] = useState(false);
 
@@ -15,6 +19,25 @@ export function DailyQuoteCard() {
     setQuoteOffset(prev => prev + 1);
     setTimeout(() => setIsRotating(false), 350);
   };
+
+  if (variant === 'minimal') {
+    return (
+      <div className="group flex items-center justify-center gap-2 text-center mt-6 select-none">
+        <p className="text-xs text-slate-400 italic leading-relaxed">
+          "{currentQuote.quote}" — <span className="not-italic font-medium text-slate-500 dark:text-slate-400">{currentQuote.author}</span>
+        </p>
+        <button
+          type="button"
+          onClick={handleNextQuote}
+          title="Cambiar frase"
+          className="text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 p-0.5 transition-all opacity-0 group-hover:opacity-100 cursor-pointer shrink-0"
+          aria-label="Siguiente frase"
+        >
+          <RefreshCw className={`w-3 h-3 transition-transform duration-300 ${isRotating ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="group relative max-w-xl flex items-start space-x-3 select-none">
