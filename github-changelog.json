@@ -1,9 +1,28 @@
 {
-  "generatedAt": "2026-12-22T17:35:29.807Z",
+  "generatedAt": "2026-12-22T17:44:43.692Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 217,
+  "total": 218,
   "commits": [
+    {
+      "hash": "3485f52",
+      "fullHash": "3485f5245f34af80984151df02f45b49bf5ba3f7",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-22T11:36:34-06:00",
+      "message": "feat(projects): rediseñar Supervision de Proyectos al estilo Studio Board",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json                       |  22 +-",
+        "public/system-evolution-history.json               |  47 +-",
+        "scripts/agent-session-milestones.json              |  16 +",
+        "src/features/manager/SupervisorDashboard.tsx       | 111 ++--",
+        ".../manager/rayoner/ProjectsSupervisionTable.tsx   | 641 +++++++++++----------"
+      ],
+      "statSummary": "5 files changed, 468 insertions(+), 369 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/3485f5245f34af80984151df02f45b49bf5ba3f7"
+    },
     {
       "hash": "123090e",
       "fullHash": "123090e07ddc9c43f894c7f39b669f02efc2e7c1",
