@@ -3,8 +3,6 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   Search,
   X,
-  Play,
-  Pause,
   CheckCircle2,
   Plus,
   PlusCircle,
@@ -41,6 +39,7 @@ import { UserCalendarView } from './UserCalendarView';
 import { CreateExtraordinaryTaskModal } from './CreateExtraordinaryTaskModal';
 import { RayonerTaskModal } from '../manager/rayoner/RayonerTaskModal';
 import { ProjectTeamAssignmentModal } from '../manager/rayoner/ProjectTeamAssignmentModal';
+import { PlayTimerRingButton } from '../../components/common/PlayTimerRingButton';
 
 type TabType = 'board' | 'calendar';
 type SortOrder = 'none' | 'asc' | 'desc' | 'hours_desc' | 'hours_asc' | 'due_date';
@@ -1525,30 +1524,17 @@ export function KanbanBoard() {
 
                               <div className="flex items-center gap-1 shrink-0">
                                 {(stageId === 'pending' || stageId === 'progress') && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
+                                  <PlayTimerRingButton
+                                    size={32}
+                                    maxHours={10}
+                                    elapsedSeconds={storedActualMinutes * 60 + runningSeconds}
+                                    isRunning={isCurrentlyActive}
+                                    onToggle={(e) => {
+                                      e?.stopPropagation();
                                       handleToggleTaskTimer(task, displayProjectName, displayCompanyName);
                                     }}
-                                    aria-label={isCurrentlyActive ? 'Pausar cronómetro' : 'Iniciar cronómetro'}
-                                    title={
-                                      isCurrentlyActive
-                                        ? 'Pausar cronómetro'
-                                        : 'Iniciar cronómetro en esta tarea'
-                                    }
-                                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-                                      isCurrentlyActive
-                                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                        : 'text-slate-400 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-white/[0.08]'
-                                    }`}
-                                  >
-                                    {isCurrentlyActive ? (
-                                      <Pause className="w-3 h-3 fill-current" />
-                                    ) : (
-                                      <Play className="w-3 h-3 fill-current ml-0.5" />
-                                    )}
-                                  </button>
+                                    ariaLabel={isCurrentlyActive ? 'Pausar cronómetro' : 'Iniciar cronómetro'}
+                                  />
                                 )}
 
                                 {stageId === 'progress' && (

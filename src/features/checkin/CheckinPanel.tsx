@@ -597,6 +597,7 @@ export function CheckinPanel() {
           <TactileShiftTimer
             isActive={Boolean(activeCheckin && activeCheckin.status !== 'completed')}
             isPaused={isCurrentlyPaused}
+            elapsedSeconds={secondsElapsed}
             elapsedMinutes={Math.min(720, Math.floor(secondsElapsed / 60))}
             targetMinutes={720}
             formattedTime={durationStr}

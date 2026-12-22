@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
+import { PlayTimerRingButton } from '../../components/common/PlayTimerRingButton';
 
 interface TactileShiftTimerProps {
   isActive?: boolean;
   isPaused?: boolean;
+  elapsedSeconds?: number;
   elapsedMinutes?: number;
   targetMinutes?: number; // por defecto 720 (12h tope de jornada)
   formattedTime?: string;
@@ -18,6 +20,7 @@ interface TactileShiftTimerProps {
 export function TactileShiftTimer({
   isActive = false,
   isPaused = false,
+  elapsedSeconds,
   elapsedMinutes = 0,
   targetMinutes = 720,
   formattedTime = '00:00:00',
@@ -153,41 +156,23 @@ export function TactileShiftTimer({
           )}
         </svg>
 
-        {/* Botón Central Táctil 3D */}
+        {/* Botón Central Táctil 3D / PlayTimerRingButton */}
         {!isActive ? (
-          // ================= ESTADO REPOSO: BOTÓN TÁCTIL PLAY =================
-          <button
-            type="button"
-            onClick={onStartShift}
-            disabled={isLocating}
-            aria-label="Iniciar jornada laboral"
-            title="Iniciar jornada laboral"
-            className="group relative w-[150px] h-[150px] rounded-full flex flex-col items-center justify-center cursor-pointer transition-all duration-200 active:scale-96 hover:brightness-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-            style={{
-              background: 'linear-gradient(145deg, #FFFFFF 0%, #F4F6F9 55%, #E6EAF0 100%)',
-              boxShadow: `
-                inset 0 2px 3px rgba(255, 255, 255, 0.95),
-                inset 0 -2px 4px rgba(15, 23, 42, 0.08),
-                0 10px 24px -4px rgba(15, 23, 42, 0.16),
-                0 4px 10px -2px rgba(15, 23, 42, 0.08)
-              `,
-            }}
-          >
-            {/* Ícono de Play Equilátero Redondeado con Sombra Física 3D */}
-            <svg
-              className="w-12 h-12 ml-1 text-slate-700 transition-transform duration-200 group-hover:scale-105"
-              viewBox="0 0 48 48"
-              fill="currentColor"
-              style={{ filter: 'url(#triangle-3d)' }}
-            >
-              <path d="M16 11.5C16 9.8 17.9 8.8 19.3 9.7L36.3 22.2C37.5 23 37.5 24.8 36.3 25.6L19.3 38.1C17.9 39 16 38 16 36.3V11.5Z" />
-            </svg>
-
-            {/* Micro-etiqueta sutil debajo del ícono */}
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mt-1 font-['Plus_Jakarta_Sans']">
+          // ================= ESTADO REPOSO: BOTÓN PLAY DOBLE TRAZO =================
+          <div className="relative w-[150px] h-[150px] rounded-full bg-white/95 dark:bg-slate-900 shadow-[0_10px_24px_-4px_rgba(15,23,42,0.12)] flex flex-col items-center justify-center gap-1.5">
+            <PlayTimerRingButton
+              elapsedSeconds={elapsedSeconds ?? elapsedMinutes * 60}
+              isRunning={false}
+              onToggle={onStartShift}
+              disabled={isLocating}
+              size={84}
+              maxHours={10}
+              ariaLabel="Iniciar jornada laboral"
+            />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               {isLocating ? 'Ubicando...' : 'Iniciar'}
             </span>
-          </button>
+          </div>
         ) : (
           // ================= ESTADO ACTIVO: CRONÓMETRO Y FINALIZAR =================
           <div
@@ -267,15 +252,25 @@ export function TactileShiftTimer({
             )}
           </button>
 
-          {/* Botón de Pausa / Reanudar opcional */}
+          {/* Control Play/Pausa con Anillo de Progreso de 10h */}
           {onTogglePause && (
-            <button
-              type="button"
-              onClick={onTogglePause}
-              className="text-[11px] font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer underline underline-offset-2"
-            >
-              {isPaused ? 'Reanudar actividad' : 'Pausar temporalmente'}
-            </button>
+            <div className="flex items-center gap-2.5 pt-1">
+              <PlayTimerRingButton
+                elapsedSeconds={elapsedSeconds ?? elapsedMinutes * 60}
+                isRunning={!isPaused}
+                onToggle={onTogglePause}
+                size={44}
+                maxHours={10}
+                ariaLabel={isPaused ? 'Reanudar actividad' : 'Pausar temporalmente'}
+              />
+              <button
+                type="button"
+                onClick={onTogglePause}
+                className="text-[11px] font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
+              >
+                {isPaused ? 'Reanudar actividad' : 'Pausar temporalmente'}
+              </button>
+            </div>
           )}
         </div>
       )}
