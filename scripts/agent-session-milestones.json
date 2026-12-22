@@ -2654,5 +2654,37 @@
     "filesChanged": [],
     "statSummary": "Hito de arquitectura e implementación asistida por IA",
     "url": ""
+  },
+  {
+    "id": "agent-step-14996",
+    "origin": "Historial Agente IA",
+    "stepIndex": 14996,
+    "hash": "IA-14996",
+    "fullHash": "agent-session-step-14996",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-22T17:59:35Z",
+    "dateFormattedMX": "22 Dic 2026 • 11:59 AM",
+    "message": "sube a github",
+    "body": "",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
+  },
+  {
+    "id": "agent-step-15021",
+    "origin": "Historial Agente IA",
+    "stepIndex": 15021,
+    "hash": "IA-15021",
+    "fullHash": "agent-session-step-15021",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-22T22:52:33Z",
+    "dateFormattedMX": "22 Dic 2026 • 04:52 PM",
+    "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el Drawer Lateral de Historial de Asistencia por Pe...",
+    "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el **Drawer Lateral de Historial de Asistencia por Persona** (`Colaborador Prueba`) para que adopte exactamente el lenguaje visual, tipografía **`Inter`**, sombras ligeras y acentos de la referencia (*Studio Board*), manteniendo intacta la lógica del mapa interactivo, el selector de pin Entrada/Salida, el filtrado por periodo y los registros reales de Firestore.\n---\n### 1. Lienzo del Drawer, Cabecera Limpia y Tipografía (`Inter`)\n- **Fondo del panel lateral:** Cambia el fondo blanco plano por el lienzo gris-azulado suave del sistema: `bg-[#F4F6FA] w-full max-w-xl h-full flex flex-col shadow-2xl border-l border-slate-200/80`.\n- **Tipografía:** Aplica **`Inter`** (`font-sans antialiased`) de forma global, con `tabular-nums` en horas, fechas, coordenadas y porcentajes biométricos.\n- **Cabecera fija (`bg-white border-b border-slate-100 px-5 py-4 flex items-center justify-between flex-shrink-0`):**\n- Avatar circular limpio (`w-10 h-10 rounded-full bg-slate-100 text-slate-600 font-semibold text-xs ring-2 ring-white`) junto al nombre **`Colaborador Prueba`** (`text-[15px] font-semibold text-slate-800`) y subtítulo discreto (`colaborador.prueba@russellbedford.mx · Equipo Prueba`).\n- Botón de cierre circular sutil (`w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700`).\n---\n### 2. Tarjetas KPI Superiores (Estilo Columnas con Barra de `3px`)\nDentro del cuerpo con scroll (`flex-1 overflow-y-auto p-5 space-y-5`), reemplaza las 3 métricas planas por **3 tarjetas blancas flotantes** (`grid",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
   }
 ]

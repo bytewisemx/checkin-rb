@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { X } from 'lucide-react';
 import type { RHAttendanceRecord } from '../../services/rbac';
 import { formatHoursToSexagesimal } from '../../utils/timeFormat';
 
@@ -14,23 +15,32 @@ export interface UserAttendanceDrawerProps {
 
 type DrawerPeriodFilter = 'week' | 'fortnight' | 'month' | 'all';
 
-function formatShortDate(isoString?: string | null): string {
+const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function formatReadableDateEs(isoString?: string | null): string {
   if (!isoString) return '—';
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return isoString;
   const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const month = MONTHS_ES[d.getMonth()] || '';
   const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+  return `${day} ${month} ${year}`;
 }
 
-function formatShortTime(isoString?: string | null): string {
+function formatTimeHHMM(isoString?: string | null): string {
   if (!isoString) return 'En turno';
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return isoString;
   const hours = String(d.getHours()).padStart(2, '0');
   const minutes = String(d.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes} hrs`;
+  return `${hours}:${minutes}`;
+}
+
+function getInitials(name: string): string {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'C';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
 function formatCoordinateString(lat: number, lng: number): string {
@@ -246,7 +256,6 @@ export function UserAttendanceDrawer({
   const primaryProfile = userRecords[0];
   const collaboratorName = primaryProfile?.userName || 'Colaborador';
   const teamName = primaryProfile?.teamName || 'Equipo Operaciones';
-  const supervisorName = primaryProfile?.supervisorName || 'Supervisor';
 
   const totalHoursInPeriod = Number(
     filteredUserRecords.reduce((acc, r) => acc + (r.totalHours || 0), 0).toFixed(1)
@@ -261,102 +270,118 @@ export function UserAttendanceDrawer({
       : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-50 flex justify-end font-sans antialiased">
       {/* Fondo atenuado */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Drawer Lateral de Detalle con Mapa e Historial (RH) */}
+      {/* Drawer Lateral de Detalle con Mapa e Historial */}
       <div
         role="dialog"
         aria-modal="true"
         aria-label={`Expediente de asistencia de ${collaboratorName}`}
-        className="relative fixed inset-y-0 right-0 w-full max-w-xl bg-white dark:bg-[#101726] text-slate-800 dark:text-slate-200 shadow-2xl z-50 border-l border-slate-200 dark:border-slate-800 flex flex-col animate-fade-in"
+        className="relative fixed inset-y-0 right-0 bg-[#F4F6FA] dark:bg-[#0B0F17] w-full max-w-xl h-full flex flex-col shadow-2xl border-l border-slate-200/80 dark:border-slate-800 z-50 text-slate-900 dark:text-slate-100 animate-fade-in"
       >
-        {/* Cabecera del Colaborador */}
-        <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold font-heading text-slate-900 dark:text-white">
-              {collaboratorName}
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              {collaboratorEmail} • {teamName} (Sup: {supervisorName})
-            </p>
+        {/* Cabecera fija limpia */}
+        <div className="bg-white dark:bg-[#121826] border-b border-slate-100 dark:border-slate-800 px-5 py-4 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold text-xs ring-2 ring-white dark:ring-slate-800 flex items-center justify-center shrink-0">
+              {getInitials(collaboratorName)}
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-[15px] font-semibold text-slate-800 dark:text-slate-100 truncate">
+                {collaboratorName}
+              </h3>
+              <p className="text-xs text-slate-400 truncate mt-0.5">
+                {collaboratorEmail} · {teamName}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar detalle de colaborador"
-            className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1.5 cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Cuerpo Desplazable */}
-        <div className="p-6 space-y-6 overflow-y-auto flex-1">
-          {/* Métricas consolidadas del expediente */}
-          <div className="grid grid-cols-3 gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-            <div>
-              <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                Horas del Periodo
-              </span>
-              <span className="text-xl font-bold font-heading text-slate-900 dark:text-white mt-0.5 block">
-                {totalHoursInPeriod} hrs
-              </span>
+        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          {/* 3 Tarjetas KPI Superiores con barra superior de 3px */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+              <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+              <div className="p-3.5">
+                <span className="text-[11px] font-semibold text-slate-400 block">
+                  Horas del Periodo
+                </span>
+                <span className="text-lg font-semibold text-slate-800 dark:text-slate-100 tabular-nums mt-1 block">
+                  {totalHoursInPeriod} hrs
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                Jornadas Auditadas
-              </span>
-              <span className="text-xl font-bold font-heading text-slate-900 dark:text-slate-200 mt-0.5 block">
-                {filteredUserRecords.length} registros
-              </span>
+
+            <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+              <div className="h-[3px] w-full bg-gradient-to-r from-orange-400 to-amber-400" />
+              <div className="p-3.5">
+                <span className="text-[11px] font-semibold text-slate-400 block">
+                  Jornadas Auditadas
+                </span>
+                <span className="text-lg font-semibold text-slate-800 dark:text-slate-100 tabular-nums mt-1 block">
+                  {filteredUserRecords.length} registros
+                </span>
+              </div>
             </div>
-            <div>
-              <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-slate-400 block">
-                Tasa Biométrica
-              </span>
-              <span className="text-xl font-bold font-heading text-[#1D4ED8] dark:text-sky-400 mt-0.5 block">
-                {facialVerifiedRate !== null ? `${facialVerifiedRate}% OK` : '—'}
-              </span>
+
+            <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+              <div className="h-[3px] w-full bg-gradient-to-r from-emerald-400 to-teal-400" />
+              <div className="p-3.5">
+                <span className="text-[11px] font-semibold text-slate-400 block">
+                  Tasa Biométrica
+                </span>
+                <span className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums mt-1 block">
+                  {facialVerifiedRate !== null ? `${facialVerifiedRate}% OK` : '—'}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Contenedor del Mapa (Modo Oscuro Minimalista) */}
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Ubicación de Marcación ({formatShortDate(activePinData.timestamp)})
+          {/* Tarjeta del Mapa y Pines de Marcación */}
+          <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_2px_8px_rgba(15,23,42,0.04)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                Ubicación de marcación · {formatReadableDateEs(activePinData.timestamp)}
               </span>
 
               {activeRecord && (
-                <div className="flex items-center gap-2 text-[11px]">
+                <div className="bg-slate-100 dark:bg-slate-800/80 p-1 rounded-lg inline-flex gap-1">
                   <button
                     type="button"
                     onClick={() => setPinType('checkIn')}
-                    className={`px-2 py-0.5 rounded border cursor-pointer transition-colors ${
+                    className={`cursor-pointer transition-all rounded-md tabular-nums ${
                       pinType === 'checkIn'
-                        ? 'bg-[#1D4ED8] text-white border-blue-500'
-                        : 'bg-slate-100 dark:bg-[#1E2B45] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                        ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm font-semibold text-[11px] px-2.5 py-1'
+                        : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 text-[11px] px-2.5 py-1'
                     }`}
                   >
-                    Pin Entrada ({formatShortTime(activeRecord.checkIn.timestamp)})
+                    Entrada · {formatTimeHHMM(activeRecord.checkIn.timestamp)}
                   </button>
                   {activeRecord.checkOut && (
                     <button
                       type="button"
                       onClick={() => setPinType('checkOut')}
-                      className={`px-2 py-0.5 rounded border cursor-pointer transition-colors ${
+                      className={`cursor-pointer transition-all rounded-md tabular-nums ${
                         pinType === 'checkOut'
-                          ? 'bg-[#1D4ED8] text-white border-blue-500'
-                          : 'bg-slate-100 dark:bg-[#1E2B45] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                          ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm font-semibold text-[11px] px-2.5 py-1'
+                          : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 text-[11px] px-2.5 py-1'
                       }`}
                     >
-                      Pin Salida ({formatShortTime(activeRecord.checkOut.timestamp)})
+                      Salida · {formatTimeHHMM(activeRecord.checkOut.timestamp)}
                     </button>
                   )}
                 </div>
@@ -365,20 +390,20 @@ export function UserAttendanceDrawer({
 
             <div
               id="attendanceMapContainer"
-              className="w-full h-56 bg-slate-100 dark:bg-[#090E17] border border-slate-300 dark:border-slate-800 rounded overflow-hidden relative flex items-center justify-center"
+              className="w-full h-56 bg-slate-100 dark:bg-[#090E17] border border-slate-200/70 dark:border-slate-800 rounded-lg overflow-hidden relative flex items-center justify-center"
             >
               {hasValidCoordinates ? (
                 <>
                   {/* Contenedor de Leaflet */}
                   <div ref={mapContainerRef} className="w-full h-full z-10" />
 
-                  {/* Etiqueta sobria de coordenadas reales */}
-                  <div className="absolute bottom-2 left-2 z-20 bg-[#101726]/95 border border-slate-700 px-2.5 py-1 text-xs font-mono text-sky-400 rounded-xs">
+                  {/* Pill discreto de coordenadas */}
+                  <div className="absolute bottom-2.5 left-2.5 z-20 bg-slate-900/75 backdrop-blur-sm text-slate-100 text-[11px] font-medium px-2.5 py-1 rounded-md tabular-nums">
                     {formatCoordinateString(
                       activePinData.latitude as number,
                       activePinData.longitude as number
                     )}{' '}
-                    • {activePinData.label.split(',')[0]}
+                    · {activePinData.label.split(',')[0]}
                   </div>
                 </>
               ) : (
@@ -386,7 +411,7 @@ export function UserAttendanceDrawer({
                   <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     Mapa en estado neutro · Sin pines registrados
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-400">
                     Las coordenadas reales aparecerán cuando exista un check-in o check-out en Firestore.
                   </p>
                 </div>
@@ -394,17 +419,17 @@ export function UserAttendanceDrawer({
             </div>
           </div>
 
-          {/* Historial Cronológico de Entradas y Salidas del Usuario */}
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                Registro de Jornadas (Clic en una fila para ubicar en mapa)
+          {/* Registro de Jornadas como Filas-Tarjeta */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Registro de jornadas
               </span>
 
               <select
                 value={periodFilter}
                 onChange={(e) => setPeriodFilter(e.target.value as DrawerPeriodFilter)}
-                className="bg-white dark:bg-[#090E17] text-slate-800 dark:text-slate-200 text-xs border border-slate-300 dark:border-slate-700 px-2.5 py-1 rounded focus:outline-none focus:border-blue-600 dark:focus:border-sky-400"
+                className="bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300 shadow-sm outline-none focus:border-blue-500 cursor-pointer"
               >
                 <option value="week">Semana actual</option>
                 <option value="fortnight">Última quincena</option>
@@ -413,28 +438,22 @@ export function UserAttendanceDrawer({
               </select>
             </div>
 
-            <table className="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 uppercase font-mono">
-                  <th className="py-2 px-2">Fecha</th>
-                  <th className="py-2 px-2">Entrada</th>
-                  <th className="py-2 px-2">Salida</th>
-                  <th className="py-2 px-2 text-center">Biometría</th>
-                  <th className="py-2 px-2 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono">
-                {filteredUserRecords.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={5}
-                      className="py-8 px-2 text-center font-sans text-xs text-slate-500 dark:text-slate-400"
-                    >
-                      Sin marcaciones registradas para este colaborador
-                    </td>
-                  </tr>
-                ) : (
-                  filteredUserRecords.map((rec) => {
+            {/* Encabezados sutiles */}
+            <div className="grid grid-cols-12 gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400 px-3.5 pb-0.5">
+              <div className="col-span-3">Fecha</div>
+              <div className="col-span-2">Entrada</div>
+              <div className="col-span-3">Salida</div>
+              <div className="col-span-2 text-center">Biometría</div>
+              <div className="col-span-2 text-right">Total</div>
+            </div>
+
+            {filteredUserRecords.length === 0 ? (
+              <div className="bg-white dark:bg-[#121826] rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] py-8 px-4 text-center text-xs text-slate-400">
+                Sin marcaciones registradas para este colaborador
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {filteredUserRecords.map((rec) => {
                   const isSelected = activeRecord?.id === rec.id;
                   const scorePct = rec.checkIn.confidenceScore
                     ? Math.round(
@@ -444,45 +463,66 @@ export function UserAttendanceDrawer({
                       )
                     : 0;
 
+                  const bioPillClass =
+                    scorePct >= 80
+                      ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400'
+                      : scorePct >= 50
+                        ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
+                        : 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400';
+
                   return (
-                    <tr
+                    <div
                       key={rec.id}
                       onClick={() => {
                         setSelectedRecordId(rec.id);
                         setPinType('checkIn');
                       }}
-                      className={`cursor-pointer transition-colors ${
+                      className={`rounded-lg shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:shadow-md transition-all px-3.5 py-2.5 grid grid-cols-12 gap-2 items-center cursor-pointer ${
                         isSelected
-                          ? 'bg-slate-100 dark:bg-[#172238] border-l-2 border-[#1D4ED8] dark:border-sky-400'
-                          : 'hover:bg-slate-50 dark:hover:bg-slate-900/50'
+                          ? 'border-l-[3px] border-l-blue-500 bg-blue-50/40 dark:bg-blue-950/30'
+                          : 'bg-white dark:bg-[#121826]'
                       }`}
                     >
-                      <td className="py-2.5 px-2 text-slate-700 dark:text-slate-300">
-                        {formatShortDate(rec.checkIn.timestamp)}
-                      </td>
-                      <td className="py-2.5 px-2 text-slate-900 dark:text-slate-200">
-                        {formatShortTime(rec.checkIn.timestamp)}
-                      </td>
-                      <td className="py-2.5 px-2 text-slate-900 dark:text-slate-200">
-                        {rec.checkOut ? formatShortTime(rec.checkOut.timestamp) : 'En turno'}
-                      </td>
-                      <td className="py-2.5 px-2 text-center">
+                      <div className="col-span-3 text-xs font-medium text-slate-700 dark:text-slate-200 tabular-nums">
+                        {formatReadableDateEs(rec.checkIn.timestamp)}
+                      </div>
+
+                      <div className="col-span-2 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                        {formatTimeHHMM(rec.checkIn.timestamp)}
+                      </div>
+
+                      <div className="col-span-3 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                        {rec.checkOut ? (
+                          formatTimeHHMM(rec.checkOut.timestamp)
+                        ) : (
+                          <span className="bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 text-[10px] font-semibold px-2 py-0.5 rounded-full inline-block">
+                            En turno
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="col-span-2 flex justify-center">
                         {rec.checkIn.facialMatch ? (
-                          <span className="text-[#1D4ED8] dark:text-sky-400 font-semibold">
+                          <span
+                            className={`${bioPillClass} text-[10px] font-semibold px-2 py-0.5 rounded-full tabular-nums`}
+                          >
                             {scorePct}% OK
                           </span>
                         ) : (
-                          <span className="text-slate-500 dark:text-slate-400">Manual</span>
+                          <span className="bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                            Manual
+                          </span>
                         )}
-                      </td>
-                      <td className="py-2.5 px-2 text-right font-bold text-slate-900 dark:text-white">
+                      </div>
+
+                      <div className="col-span-2 text-xs font-semibold text-slate-800 dark:text-slate-100 tabular-nums text-right">
                         {formatHoursToSexagesimal(rec.totalHours)}
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   );
-                }))}
-              </tbody>
-            </table>
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
