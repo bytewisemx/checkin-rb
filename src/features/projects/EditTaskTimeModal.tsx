@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { X, AlertCircle, Check } from 'lucide-react';
 import type { TaskNode } from '../../types/rayoner';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
@@ -9,6 +10,7 @@ import {
 } from '../../services/attendanceService';
 import { updateTaskProgressInFirestore } from '../../services/taskService';
 import { TimeDistributionBar } from '../checkin/TimeDistributionBar';
+import { DurationPicker } from '../../components/common/DurationPicker';
 
 interface EditTaskTimeModalProps {
   isOpen: boolean;
@@ -36,8 +38,7 @@ export function EditTaskTimeModal({
   const { user, activeCheckin, history } = useCheckinStore();
   const { tasks, userTaskActualHours } = useRayonerStore();
 
-  const [hoursVal, setHoursVal] = useState<number>(0);
-  const [minutesVal, setMinutesVal] = useState<number>(0);
+  const [totalMinutes, setTotalMinutes] = useState<number>(0);
   const [adjustmentNote, setAdjustmentNote] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [isConfirmingFinalize, setIsConfirmingFinalize] = useState<boolean>(false);
@@ -90,14 +91,16 @@ export function EditTaskTimeModal({
     ? Math.max(0, totalShiftMinutes - otherTasksTotalMinutes)
     : MAX_CONTINUOUS_SHIFT_MINUTES;
 
+  const baseMinutes = Math.max(0, Math.round((currentHours || 0) * 60));
+  const allocatedMinutes = Math.max(0, Math.round((allocatedHours || 0) * 60));
+
   useEffect(() => {
     if (isOpen && task) {
       const initialMins = Math.max(0, Math.round((currentHours || 0) * 60));
       const clampedInitial = hasActiveShiftCap
         ? Math.min(initialMins, maxAllowedForTask)
         : initialMins;
-      setHoursVal(Math.floor(clampedInitial / 60));
-      setMinutesVal(clampedInitial % 60);
+      setTotalMinutes(clampedInitial);
       setAdjustmentNote('');
       setErrorMsg('');
       setIsConfirmingFinalize(false);
@@ -107,29 +110,22 @@ export function EditTaskTimeModal({
   if (!isOpen || !task) return null;
 
   const isAlreadyCompleted = task.status === 'completed';
-  const currentTotalMinutes = Math.max(0, hoursVal * 60 + minutesVal);
-  const currentHoursDecimal = Number((currentTotalMinutes / 60).toFixed(4));
-  const isOverflow = hasActiveShiftCap && currentTotalMinutes > maxAllowedForTask;
-  const allocatedMinutes = Math.max(0, Math.round((allocatedHours || 0) * 60));
-  const isOverBudget = allocatedMinutes > 0 && currentTotalMinutes > allocatedMinutes;
+  const currentHoursDecimal = Number((totalMinutes / 60).toFixed(4));
+  const isOverflow = hasActiveShiftCap && totalMinutes > maxAllowedForTask;
+  const isOverBudget = allocatedMinutes > 0 && totalMinutes > allocatedMinutes;
 
   const distributionSegments = [
     ...otherTasksSegments,
-    ...(currentTotalMinutes > 0
-      ? [{ id: task.id, label: task.title || task.name, minutes: currentTotalMinutes }]
+    ...(totalMinutes > 0
+      ? [{ id: task.id, label: task.title || task.name, minutes: totalMinutes }]
       : []),
   ];
 
-  const handleTimeChange = (rawH: number, rawM: number) => {
-    const safeH = Math.max(0, Math.floor(rawH || 0));
-    const safeM = Math.max(0, Math.min(59, Math.floor(rawM || 0)));
-    const requestedMinutes = safeH * 60 + safeM;
-
+  const handleMinutesChange = (requestedMinutes: number) => {
     if (hasActiveShiftCap && requestedMinutes > maxAllowedForTask) {
-      setHoursVal(Math.floor(maxAllowedForTask / 60));
-      setMinutesVal(maxAllowedForTask % 60);
+      setTotalMinutes(maxAllowedForTask);
       setErrorMsg(
-        `Tope de jornada alcanzado: el máximo disponible para esta tarea es ${formatMinutesSexagesimal(
+        `Tope de jornada alcanzado: máximo disponible ${formatMinutesSexagesimal(
           maxAllowedForTask
         )} (jornada actual: ${formatMinutesSexagesimal(totalShiftMinutes)}).`
       );
@@ -137,8 +133,7 @@ export function EditTaskTimeModal({
     }
 
     setErrorMsg('');
-    setHoursVal(safeH);
-    setMinutesVal(safeM);
+    setTotalMinutes(Math.max(0, requestedMinutes));
   };
 
   const handleSaveOnly = () => {
@@ -152,7 +147,7 @@ export function EditTaskTimeModal({
       return;
     }
     void updateTaskProgressInFirestore(task.id, {
-      loggedMinutes: currentTotalMinutes,
+      loggedMinutes: totalMinutes,
     });
     onSaveHours(currentHoursDecimal);
     onClose();
@@ -166,7 +161,7 @@ export function EditTaskTimeModal({
   const handleConfirmFinalize = () => {
     if (isAlreadyCompleted || isOverflow) return;
     void updateTaskProgressInFirestore(task.id, {
-      loggedMinutes: currentTotalMinutes,
+      loggedMinutes: totalMinutes,
       status: 'completed',
     });
     onFinalizeTask(currentHoursDecimal);
@@ -174,170 +169,137 @@ export function EditTaskTimeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[160] flex items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-[#101726] text-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-xl p-6 space-y-5">
-        {/* Encabezado */}
-        <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-          <div>
-            <div className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              {isAlreadyCompleted
-                ? 'Registro Definitivo'
-                : isConfirmingFinalize
-                ? 'Confirmación de Cierre'
-                : 'Asignación Manual de Tiempo'}
-            </div>
-            <h3 className="text-lg font-bold font-['Space_Grotesk'] text-slate-900 dark:text-white">
-              {isAlreadyCompleted
-                ? 'Tarea Finalizada (Bloqueada)'
-                : isConfirmingFinalize
-                ? 'Confirmar Cierre Definitivo'
+    <div className="fixed inset-0 z-[160] flex items-center justify-center bg-slate-950/60 backdrop-blur-[1px] p-4 overflow-y-auto font-sans antialiased">
+      <div className="bg-[#F4F6FA] dark:bg-[#0B0F17] rounded-2xl shadow-2xl overflow-hidden w-full max-w-lg flex flex-col">
+        {/* Acento superior fino de 3px */}
+        <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+
+        {/* Cabecera limpia */}
+        <div className="bg-white dark:bg-[#121826] px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
+            {isAlreadyCompleted
+              ? 'Tiempo Registrado'
+              : isConfirmingFinalize
+                ? 'Confirmar Cierre de Tarea'
                 : 'Ajustar Tiempo Invertido'}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {clientName} · {projectName}
-            </p>
-          </div>
+          </h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-xs font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 py-1 cursor-pointer"
+            aria-label="Cerrar modal"
+            className="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 inline-flex items-center justify-center transition-colors cursor-pointer"
           >
-            Cerrar
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Resumen de la Tarea */}
-        <div className="bg-slate-50 dark:bg-[#090E17] border border-slate-200 dark:border-slate-800 p-4 space-y-2">
-          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {task.name}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span>
-              Presupuesto asignado:{' '}
-              <strong className="font-mono text-slate-700 dark:text-slate-200">
-                {allocatedMinutes > 0
-                  ? formatMinutesSexagesimal(allocatedMinutes)
-                  : 'Sin límite'}
-              </strong>
-            </span>
-            {hasActiveShiftCap && (
+        {/* Cuerpo */}
+        <div className="p-5 space-y-4 overflow-y-auto max-h-[75vh]">
+          {isAlreadyCompleted && (
+            <div className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 rounded-lg px-3.5 py-2.5 text-xs">
+              Esta tarea ya fue finalizada. El tiempo registrado ({formatMinutesSexagesimal(totalMinutes)}) no admite modificaciones.
+            </div>
+          )}
+
+          {isConfirmingFinalize && !isAlreadyCompleted && (
+            <div className="bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/50 text-amber-800 dark:text-amber-300 rounded-lg px-3.5 py-2.5 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-amber-500 mt-0.5" />
               <span>
-                Máximo disponible hoy:{' '}
-                <strong className="font-mono text-blue-700 dark:text-sky-400">
-                  {formatMinutesSexagesimal(maxAllowedForTask)}
+                Al confirmar, la tarea quedará sellada con{' '}
+                <strong className="tabular-nums">{formatMinutesSexagesimal(totalMinutes)}</strong> y no podrá editarse.
+              </span>
+            </div>
+          )}
+
+          {/* Resumen de la tarea */}
+          <div className="bg-white dark:bg-[#121826] rounded-xl p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+            <p className="text-xs text-slate-400 truncate">
+              {clientName} · {projectName}
+            </p>
+            <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug mt-1">
+              {task.name}
+            </h4>
+            <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">
+                Presupuesto:{' '}
+                <strong className="text-slate-700 dark:text-slate-200 tabular-nums">
+                  {allocatedMinutes > 0 ? formatMinutesSexagesimal(allocatedMinutes) : 'Sin límite'}
                 </strong>
               </span>
-            )}
-          </div>
-        </div>
-
-        {/* Barra Visual Segmentada (si existe jornada activa o del día) */}
-        {hasActiveShiftCap && (
-          <TimeDistributionBar
-            totalShiftMinutes={totalShiftMinutes}
-            segments={distributionSegments}
-            variant="adaptive"
-          />
-        )}
-
-        {/* Avisos de estado */}
-        {isAlreadyCompleted && (
-          <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 p-3.5">
-            Esta tarea ya fue finalizada. Por políticas de auditoría, el tiempo registrado
-            ({formatMinutesSexagesimal(currentTotalMinutes)}) no admite modificaciones.
-          </div>
-        )}
-
-        {isConfirmingFinalize && !isAlreadyCompleted && (
-          <div className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 p-3.5">
-            Una vez finalizada la tarea, el registro quedará sellado con{' '}
-            <strong className="font-mono">
-              {formatMinutesSexagesimal(currentTotalMinutes)}
-            </strong>{' '}
-            y no podrá editarse. ¿Deseas concluirla ahora?
-          </div>
-        )}
-
-        {errorMsg && (
-          <div className="text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 p-3">
-            {errorMsg}
-          </div>
-        )}
-
-        {isOverBudget && !errorMsg && (
-          <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 p-3">
-            El tiempo registrado supera el presupuesto de esta tarea (
-            {formatMinutesSexagesimal(allocatedMinutes)}).
-          </div>
-        )}
-
-        {/* Controles Sexagesimales (Horas y Minutos 0-59) */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Tiempo Invertido (Xh Ym)
-            </span>
-            <span className="text-base font-bold font-['Space_Grotesk'] text-blue-700 dark:text-sky-400">
-              {formatMinutesSexagesimal(currentTotalMinutes)}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-                Horas
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={Math.floor(maxAllowedForTask / 60)}
-                disabled={isAlreadyCompleted}
-                value={hoursVal}
-                onChange={(e) => handleTimeChange(Number(e.target.value), minutesVal)}
-                className="w-full bg-slate-50 dark:bg-[#090E17] font-mono text-base font-semibold text-center text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 py-2 focus:outline-none focus:border-blue-600 disabled:opacity-50"
-              />
-            </div>
-
-            <div>
-              <label className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-                Minutos (0–59)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={59}
-                disabled={isAlreadyCompleted}
-                value={minutesVal}
-                onChange={(e) => handleTimeChange(hoursVal, Number(e.target.value))}
-                className="w-full bg-slate-50 dark:bg-[#090E17] font-mono text-base font-semibold text-center text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 py-2 focus:outline-none focus:border-blue-600 disabled:opacity-50"
-              />
+              {hasActiveShiftCap && (
+                <span className="text-slate-500 dark:text-slate-400">
+                  Disponible hoy:{' '}
+                  <strong className="text-blue-600 dark:text-blue-400 tabular-nums">
+                    {formatMinutesSexagesimal(maxAllowedForTask)}
+                  </strong>
+                </span>
+              )}
             </div>
           </div>
 
-          {!isAlreadyCompleted && (
-            <div>
-              <label className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-                Nota de ajuste (opcional)
-              </label>
-              <input
-                type="text"
-                value={adjustmentNote}
-                onChange={(e) => setAdjustmentNote(e.target.value)}
-                placeholder="Ej. Corrección de tiempo invertido en revisión"
-                className="w-full bg-slate-50 dark:bg-[#090E17] text-xs text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 px-3 py-2 focus:outline-none focus:border-blue-600"
+          {/* Barra Visual Segmentada */}
+          {hasActiveShiftCap && (
+            <div className="bg-white dark:bg-[#121826] rounded-xl p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+              <TimeDistributionBar
+                totalShiftMinutes={totalShiftMinutes}
+                segments={distributionSegments}
+                variant="adaptive"
               />
             </div>
           )}
+
+          {errorMsg && (
+            <div className="text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/60 rounded-lg px-3.5 py-2.5">
+              {errorMsg}
+            </div>
+          )}
+
+          {isOverBudget && !errorMsg && (
+            <div className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/60 dark:border-amber-900/50 rounded-lg px-3.5 py-2.5 tabular-nums">
+              El tiempo registrado supera el presupuesto ({formatMinutesSexagesimal(allocatedMinutes)}).
+            </div>
+          )}
+
+          {/* Selector Dual de Tiempo */}
+          <div className="bg-white dark:bg-[#121826] rounded-xl p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Tiempo invertido
+              </span>
+              <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
+                {formatMinutesSexagesimal(totalMinutes)}
+              </span>
+            </div>
+
+            <DurationPicker
+              totalMinutes={totalMinutes}
+              onChange={handleMinutesChange}
+              baseMinutes={baseMinutes}
+              budgetMinutes={allocatedMinutes}
+              maxMinutes={hasActiveShiftCap ? maxAllowedForTask : MAX_CONTINUOUS_SHIFT_MINUTES}
+              disabled={isAlreadyCompleted}
+            />
+          </div>
+
+          {!isAlreadyCompleted && (
+            <textarea
+              rows={2}
+              value={adjustmentNote}
+              onChange={(e) => setAdjustmentNote(e.target.value)}
+              placeholder="Nota de ajuste (opcional)..."
+              className="w-full bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-slate-700 focus:border-blue-400 rounded-xl px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-200 placeholder-slate-400 outline-none transition-colors resize-none"
+            />
+          )}
         </div>
 
-        {/* Acciones */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+        {/* Pie fijo limpio */}
+        <div className="bg-white dark:bg-[#121826] border-t border-slate-100 dark:border-slate-800 px-6 py-3.5 flex flex-wrap items-center justify-between gap-2">
           {isConfirmingFinalize ? (
             <>
               <button
                 type="button"
                 onClick={() => setIsConfirmingFinalize(false)}
-                className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 px-4 py-2 rounded-lg transition-colors cursor-pointer"
               >
                 Volver
               </button>
@@ -345,9 +307,10 @@ export function EditTaskTimeModal({
                 type="button"
                 disabled={isOverflow}
                 onClick={handleConfirmFinalize}
-                className="px-4 py-2 text-xs font-semibold bg-blue-700 hover:bg-blue-600 text-white transition cursor-pointer disabled:opacity-50"
+                className="bg-blue-500 hover:bg-blue-600 disabled:opacity-50 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                Confirmar Finalización ({formatMinutesSexagesimal(currentTotalMinutes)})
+                <Check className="w-3.5 h-3.5" />
+                <span>Confirmar Finalización ({formatMinutesSexagesimal(totalMinutes)})</span>
               </button>
             </>
           ) : (
@@ -357,9 +320,9 @@ export function EditTaskTimeModal({
                   type="button"
                   disabled={isOverflow}
                   onClick={handlePromptFinalize}
-                  className="text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer disabled:opacity-40"
+                  className="text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer disabled:opacity-40"
                 >
-                  Finalizar y sellar tarea
+                  Finalizar tarea
                 </button>
               ) : (
                 <span />
@@ -369,7 +332,7 @@ export function EditTaskTimeModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 px-4 py-2 rounded-lg transition-colors cursor-pointer"
                 >
                   {isAlreadyCompleted ? 'Cerrar' : 'Cancelar'}
                 </button>
@@ -378,7 +341,7 @@ export function EditTaskTimeModal({
                     type="button"
                     disabled={isOverflow}
                     onClick={handleSaveOnly}
-                    className="px-4 py-2 text-xs font-semibold bg-blue-700 hover:bg-blue-600 text-white transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-blue-500 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors cursor-pointer"
                   >
                     Guardar Tiempo
                   </button>

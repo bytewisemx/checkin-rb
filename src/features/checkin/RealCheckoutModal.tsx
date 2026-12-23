@@ -193,7 +193,10 @@ export function RealCheckoutModal({
       });
     }
 
-    const totalTaskHoursStr = `${(totalTaskSecs / 3600).toFixed(2)} hrs`;
+    const totalTaskMinutes = Math.round(totalTaskSecs / 60);
+    const totalTaskHoursStr = `${Math.floor(totalTaskMinutes / 60)}h ${String(
+      totalTaskMinutes % 60
+    ).padStart(2, '0')}m`;
 
     return {
       isValid: true,

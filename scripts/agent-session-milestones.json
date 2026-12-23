@@ -2750,5 +2750,37 @@
     "filesChanged": [],
     "statSummary": "Hito de arquitectura e implementación asistida por IA",
     "url": ""
+  },
+  {
+    "id": "agent-step-15171",
+    "origin": "Historial Agente IA",
+    "stepIndex": 15171,
+    "hash": "IA-15171",
+    "fullHash": "agent-session-step-15171",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-22T23:31:03Z",
+    "dateFormattedMX": "22 Dic 2026 • 05:31 PM",
+    "message": "subelo a git}",
+    "body": "",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
+  },
+  {
+    "id": "agent-step-15194",
+    "origin": "Historial Agente IA",
+    "stepIndex": 15194,
+    "hash": "IA-15194",
+    "fullHash": "agent-session-step-15194",
+    "author": "Sesión Agente IA (Antigravity)",
+    "branch": "workspace-local",
+    "date": "2026-12-23T19:43:25Z",
+    "dateFormattedMX": "23 Dic 2026 • 01:43 PM",
+    "message": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el modal \"Finalizar Tarea\" (y estandarizar todos lo...",
+    "body": "Actúa como Arquitecto Frontend Senior y Diseñador UI/UX. Necesito rediseñar el modal **\"Finalizar Tarea\"** (y estandarizar todos los recuadros de **ajuste manual de tiempo** / cierre sin check-out) para eliminar por completo los decimales de horas (ej. `1.9167`), hacer el ajuste mucho más rápido e intuitivo, y alinear el diseño al lenguaje visual **Studio Board** (tipografía **`Inter`**, lienzo `#F4F6FA`, tarjetas blancas flotantes con acento superior de `3px`, sombras sutiles y botones limpios).\n**REGLA DE ESTABILIDAD:** Mantén intacta la persistencia en Firestore (puedes seguir guardando el valor numérico en minutos o horas en la base de datos internamente, pero **en la interfaz jamás muestres decimales de más de 0 dígitos**, usa siempre `Horas` y `Minutos`).\n---\n### 1. Reemplazo Total de Decimales por Selector Dual: `Horas` y `Minutos`\n- **Elimina el input único con decimales (`1.9167 HORAS`) y el texto `Tiempo actual: 1.9167h`.**\n- Crea un componente reutilizable **`DurationPicker`** que convierta internamente cualquier valor decimal a dos campos enteros limpios (tope de minutos `0–59` con incremento/decremento inteligente):\n- **Campo `Horas`:** Botón `-` | input numérico (`tabular-nums font-semibold text-2xl`) | etiqueta `h` | botón `+`.\n- **Campo `Minutos`:** Botón `-` | input numérico (`0` a `59`, `tabular-nums font-semibold text-2xl`) | etiqueta `min` | botón `+` *(al bajar de `0` resta 1 hora y pasa a `55`; al subir de `59` suma 1 hora y pasa a `00`)*.\n- **Atajos rápidos de ajuste (Pills debajo del selector):**\n- Para facilitar la corrección cuando olvidan checar s",
+    "filesChanged": [],
+    "statSummary": "Hito de arquitectura e implementación asistida por IA",
+    "url": ""
   }
 ]

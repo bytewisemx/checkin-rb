@@ -531,7 +531,7 @@ export function TaskDetailDrawer({
                             {memberName}
                           </span>
                           <span className="font-medium text-slate-900 dark:text-white tabular-nums">
-                            {Number(h).toFixed(2)}h
+                            {formatMinutesSexagesimal(Math.round(Number(h) * 60))}
                           </span>
                         </div>
                       );
