@@ -822,14 +822,14 @@ export function ITDocumentationVersionsView() {
 
               {/* Tabla Cronológica Completa */}
               <div className="w-full overflow-x-auto rounded-xl border border-slate-200">
-                <table className="w-full min-w-[920px] text-left border-collapse text-xs">
+                <table className="w-full min-w-[760px] table-fixed text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                      <th className="py-3 px-4 w-48">Fecha y Hora (MX)</th>
-                      <th className="py-3 px-3 w-32">Hash</th>
-                      <th className="py-3 px-3 w-32">Rama</th>
-                      <th className="py-3 px-4">Cambio / Explicación y Archivos</th>
-                      <th className="py-3 px-4 w-40">Autor</th>
+                      <th className="py-3 px-4 w-44">Fecha y Hora (MX)</th>
+                      <th className="py-3 px-3 w-28">Hash</th>
+                      <th className="py-3 px-3 w-28">Rama</th>
+                      <th className="py-3 px-4 min-w-0">Cambio / Explicación y Archivos</th>
+                      <th className="py-3 px-4 w-36">Autor</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 bg-white">
@@ -873,11 +873,11 @@ export function ITDocumentationVersionsView() {
                               )}
                             </td>
 
-                            <td className="py-3 px-3 whitespace-nowrap text-[11px] font-mono text-slate-600">
+                            <td className="py-3 px-3 whitespace-nowrap truncate text-[11px] font-mono text-slate-600" title={entry.branch}>
                               {entry.branch}
                             </td>
 
-                            <td className="py-3 px-4 text-slate-900">
+                            <td className="py-3 px-4 text-slate-900 min-w-0 break-words">
                               <div className="font-semibold leading-snug">{entry.message}</div>
                               {entry.statSummary && (
                                 <div className="text-[11px] text-slate-500 mt-0.5 font-mono">
@@ -906,16 +906,51 @@ export function ITDocumentationVersionsView() {
                                   </button>
 
                                   {isExpanded && (
-                                    <div className="mt-2 space-y-2">
+                                    <div className="mt-2 space-y-2 min-w-0">
                                       {entry.body && (
-                                        <pre className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">
+                                        <pre className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 whitespace-pre-wrap break-words font-sans leading-relaxed max-w-full">
                                           {entry.body}
                                         </pre>
                                       )}
                                       {entry.filesChanged.length > 0 && (
-                                        <pre className="p-2.5 rounded-lg bg-slate-900 text-slate-100 text-[10.5px] font-mono overflow-x-auto leading-relaxed">
-                                          {entry.filesChanged.join('\n')}
-                                        </pre>
+                                        <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700 rounded-lg p-3.5 mt-2.5 text-xs text-slate-700 dark:text-slate-200 font-mono leading-relaxed overflow-x-auto max-w-full space-y-1">
+                                          {entry.filesChanged.map((line, lineIdx) => {
+                                            const pipeIdx = line.indexOf('|');
+                                            if (pipeIdx === -1) {
+                                              return (
+                                                <div key={lineIdx} className="whitespace-pre-wrap break-all">
+                                                  {line}
+                                                </div>
+                                              );
+                                            }
+                                            const filePart = line.slice(0, pipeIdx + 1);
+                                            const statPart = line.slice(pipeIdx + 1);
+                                            return (
+                                              <div key={lineIdx} className="whitespace-pre-wrap break-all">
+                                                <span className="text-slate-700 dark:text-slate-200">{filePart}</span>
+                                                <span>
+                                                  {statPart.split(/(\++|-+)/g).map((tok, tIdx) => {
+                                                    if (/^\++$/.test(tok)) {
+                                                      return (
+                                                        <span key={tIdx} className="text-emerald-600 font-medium">
+                                                          {tok}
+                                                        </span>
+                                                      );
+                                                    }
+                                                    if (/^-+$/.test(tok)) {
+                                                      return (
+                                                        <span key={tIdx} className="text-rose-600 font-medium">
+                                                          {tok}
+                                                        </span>
+                                                      );
+                                                    }
+                                                    return <span key={tIdx}>{tok}</span>;
+                                                  })}
+                                                </span>
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
                                       )}
                                     </div>
                                   )}
@@ -923,7 +958,7 @@ export function ITDocumentationVersionsView() {
                               )}
                             </td>
 
-                            <td className="py-3 px-4 whitespace-nowrap text-slate-700 font-medium">
+                            <td className="py-3 px-4 whitespace-nowrap truncate text-slate-700 font-medium" title={entry.author}>
                               {entry.author}
                             </td>
                           </tr>
