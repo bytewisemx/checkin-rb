@@ -1,9 +1,31 @@
 {
-  "generatedAt": "2026-12-24T16:48:20.916Z",
+  "generatedAt": "2026-12-24T17:03:21.746Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 224,
+  "total": 225,
   "commits": [
+    {
+      "hash": "d3043b2",
+      "fullHash": "d3043b28fd9b64310aba70b9cef48edd28ef3514",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-24T10:53:22-06:00",
+      "message": "feat(ti): limpiar historial oficial de commits y rediseñar Wiki de manuales",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json                    |   26 +-",
+        "public/system-evolution-history.json            | 2814 +----------------------",
+        "scripts/agent-session-milestones.json           | 2786 ----------------------",
+        "scripts/generate-full-history.js                |  123 +-",
+        "src/features/ti/ITDocumentationVersionsView.tsx |  677 +++---",
+        "src/features/ti/WikiRenderers.tsx               |  524 +++++",
+        "src/features/ti/itUserManualsContent.ts         |    2 +-",
+        "src/services/githubChangelogService.ts          |   59 +-"
+      ],
+      "statSummary": "8 files changed, 995 insertions(+), 6016 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/d3043b28fd9b64310aba70b9cef48edd28ef3514"
+    },
     {
       "hash": "ac2e5e8",
       "fullHash": "ac2e5e814db1bbc298788f56de9cbaf73b3e24a4",
