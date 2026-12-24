@@ -286,7 +286,7 @@ export function exportCommitsToCSV(commits: GithubCommitRecord[]): string {
   return '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
 }
 
-export type EvolutionOrigin = 'GitHub Commit' | 'Historial Agente IA';
+export type EvolutionOrigin = 'GitHub Commit';
 
 export interface SystemEvolutionEntry {
   id: string;
@@ -308,7 +308,6 @@ export interface SystemEvolutionEntry {
 export interface FetchEvolutionHistoryResult {
   entries: SystemEvolutionEntry[];
   totalGitCommits: number;
-  totalAgentMilestones: number;
   firstEntryDate: string | null;
   latestEntryDate: string | null;
   repoOwner: string;
@@ -336,22 +335,24 @@ async function fetchStaticSystemEvolutionJson(): Promise<{
       if (!res.ok) continue;
       const json = await res.json();
       const raw = Array.isArray(json?.entries) ? json.entries : [];
-      const entries: SystemEvolutionEntry[] = raw.map((e: any) => ({
-        id: String(e.id || `${e.origin}-${e.fullHash || e.hash}`),
-        origin: e.origin === 'Historial Agente IA' ? 'Historial Agente IA' : 'GitHub Commit',
-        hash: String(e.hash || ''),
-        fullHash: String(e.fullHash || e.hash || ''),
-        author: String(e.author || 'Desarrollador'),
-        authorEmail: e.authorEmail ? String(e.authorEmail) : undefined,
-        branch: String(e.branch || 'main'),
-        date: String(e.date || ''),
-        dateFormattedMX: e.dateFormattedMX ? String(e.dateFormattedMX) : undefined,
-        message: String(e.message || ''),
-        body: String(e.body || ''),
-        filesChanged: Array.isArray(e.filesChanged) ? e.filesChanged.map(String) : [],
-        statSummary: String(e.statSummary || ''),
-        url: String(e.url || ''),
-      }));
+      const entries: SystemEvolutionEntry[] = raw
+        .filter((e: any) => !e.origin || e.origin === 'GitHub Commit')
+        .map((e: any) => ({
+          id: String(e.id || `git-${e.fullHash || e.hash}`),
+          origin: 'GitHub Commit' as const,
+          hash: String(e.hash || ''),
+          fullHash: String(e.fullHash || e.hash || ''),
+          author: String(e.author || 'OscarThomason'),
+          authorEmail: e.authorEmail ? String(e.authorEmail) : undefined,
+          branch: String(e.branch || 'main'),
+          date: String(e.date || ''),
+          dateFormattedMX: e.dateFormattedMX ? String(e.dateFormattedMX) : undefined,
+          message: String(e.message || ''),
+          body: String(e.body || ''),
+          filesChanged: Array.isArray(e.filesChanged) ? e.filesChanged.map(String) : [],
+          statSummary: String(e.statSummary || ''),
+          url: String(e.url || ''),
+        }));
       return {
         entries,
         owner: String(json?.owner || DEFAULT_OWNER),
@@ -433,13 +434,11 @@ export async function fetchSystemEvolutionHistory(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
   );
 
-  const totalGitCommits = allSorted.filter((e) => e.origin === 'GitHub Commit').length;
-  const totalAgentMilestones = allSorted.filter((e) => e.origin === 'Historial Agente IA').length;
+  const totalGitCommits = allSorted.length;
 
   return {
     entries: allSorted,
     totalGitCommits,
-    totalAgentMilestones,
     firstEntryDate: allSorted[0]?.date || baseData.firstEntryDate,
     latestEntryDate: allSorted[allSorted.length - 1]?.date || baseData.latestEntryDate,
     repoOwner: owner || baseData.owner,
@@ -454,20 +453,20 @@ export function exportEvolutionHistoryToMarkdown(
   repoLabel: string
 ): string {
   const lines: string[] = [
-    `# Reconstrucción Histórica Completa del Sistema — ${repoLabel}`,
+    `# Historial de Commits del Sistema — ${repoLabel}`,
     '',
     `Generado: ${formatDateMexicoCity(new Date())} (America/Mexico_City)`,
-    `Eventos totales incluidos: ${entries.length}`,
+    `Commits totales incluidos: ${entries.length}`,
     '',
-    '| Fecha y Hora (MX) | Origen | Hash / ID | Rama | Autor | Hito / Cambio |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| Fecha y Hora (MX) | Hash | Rama | Autor | Cambio / Explicación |',
+    '| --- | --- | --- | --- | --- |',
   ];
 
   entries.forEach((e) => {
     const safeMsg = (e.message || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
     const hashCell = e.url ? `[\`#${e.hash}\`](${e.url})` : `\`${e.hash}\``;
     lines.push(
-      `| ${e.dateFormattedMX || formatDateMexicoCity(e.date)} | ${e.origin} | ${hashCell} | ${e.branch} | ${e.author} | ${safeMsg} |`
+      `| ${e.dateFormattedMX || formatDateMexicoCity(e.date)} | ${hashCell} | ${e.branch} | ${e.author} | ${safeMsg} |`
     );
   });
 
@@ -477,7 +476,7 @@ export function exportEvolutionHistoryToMarkdown(
     detailed.forEach((e) => {
       lines.push(
         `### ${e.hash} — ${e.message}`,
-        `- **Origen:** ${e.origin} (${e.branch})`,
+        `- **Rama:** ${e.branch}`,
         `- **Fecha (MX):** ${e.dateFormattedMX || formatDateMexicoCity(e.date)}`,
         `- **Autor:** ${e.author}`,
         e.statSummary ? `- **Resumen:** ${e.statSummary}` : '',
@@ -498,18 +497,16 @@ export function exportEvolutionHistoryToMarkdown(
 export function exportEvolutionHistoryToCSV(entries: SystemEvolutionEntry[]): string {
   const headers = [
     'Fecha y Hora (MX)',
-    'Origen',
-    'Hash / ID',
+    'Hash',
     'Rama',
     'Autor',
-    'Titulo',
+    'Cambio',
     'Resumen Archivos',
     'Detalle',
     'URL GitHub',
   ];
   const rows = entries.map((e) => [
     `"${e.dateFormattedMX || formatDateMexicoCity(e.date)}"`,
-    `"${e.origin}"`,
     `"${e.hash}"`,
     `"${e.branch}"`,
     `"${(e.author || '').replace(/"/g, '""')}"`,

@@ -291,7 +291,7 @@ export const ROLE_USER_MANUALS: RoleUserManual[] = [
       {
         title: '4. Documentación y Versiones (Exclusivo TI Root)',
         steps: [
-          'Ingresa a la pestaña exclusiva **Documentación y Versiones** para auditar la evolución completa del sistema desde el primer commit (`Historial Completo Git + Agente`) y la línea de tiempo operativa de `audit_logs`.',
+          'Ingresa a la pestaña exclusiva **Documentación y Versiones** para auditar el historial completo de commits desde el primer registro (`Historial de Commits`) y la línea de tiempo operativa de `audit_logs`.',
           'Consulta o descarga en **Markdown (`.md`)** y **PDF** tanto el **Manual Técnico Integral** como cualquiera de los **6 Manuales de Usuario por Perfil**.',
         ],
       },

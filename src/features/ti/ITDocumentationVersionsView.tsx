@@ -37,10 +37,15 @@ import {
   generateAllRolesManualsMarkdown,
   type RoleUserManual,
 } from './itUserManualsContent';
+import {
+  RichWikiText,
+  FirestoreDictionaryList,
+  ArchitectureFlowSvg,
+  FirestoreRelationsSvg,
+} from './WikiRenderers';
 
 type MainDocTab = 'full_history' | 'technical_manual' | 'role_manuals';
 type HistorySubMode = 'evolution' | 'audit_logs';
-type OriginFilter = 'ALL' | 'GitHub Commit' | 'Historial Agente IA';
 type SortDirection = 'desc' | 'asc';
 
 type DateRangePreset = 'today' | 'last_7_days' | 'this_month' | 'all' | 'custom';
@@ -175,26 +180,23 @@ export function ITDocumentationVersionsView() {
   const [historySubMode, setHistorySubMode] = useState<HistorySubMode>('evolution');
 
   // =========================================================================
-  // 1. RECONSTRUCCIÓN HISTÓRICA COMPLETA (GIT + AGENTE IA)
+  // 1. HISTORIAL OFICIAL DE COMMITS (GIT)
   // =========================================================================
   const [evolutionEntries, setEvolutionEntries] = useState<SystemEvolutionEntry[]>([]);
   const [repoLabel, setRepoLabel] = useState('bytewisemx/checkin-rb');
   const [evolutionMeta, setEvolutionMeta] = useState<{
     totalGitCommits: number;
-    totalAgentMilestones: number;
     firstEntryDate: string | null;
     latestEntryDate: string | null;
     syncedWithGithubApi: boolean;
     warning?: string;
   }>({
     totalGitCommits: 0,
-    totalAgentMilestones: 0,
     firstEntryDate: null,
     latestEntryDate: null,
     syncedWithGithubApi: false,
   });
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  const [originFilter, setOriginFilter] = useState<OriginFilter>('ALL');
   const [branchFilter, setBranchFilter] = useState<string>('ALL');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [historySearch, setHistorySearch] = useState('');
@@ -212,7 +214,6 @@ export function ITDocumentationVersionsView() {
         setRepoLabel(`${res.repoOwner}/${res.repoName}`);
         setEvolutionMeta({
           totalGitCommits: res.totalGitCommits,
-          totalAgentMilestones: res.totalAgentMilestones,
           firstEntryDate: res.firstEntryDate,
           latestEntryDate: res.latestEntryDate,
           syncedWithGithubApi: res.syncedWithGithubApi,
@@ -223,8 +224,8 @@ export function ITDocumentationVersionsView() {
         if (notify) {
           addToast(
             res.syncedWithGithubApi
-              ? `Sincronizado con GitHub API (${res.totalGitCommits} commits + ${res.totalAgentMilestones} hitos Agente IA).`
-              : `Historial completo cargado (${res.entries.length} eventos desde Día 1).`,
+              ? `Sincronizado con GitHub API (${res.totalGitCommits} commits).`
+              : `Historial de commits cargado (${res.entries.length} commits).`,
             'success'
           );
         }
@@ -254,7 +255,6 @@ export function ITDocumentationVersionsView() {
     const toMs = historyDateTo ? new Date(`${historyDateTo}T23:59:59`).getTime() : null;
 
     const list = evolutionEntries.filter((entry) => {
-      if (originFilter !== 'ALL' && entry.origin !== originFilter) return false;
       if (branchFilter !== 'ALL' && entry.branch !== branchFilter) return false;
 
       const t = new Date(entry.date).getTime();
@@ -271,7 +271,6 @@ export function ITDocumentationVersionsView() {
     return sortDirection === 'desc' ? [...list].reverse() : list;
   }, [
     evolutionEntries,
-    originFilter,
     branchFilter,
     historySearch,
     historyDateFrom,
@@ -301,7 +300,6 @@ export function ITDocumentationVersionsView() {
         (e) => `
       <tr>
         <td style="white-space:nowrap;">${escapeHtml(e.dateFormattedMX || formatDateMexicoCity(e.date))}</td>
-        <td><span class="badge">${escapeHtml(e.origin)}</span></td>
         <td style="font-family:monospace;">#${escapeHtml(e.hash)}</td>
         <td>${escapeHtml(e.branch)}</td>
         <td>${escapeHtml(e.author)}</td>
@@ -315,17 +313,16 @@ export function ITDocumentationVersionsView() {
       .join('');
 
     const ok = openExecutivePrintView(
-      'Reconstrucción Histórica Completa del Sistema (GitHub + Agente IA)',
-      `Repositorio: ${repoLabel} • Registros: ${filteredEvolution.length}`,
+      'Historial Oficial de Commits del Sistema',
+      `Repositorio: ${repoLabel} • Commits: ${filteredEvolution.length}`,
       `<table>
         <thead>
           <tr>
             <th>Fecha y Hora (MX)</th>
-            <th>Origen</th>
-            <th>Hash / ID</th>
+            <th>Hash</th>
             <th>Rama</th>
             <th>Autor</th>
-            <th>Cambio / Hito</th>
+            <th>Cambio / Explicación</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -396,6 +393,38 @@ export function ITDocumentationVersionsView() {
   // 2. MANUAL TÉCNICO INTEGRAL
   // =========================================================================
   const [activeManualSectionId, setActiveManualSectionId] = useState<string>('all');
+  const [techWikiSearch, setTechWikiSearch] = useState<string>('');
+
+  const getChapterAccent = (id: string) => {
+    switch (id) {
+      case 'architecture':
+        return 'from-blue-500 to-indigo-400';
+      case 'firestore_dictionary':
+        return 'from-emerald-400 to-teal-400';
+      case 'time_gamification_engine':
+        return 'from-orange-400 to-amber-400';
+      case 'security_rbac_deploy':
+        return 'from-pink-500 to-rose-400';
+      default:
+        return 'from-blue-500 to-indigo-400';
+    }
+  };
+
+  const filteredTechSections = useMemo(() => {
+    const q = techWikiSearch.trim().toLowerCase();
+    return IT_MANUAL_SECTIONS.filter(
+      (sec) => activeManualSectionId === 'all' || sec.id === activeManualSectionId
+    )
+      .map((sec) => {
+        if (!q) return sec;
+        const filteredBlocks = sec.blocks.filter((b) => {
+          const hay = `${b.subtitle} ${b.items.join(' ')} ${b.codeSnippet || ''}`.toLowerCase();
+          return hay.includes(q);
+        });
+        return { ...sec, blocks: filteredBlocks };
+      })
+      .filter((sec) => !q || sec.blocks.length > 0 || sec.title.toLowerCase().includes(q));
+  }, [activeManualSectionId, techWikiSearch]);
 
   const handleExportTechnicalManualMarkdown = () => {
     const md = generateTechnicalManualMarkdown();
@@ -441,9 +470,19 @@ export function ITDocumentationVersionsView() {
   // =========================================================================
   // 3. MANUALES DE USUARIO POR PERFIL (6 ROLES)
   // =========================================================================
-  const [selectedRoleId, setSelectedRoleId] = useState<RoleUserManual['id']>('colaborador');
+  const [selectedRoleId, setSelectedRoleId] = useState<RoleUserManual['id']>('ti');
+  const [roleWikiSearch, setRoleWikiSearch] = useState<string>('');
   const activeRoleManual =
     ROLE_USER_MANUALS.find((m) => m.id === selectedRoleId) || ROLE_USER_MANUALS[0];
+
+  const filteredRoleSections = useMemo(() => {
+    const q = roleWikiSearch.trim().toLowerCase();
+    if (!q) return activeRoleManual.sections;
+    return activeRoleManual.sections.filter((sec) => {
+      const hay = `${sec.title} ${sec.steps.join(' ')}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [activeRoleManual, roleWikiSearch]);
 
   const handleExportSingleRoleMarkdown = () => {
     const md = generateRoleManualMarkdown(activeRoleManual);
@@ -522,41 +561,38 @@ export function ITDocumentationVersionsView() {
   }
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* Cabecera Corporativa Limpia (Sin iconos decorativos en títulos) */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 block">
-            Auditoría Técnica y Control de Versiones • Exclusivo TI Root
+    <div className="bg-[#F4F6FA] min-h-screen w-full px-4 sm:px-6 lg:px-8 py-5 max-w-none font-sans antialiased text-slate-900 space-y-5 animate-fade-in">
+      {/* Cabecera Corporativa Limpia y Pestañas Planas sin Recortes */}
+      <div className="space-y-4">
+        <div>
+          <span className="text-[11px] font-medium text-slate-400 block">
+            Auditoría Técnica y Control de Versiones · Exclusivo TI Root
           </span>
-          <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-            Documentación del Sistema y Evolución Histórica
+          <h2 className="text-lg font-semibold text-slate-800 tracking-tight mt-0.5">
+            Documentación del Sistema y Control de Versiones
           </h2>
-          <p className="text-xs text-slate-500">
-            Reconstrucción histórica completa desde el primer commit, Manual Técnico integral basado en el código fuente y 6 Manuales Operativos por perfil.
-          </p>
         </div>
 
-        {/* Pestañas internas solicitadas */}
-        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200 overflow-x-auto max-w-full">
+        {/* Pestañas planas limpias (sin overflow que recorte la primera pestaña) */}
+        <div className="flex flex-wrap items-center gap-6 border-b border-slate-200">
           <button
             type="button"
             onClick={() => setMainTab('full_history')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer ${
+            className={`text-xs pb-2.5 transition-colors cursor-pointer ${
               mainTab === 'full_history'
-                ? 'bg-blue-700 text-white font-semibold shadow-2xs'
-                : 'text-slate-700 hover:text-slate-900 font-medium'
+                ? 'text-slate-800 font-semibold border-b-2 border-blue-500'
+                : 'text-slate-500 hover:text-slate-800 font-medium'
             }`}
           >
-            Historial Completo (Git + Agente)
+            Historial de Commits
           </button>
           <button
             type="button"
             onClick={() => setMainTab('technical_manual')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer ${
+            className={`text-xs pb-2.5 transition-colors cursor-pointer ${
               mainTab === 'technical_manual'
-                ? 'bg-blue-700 text-white font-semibold shadow-2xs'
-                : 'text-slate-700 hover:text-slate-900 font-medium'
+                ? 'text-slate-800 font-semibold border-b-2 border-blue-500'
+                : 'text-slate-500 hover:text-slate-800 font-medium'
             }`}
           >
             Manual Técnico
@@ -564,10 +600,10 @@ export function ITDocumentationVersionsView() {
           <button
             type="button"
             onClick={() => setMainTab('role_manuals')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all cursor-pointer ${
+            className={`text-xs pb-2.5 transition-colors cursor-pointer ${
               mainTab === 'role_manuals'
-                ? 'bg-blue-700 text-white font-semibold shadow-2xs'
-                : 'text-slate-700 hover:text-slate-900 font-medium'
+                ? 'text-slate-800 font-semibold border-b-2 border-blue-500'
+                : 'text-slate-500 hover:text-slate-800 font-medium'
             }`}
           >
             Manuales por Perfil (6 Roles)
@@ -592,7 +628,7 @@ export function ITDocumentationVersionsView() {
                     : 'text-slate-600 hover:text-slate-900 font-medium'
                 }`}
               >
-                Evolución Completa ({evolutionEntries.length})
+                Historial de Commits ({evolutionEntries.length})
               </button>
               <button
                 type="button"
@@ -610,11 +646,7 @@ export function ITDocumentationVersionsView() {
             {historySubMode === 'evolution' && (
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
                 <span>
-                  <strong className="text-slate-900">{evolutionMeta.totalGitCommits}</strong> Commits Git
-                </span>
-                <span className="text-slate-300">|</span>
-                <span>
-                  <strong className="text-blue-800">{evolutionMeta.totalAgentMilestones}</strong> Hitos Agente IA
+                  <strong className="text-slate-900">{evolutionMeta.totalGitCommits}</strong> Commits
                 </span>
                 {evolutionMeta.firstEntryDate && (
                   <>
@@ -628,20 +660,18 @@ export function ITDocumentationVersionsView() {
             )}
           </div>
 
-          {/* SUBMODO A: EVOLUCIÓN COMPLETA DESDE DÍA 1 */}
+          {/* SUBMODO A: HISTORIAL OFICIAL DE COMMITS */}
           {historySubMode === 'evolution' && (
             <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs p-5 space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Reconstrucción Histórica Completa (GitHub + Sesiones Agente IA)
+                    Historial Oficial de Commits
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Repositorio: <span className="font-mono font-semibold text-blue-800">{repoLabel}</span> •{' '}
-                    {evolutionMeta.syncedWithGithubApi
-                      ? 'Fusionado con GitHub REST API en vivo'
-                      : 'Fuente: public/system-evolution-history.json (git log --all --full-history + transcript IA)'}
-                    {evolutionMeta.warning ? ` • ${evolutionMeta.warning}` : ''}
+                    Repositorio: <span className="font-mono font-semibold text-blue-800">{repoLabel}</span> · Historial completo de versiones y cambios en código fuente.
+                    {evolutionMeta.syncedWithGithubApi ? ' (Sincronizado con GitHub API en vivo)' : ''}
+                    {evolutionMeta.warning ? ` · ${evolutionMeta.warning}` : ''}
                   </p>
                 </div>
 
@@ -706,7 +736,7 @@ export function ITDocumentationVersionsView() {
 
               {/* Filtros */}
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                <div className="md:col-span-4">
+                <div className="md:col-span-6">
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                     Buscar por cambio, hash, archivo o autor
                   </label>
@@ -727,25 +757,7 @@ export function ITDocumentationVersionsView() {
 
                 <div className="md:col-span-2">
                   <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Origen
-                  </label>
-                  <select
-                    value={originFilter}
-                    onChange={(e) => {
-                      setOriginFilter(e.target.value as OriginFilter);
-                      setHistoryPage(1);
-                    }}
-                    className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 font-medium outline-none focus:border-blue-700 cursor-pointer"
-                  >
-                    <option value="ALL">Todos ({evolutionEntries.length})</option>
-                    <option value="GitHub Commit">GitHub Commit ({evolutionMeta.totalGitCommits})</option>
-                    <option value="Historial Agente IA">Historial Agente IA ({evolutionMeta.totalAgentMilestones})</option>
-                  </select>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                    Rama / Entorno
+                    Rama
                   </label>
                   <select
                     value={branchFilter}
@@ -814,24 +826,23 @@ export function ITDocumentationVersionsView() {
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                       <th className="py-3 px-4 w-48">Fecha y Hora (MX)</th>
-                      <th className="py-3 px-3 w-36">Origen</th>
-                      <th className="py-3 px-3 w-32">Hash / ID</th>
+                      <th className="py-3 px-3 w-32">Hash</th>
                       <th className="py-3 px-3 w-32">Rama</th>
-                      <th className="py-3 px-4">Hito / Comentario y Archivos (--stat)</th>
+                      <th className="py-3 px-4">Cambio / Explicación y Archivos</th>
                       <th className="py-3 px-4 w-40">Autor</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 bg-white">
                     {isLoadingHistory && pagedEvolution.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-slate-500">
-                          Cargando reconstrucción histórica completa...
+                        <td colSpan={5} className="py-10 text-center text-slate-500">
+                          Cargando historial de commits...
                         </td>
                       </tr>
                     ) : pagedEvolution.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-slate-500">
-                          No se encontraron registros históricos con los filtros aplicados.
+                        <td colSpan={5} className="py-10 text-center text-slate-500">
+                          No se encontraron commits con los filtros aplicados.
                         </td>
                       </tr>
                     ) : (
@@ -842,18 +853,6 @@ export function ITDocumentationVersionsView() {
                           <tr key={entry.id} className="hover:bg-blue-50/30 transition-colors align-top">
                             <td className="py-3 px-4 whitespace-nowrap font-medium text-slate-800 tabular-nums">
                               {entry.dateFormattedMX || formatDateMexicoCity(entry.date)}
-                            </td>
-
-                            <td className="py-3 px-3 whitespace-nowrap">
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-bold border ${
-                                  entry.origin === 'GitHub Commit'
-                                    ? 'bg-blue-50 text-blue-800 border-blue-200'
-                                    : 'bg-slate-900 text-white border-slate-900'
-                                }`}
-                              >
-                                {entry.origin}
-                              </span>
                             </td>
 
                             <td className="py-3 px-3 whitespace-nowrap">
@@ -1143,247 +1142,331 @@ export function ITDocumentationVersionsView() {
       )}
 
       {/* =================================================================== */}
-      {/* VISTA 2: MANUAL TÉCNICO INTEGRAL                                    */}
+      {/* VISTA 2: MANUAL TÉCNICO INTEGRAL (ESTILO WIKI STUDIO BOARD)         */}
       {/* =================================================================== */}
       {mainTab === 'technical_manual' && (
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs p-5 space-y-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Manual Técnico Integral de Arquitectura y Operación
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Basado en el análisis estático del árbol `src/`, `firestore.rules`, motores de tiempo/gamificación y webhooks de n8n.
-              </p>
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-start">
+          {/* Sidebar Izquierdo Fijo */}
+          <aside className="lg:sticky lg:top-5 bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+            <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+            <div className="p-4 space-y-4">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={techWikiSearch}
+                  onChange={(e) => setTechWikiSearch(e.target.value)}
+                  placeholder="Buscar en el manual..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-slate-50/80 border border-transparent focus:bg-white focus:border-blue-300 text-slate-700 placeholder:text-slate-400 outline-none transition"
+                />
+              </div>
+
+              <nav className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveManualSectionId('all')}
+                  className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors cursor-pointer ${
+                    activeManualSectionId === 'all'
+                      ? 'bg-blue-50 text-blue-700 font-semibold'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                  }`}
+                >
+                  Manual Completo
+                </button>
+                {IT_MANUAL_SECTIONS.map((sec) => (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => setActiveManualSectionId(sec.id)}
+                    className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors cursor-pointer ${
+                      activeManualSectionId === sec.id
+                        ? 'bg-blue-50 text-blue-700 font-semibold'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                    }`}
+                  >
+                    <span className="tabular-nums text-slate-400 mr-1.5">{sec.code}.</span>
+                    {sec.title
+                      .replace('Mapa de Arquitectura y Flujo de Datos', 'Arquitectura y Flujo')
+                      .replace('Diccionario Completo de Base de Datos (Firestore)', 'Diccionario Firestore')
+                      .replace('Motor de Tiempo, Asistencia y Gamificación', 'Motor de Tiempo y Gamificación')
+                      .replace('Seguridad, Matriz RBAC, n8n y Despliegue', 'Seguridad, RBAC y Despliegue')}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </aside>
+
+          {/* Área de Contenido (Derecha) */}
+          <div className="space-y-5 min-w-0">
+            <div className="bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-800">
+                  Manual Técnico de Arquitectura y Operación
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Documentación de código fuente, reglas de Firestore, motores de tiempo y despliegues.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleExportTechnicalManualMarkdown}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-blue-300 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Descargar Markdown (.md)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrintTechnicalManualPDF}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg shadow-xs transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Imprimir / Guardar PDF</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleExportTechnicalManualMarkdown}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-blue-800 bg-white border border-blue-300 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Descargar Markdown (.md)</span>
-              </button>
-              <button
-                type="button"
-                onClick={handlePrintTechnicalManualPDF}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-2xs transition-colors cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Imprimir / Guardar PDF</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveManualSectionId('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                activeManualSectionId === 'all'
-                  ? 'bg-blue-700 text-white border-blue-700'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-              }`}
-            >
-              Manual Completo (4 Capítulos)
-            </button>
-            {IT_MANUAL_SECTIONS.map((sec) => (
-              <button
-                key={sec.id}
-                type="button"
-                onClick={() => setActiveManualSectionId(sec.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                  activeManualSectionId === sec.id
-                    ? 'bg-blue-700 text-white border-blue-700'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                {sec.code}. {sec.title}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-5">
-            {IT_MANUAL_SECTIONS.filter(
-              (sec) => activeManualSectionId === 'all' || sec.id === activeManualSectionId
-            ).map((sec) => (
-              <section
-                key={sec.id}
-                className="border border-slate-200 rounded-xl overflow-hidden bg-white"
-              >
-                <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
-                    Capítulo {sec.code}
-                  </span>
-                  <h4 className="text-sm font-bold text-slate-900 mt-0.5">{sec.title}</h4>
-                </div>
-
-                <div className="p-5 space-y-4">
-                  <p className="text-xs text-slate-600 leading-relaxed">{sec.summary}</p>
-
-                  <div className="space-y-4">
-                    {sec.blocks.map((block) => (
-                      <div
-                        key={block.subtitle}
-                        className="p-4 rounded-xl bg-slate-50/70 border border-slate-200 space-y-2.5"
-                      >
-                        <h5 className="text-xs font-bold text-blue-900 border-b border-slate-200 pb-1.5">
-                          {block.subtitle}
-                        </h5>
-                        <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed list-disc pl-4">
-                          {block.items.map((item, idx) => (
-                            <li key={idx}>{item}</li>
-                          ))}
-                        </ul>
-                        {block.codeSnippet && (
-                          <pre className="p-3.5 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto leading-relaxed">
-                            {block.codeSnippet}
-                          </pre>
-                        )}
+            {filteredTechSections.length === 0 ? (
+              <div className="bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] py-12 text-center text-xs text-slate-400">
+                No se encontraron apartados con "{techWikiSearch}".
+              </div>
+            ) : (
+              filteredTechSections.map((sec) => {
+                const accent = getChapterAccent(sec.id);
+                return (
+                  <section
+                    key={sec.id}
+                    className="bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden mb-5"
+                  >
+                    <div className={`h-[3px] w-full bg-gradient-to-r ${accent}`} />
+                    <div className="p-6 space-y-5">
+                      <div className="border-b border-slate-100 pb-3">
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                          Capítulo {sec.code}
+                        </span>
+                        <h4 className="text-base font-semibold text-slate-800 mt-0.5">
+                          {sec.title}
+                        </h4>
+                        <p className="text-xs text-slate-500 leading-relaxed mt-1">
+                          <RichWikiText text={sec.summary} />
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            ))}
+
+                      {/* Diagrama SVG nítido para Cap 01 (Arquitectura) y Cap 02 (Relaciones Firestore) */}
+                      {sec.id === 'architecture' && !techWikiSearch.trim() && (
+                        <ArchitectureFlowSvg />
+                      )}
+                      {sec.id === 'firestore_dictionary' && !techWikiSearch.trim() && (
+                        <FirestoreRelationsSvg />
+                      )}
+
+                      <div className="space-y-4">
+                        {sec.blocks.map((block) => (
+                          <div key={block.subtitle} className="space-y-3">
+                            <h5 className="text-xs font-semibold text-slate-700 border-b border-slate-100 pb-1.5">
+                              {block.subtitle}
+                            </h5>
+
+                            {sec.id === 'firestore_dictionary' ? (
+                              <FirestoreDictionaryList items={block.items} />
+                            ) : (
+                              <ul className="space-y-2 text-xs text-slate-600 leading-relaxed list-disc pl-4">
+                                {block.items.map((item, idx) => (
+                                  <li key={idx}>
+                                    <RichWikiText text={item} />
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+
+                            {/* Bloques de código (solo cuando no es diagrama ASCII ya reemplazado por SVG) */}
+                            {block.codeSnippet && sec.id !== 'architecture' && (
+                              <pre className="p-3.5 rounded-xl bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto leading-relaxed">
+                                {block.codeSnippet}
+                              </pre>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </section>
+                );
+              })
+            )}
           </div>
         </div>
       )}
 
       {/* =================================================================== */}
-      {/* VISTA 3: MANUALES OPERATIVOS POR PERFIL (6 ROLES)                   */}
+      {/* VISTA 3: MANUALES OPERATIVOS POR PERFIL (ESTILO WIKI STUDIO BOARD)  */}
       {/* =================================================================== */}
       {mainTab === 'role_manuals' && (
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs p-5 space-y-5">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Manuales de Usuario Paso a Paso por Perfil (6 Roles Corporativos)
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Guías operativas reales con base en las rutas, pestañas y permisos de cada rol en el sistema.
-              </p>
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-start">
+          {/* Sidebar Izquierdo Fijo con los 6 Roles */}
+          <aside className="lg:sticky lg:top-5 bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+            <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+            <div className="p-4 space-y-4">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={roleWikiSearch}
+                  onChange={(e) => setRoleWikiSearch(e.target.value)}
+                  placeholder="Buscar en el manual..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-slate-50/80 border border-transparent focus:bg-white focus:border-blue-300 text-slate-700 placeholder:text-slate-400 outline-none transition"
+                />
+              </div>
+
+              <nav className="space-y-1">
+                {ROLE_USER_MANUALS.map((manual) => {
+                  const isSelected = manual.id === activeRoleManual.id;
+                  const shortRoleName = manual.roleName
+                    .replace('Manual del ', '')
+                    .replace('Manual de ', '');
+                  return (
+                    <button
+                      key={manual.id}
+                      type="button"
+                      onClick={() => setSelectedRoleId(manual.id)}
+                      className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                        isSelected
+                          ? 'bg-blue-50 text-blue-700 font-semibold'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'
+                      }`}
+                    >
+                      <span className="truncate">{shortRoleName}</span>
+                      <span className="text-[10px] text-slate-400 shrink-0">
+                        {manual.badge.split('•')[0].trim()}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
             </div>
+          </aside>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleExportSingleRoleMarkdown}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-800 bg-white border border-blue-300 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Descargar Perfil (.md)</span>
-              </button>
-              <button
-                type="button"
-                onClick={handlePrintSingleRolePDF}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-2xs transition-colors cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Imprimir Perfil (PDF)</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleExportAllRolesMarkdown}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-300 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Todos (6 Roles .md)</span>
-              </button>
-              <button
-                type="button"
-                onClick={handlePrintAllRolesPDF}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Todos (PDF)</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Selector de los 6 Roles */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
-            {ROLE_USER_MANUALS.map((manual) => {
-              const isSelected = manual.id === activeRoleManual.id;
-              return (
-                <button
-                  key={manual.id}
-                  type="button"
-                  onClick={() => setSelectedRoleId(manual.id)}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-blue-50 border-blue-700 ring-1 ring-blue-700 text-blue-950'
-                      : 'bg-white border-slate-200 hover:border-blue-300 text-slate-700'
-                  }`}
-                >
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
-                    {manual.badge.split('•')[0].trim()}
-                  </div>
-                  <div className="text-xs font-bold mt-0.5 truncate">
-                    {manual.roleName.replace('Manual del ', '').replace('Manual de ', '')}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Documento del Manual Seleccionado */}
-          <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-base font-bold text-slate-900">
+          {/* Área de Contenido (Derecha) */}
+          <div className="space-y-5 min-w-0">
+            {/* Cabecera y botones de exportación */}
+            <div className="bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-800">
                   {activeRoleManual.roleName}
-                </h4>
-                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
                   {activeRoleManual.badge}
-                </span>
+                </p>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {activeRoleManual.accessScope}
-              </p>
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[11px] font-bold text-slate-700 mr-1">
-                  Pestañas visibles:
-                </span>
-                {activeRoleManual.navigationTabs.map((tab) => (
-                  <span
-                    key={tab}
-                    className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-medium text-slate-800"
-                  >
-                    {tab}
-                  </span>
-                ))}
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleExportSingleRoleMarkdown}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:border-blue-300 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Perfil (.md)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrintSingleRolePDF}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg shadow-xs transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Perfil (PDF)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportAllRolesMarkdown}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Todos (.md)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePrintAllRolesPDF}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Todos (PDF)</span>
+                </button>
               </div>
             </div>
 
-            <div className="p-6 space-y-5">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {activeRoleManual.sections.map((sec) => (
+            {/* Tarjeta 1: Permisos Principales y Alcance */}
+            <div className="bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+              <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+              <div className="p-5 space-y-3">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Permisos Principales y Alcance
+                </h4>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  <RichWikiText text={activeRoleManual.accessScope} />
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {activeRoleManual.navigationTabs.map((tab) => (
+                    <span
+                      key={tab}
+                      className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-medium"
+                    >
+                      {tab}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Tarjetas 2: Flujo Diario Paso a Paso */}
+            {filteredRoleSections.length === 0 ? (
+              <div className="bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] py-10 text-center text-xs text-slate-400">
+                No se encontraron pasos con "{roleWikiSearch}".
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {filteredRoleSections.map((sec, idx) => (
                   <div
                     key={sec.title}
-                    className="p-4 rounded-xl bg-slate-50/70 border border-slate-200 space-y-2.5"
+                    className="bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden"
                   >
-                    <h5 className="text-xs font-bold text-blue-900 border-b border-slate-200 pb-1.5">
-                      {sec.title}
-                    </h5>
-                    <ol className="space-y-1.5 text-xs text-slate-700 leading-relaxed list-decimal pl-4">
-                      {sec.steps.map((step, i) => (
-                        <li key={i}>{step}</li>
-                      ))}
-                    </ol>
+                    <div
+                      className={`h-[3px] w-full bg-gradient-to-r ${
+                        idx % 2 === 0
+                          ? 'from-emerald-400 to-teal-400'
+                          : 'from-orange-400 to-amber-400'
+                      }`}
+                    />
+                    <div className="p-5 space-y-3">
+                      <h5 className="text-xs font-semibold text-slate-800 border-b border-slate-100 pb-2">
+                        {sec.title}
+                      </h5>
+                      <ol className="space-y-2 text-xs text-slate-600 leading-relaxed list-decimal pl-4">
+                        {sec.steps.map((step, i) => (
+                          <li key={i}>
+                            <RichWikiText text={step} />
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
                   </div>
                 ))}
               </div>
+            )}
 
-              <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200 space-y-2">
-                <h5 className="text-xs font-bold text-blue-900">
-                  Restricciones y Controles de Seguridad del Perfil
+            {/* Tarjeta 3: Restricciones / Qué no puede ver */}
+            <div className="bg-white rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+              <div className="h-[3px] w-full bg-gradient-to-r from-pink-500 to-rose-400" />
+              <div className="p-5 space-y-3">
+                <h5 className="text-xs font-semibold text-slate-800">
+                  Restricciones y Qué No Puede Ver
                 </h5>
-                <ul className="space-y-1 text-xs text-slate-800 leading-relaxed list-disc pl-4">
+                <ul className="space-y-1.5 text-xs text-slate-600 leading-relaxed list-disc pl-4">
                   {activeRoleManual.restrictions.map((r, i) => (
-                    <li key={i}>{r}</li>
+                    <li key={i}>
+                      <RichWikiText text={r} />
+                    </li>
                   ))}
                 </ul>
               </div>
