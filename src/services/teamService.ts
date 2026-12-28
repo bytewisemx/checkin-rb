@@ -375,6 +375,9 @@ export async function syncUserMultiTeamAssignment(
       primaryTeam ? primaryTeam.name : 'Sin equipo asignado',
       primaryTeam ? primaryTeam.id : undefined
     );
+    if (nextTeamIds.length > 0 && typeof checkinState.updateUserAssignedTeams === 'function') {
+      checkinState.updateUserAssignedTeams(userId, nextTeamIds);
+    }
 
     const rayonerState = useRayonerStore.getState();
     if (rayonerState.teamMembers) {

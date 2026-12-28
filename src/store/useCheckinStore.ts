@@ -64,6 +64,7 @@ export interface User {
   birthDate?: string;
   team?: string;
   teamId?: string;
+  teamIds?: string[];
   teamName?: string | null;
   assignedTeams?: string[];
   status?: 'active' | 'inactive';
@@ -117,6 +118,7 @@ export interface ManagedUserPermissionEntry {
   reportsTo?: string | null;
   team?: string;
   teamId?: string;
+  teamIds?: string[];
   teamName?: string | null;
   assignedTeams?: string[];
   permissions?: UserGranularPermissions;
@@ -755,6 +757,7 @@ export const useCheckinStore = create<CheckinState>()(
         const updatedEntry = {
           ...existing,
           assignedTeams,
+          teamIds: assignedTeams,
         };
 
         const nextCurrentUser =
@@ -828,6 +831,7 @@ export const useCheckinStore = create<CheckinState>()(
             team: resolvedTeamName,
             teamName: resolvedTeamName,
             teamId: resolvedTeamId,
+            teamIds: resolvedTeamId ? [resolvedTeamId] : [],
             assignedTeams: resolvedTeamId ? [resolvedTeamId] : (hasTeam ? [resolvedTeamName] : []),
             status: hasTeam ? 'active' : 'inactive',
             isActive: hasTeam,

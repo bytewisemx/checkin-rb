@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useRayonerStore } from '../../store/useRayonerStore';
 import { useCheckinStore } from '../../store/useCheckinStore';
+import { useTeamStore } from '../../store/useTeamStore';
 import {
   getEffectiveModules,
   normalizeRole,
@@ -20,6 +21,7 @@ import { RHIndividualAudit } from './RHIndividualAudit';
 export function RHDashboard() {
   const { user, getEffectiveUserModules, userPermissionsDirectory } = useCheckinStore();
   const { teamMembers } = useRayonerStore();
+  const { teams, fetchTeams } = useTeamStore();
 
   const effectiveModules = getEffectiveUserModules(user?.id) || getEffectiveModules(user);
 
@@ -40,6 +42,10 @@ export function RHDashboard() {
 
   // 100% Real-Time Firestore (`attendance`): cero mocks ni historiales simulados
   const [firestoreAttendance, setFirestoreAttendance] = useState<AttendanceDocument[]>([]);
+
+  useEffect(() => {
+    void fetchTeams();
+  }, [fetchTeams]);
 
   useEffect(() => {
     void syncUsersDirectoryFromFirestore();
@@ -117,18 +123,22 @@ export function RHDashboard() {
 
     if (userRole === 'RH' && assignedTeams.length > 0) {
       return records.filter((rec) =>
-        assignedTeams.some(
-
-          (team) =>
-            team === 'team-prueba-01' ||
-            rec.teamName.toLowerCase().includes(team.toLowerCase()) ||
-            team.toLowerCase().includes(rec.teamName.toLowerCase())
-        )
+        assignedTeams.some((teamRef) => {
+          const matchedTeam = teams.find(
+            (tm) => tm.id === teamRef || tm.name.toLowerCase() === teamRef.toLowerCase()
+          );
+          const resolvedRefName = (matchedTeam?.name || teamRef).toLowerCase();
+          return (
+            ((rec as any).teamId && teamRef === (rec as any).teamId) ||
+            rec.teamName.toLowerCase().includes(resolvedRefName) ||
+            resolvedRefName.includes(rec.teamName.toLowerCase())
+          );
+        })
       );
     }
 
     return records;
-  }, [firestoreAttendance, userPermissionsDirectory, teamMembers, user?.role, user?.assignedTeams]);
+  }, [firestoreAttendance, userPermissionsDirectory, teamMembers, teams, user?.role, user?.assignedTeams]);
 
   const handleOpenRecordDetail = (userEmail: string, recordId?: string) => {
     setDrawerState({
@@ -154,14 +164,19 @@ export function RHDashboard() {
             </h1>
             {user?.assignedTeams && user.assignedTeams.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
-                {user.assignedTeams.map((t) => (
-                  <span
-                    key={t}
-                    className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium px-2.5 py-0.5 rounded-full"
-                  >
-                    {t}
-                  </span>
-                ))}
+                {user.assignedTeams.map((t) => {
+                  const matched = teams.find(
+                    (tm) => tm.id === t || tm.name.toLowerCase() === t.toLowerCase()
+                  );
+                  return (
+                    <span
+                      key={t}
+                      className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-medium px-2.5 py-0.5 rounded-full"
+                    >
+                      {matched?.name || t}
+                    </span>
+                  );
+                })}
               </div>
             )}
           </div>

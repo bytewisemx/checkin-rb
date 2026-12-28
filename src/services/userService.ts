@@ -64,6 +64,7 @@ export interface UserProfileDocument {
   teamName?: string;
   assignedTeams?: string[];
   modules?: Record<string, boolean>;
+  permissions?: Record<string, boolean>;
   faceDescriptor?: number[]; // Vector numérico de 128 floats (nunca imágenes)
   status?: 'active' | 'inactive';
   isActive?: boolean;
@@ -1434,10 +1435,16 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
         hierarchyLevel: item.data.hierarchyLevel,
         reportsTo: item.data.reportsTo ?? null,
         teamId: item.data.teamId ?? null,
+        teamIds: normalizeUserTeamIds({
+          teamIds: item.data.teamIds,
+          assignedTeams: item.data.assignedTeams,
+          teamId: item.data.teamId,
+        }),
         team: item.data.team ?? item.data.teamName ?? undefined,
         teamName: item.data.teamName ?? item.data.team ?? undefined,
         assignedTeams: Array.isArray(item.data.assignedTeams) ? item.data.assignedTeams : [],
         modules: item.data.modules,
+        permissions: item.data.permissions,
         status: item.data.status || 'active',
         isActive: item.data.isActive !== false,
         supervisorId: item.data.supervisorId ?? item.data.supervisor_id ?? null,
@@ -1469,6 +1476,7 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
         team: u.team,
         teamName: u.teamName,
         teamId: u.teamId || undefined,
+        teamIds: (u as any).teamIds || u.assignedTeams || (u.teamId ? [u.teamId] : []),
         assignedTeams: u.assignedTeams || [],
         supervisorId: u.supervisorId ?? null,
         supervisor_id: u.supervisorId ?? undefined,
@@ -1477,7 +1485,7 @@ export async function syncUsersDirectoryFromFirestore(): Promise<UserProfileDocu
         socioId: u.socioId ?? null,
         partnerId: u.partnerId ?? null,
         photoURL: u.photoURL || null,
-        permissions: getDefaultPermissionsForRole(u.role),
+        permissions: (u as any).permissions || getDefaultPermissionsForRole(u.role),
         modules: (u.modules as any) || getDefaultModulesForRole(u.role),
         currentRank: u.currentRank || 'bronce',
         monthlyPoints: typeof u.monthlyPoints === 'number' ? u.monthlyPoints : 0,

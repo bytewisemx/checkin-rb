@@ -77,13 +77,15 @@ export const useTeamStore = create<TeamState>()(
           id,
           name: data.name.trim(),
           code,
-          leaderId: data.leaderId,
+          supervisorId: data.supervisorId || data.leaderId || '',
+          leaderId: data.leaderId || data.supervisorId || '',
           leaderName: data.leaderName,
           leaderRole: data.leaderRole || 'Supervisor',
+          gerenteId: data.gerenteId || data.parentLeaderId || '',
+          parentLeaderId: data.parentLeaderId || data.gerenteId || '',
           memberIds: data.memberIds || [],
           status: data.status || 'active',
           description: data.description || '',
-          parentLeaderId: data.parentLeaderId || '',
           createdAt: now,
           updatedAt: now,
         };
@@ -91,8 +93,8 @@ export const useTeamStore = create<TeamState>()(
         const updatedTeams = [...get().teams, newTeam];
         set({ teams: updatedTeams });
 
-        // Guardar en Firestore en segundo plano
-        saveTeamToFirestore(newTeam).catch(console.warn);
+        // Persistir inmediatamente en Firestore
+        await saveTeamToFirestore(newTeam).catch(console.warn);
 
         return newTeam;
       },

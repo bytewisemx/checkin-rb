@@ -1,72 +1,109 @@
-
-
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
-import { useInvitationStore } from '../../store/useInvitationStore';
-import { useTeamStore, generateTeamCode } from '../../store/useTeamStore';
-import { sendInviteWebhook, buildActivationUrl } from '../../services/n8nWebhookService';
-import { saveInvitationToFirestore } from '../../services/invitations';
-import { useAuditStore } from '../../store/useAuditStore';
-import { RBAC_MATRIX, getAllowedRolesToInvite, normalizeRole } from '../../services/rbac';
+import { useTeamStore } from '../../store/useTeamStore';
+import { RBAC_MATRIX, normalizeRole } from '../../services/rbac';
 import { SupervisorDashboard } from '../manager/SupervisorDashboard';
 import { ClientsDirectoryView } from '../manager/rayoner/ClientsDirectoryView';
 import { UserPermissionsTable } from './UserPermissionsTable';
 import { ITAccountRequestsView } from './ITAccountRequestsView';
 import { ITPasswordResetRequestsView } from './ITPasswordResetRequestsView';
 import { CrearUsuarioModal } from './CrearUsuarioModal';
+import { CrearEquipoModal } from './CrearEquipoModal';
 import { SystemDiagnostics } from './SystemDiagnostics';
 import { ITDocumentationVersionsView } from './ITDocumentationVersionsView';
 import { ExecutiveAuditLogView } from '../audit/ExecutiveAuditLogView';
 import { InviteMemberModal } from '../manager/rayoner/InviteMemberModal';
 import { normalizeCorporateDatabase } from '../../services/dataNormalizationService';
 import { resetCleanEnvironment } from '../../services/adminResetService';
-import { syncUsersDirectoryFromFirestore } from '../../services/userService';
-import { subscribePendingAccountRequests, type AccountRequest } from '../../services/accountRequestService';
+import { syncUsersDirectoryFromFirestore, resolveFixedDemoId } from '../../services/userService';
+import {
+  subscribePendingAccountRequests,
+  type AccountRequest,
+} from '../../services/accountRequestService';
 import {
   suscribirSolicitudesRestablecimiento,
   type SolicitudRestablecimientoContrasena,
 } from '../../services/passwordResetService';
-import { Send, Loader2, X, RefreshCw, Trash2, AlertTriangle, Plus } from 'lucide-react';
+import type { Team } from '../../types/team';
+import {
+  Send,
+  X,
+  RefreshCw,
+  Trash2,
+  AlertTriangle,
+  Settings2,
+  ChevronDown,
+  Users,
+  Building2,
+  Activity,
+  FileText,
+  ArrowLeft,
+} from 'lucide-react';
 
 export interface TIDashboardProps {
-  initialTab?: 'account_requests' | 'password_resets' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics' | 'docs_versions';
+  initialTab?:
+    | 'account_requests'
+    | 'password_resets'
+    | 'users_permissions'
+    | 'rbac_matrix'
+    | 'supervisor_view'
+    | 'clients_directory'
+    | 'audit_logs'
+    | 'system_diagnostics'
+    | 'docs_versions';
 }
 
-export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardProps) {
-  const {
-    user,
-    addToast,
-  } = useCheckinStore();
+export function TIDashboard({
+  initialTab = 'users_permissions',
+}: TIDashboardProps) {
+  const { user, userPermissionsDirectory, addToast } = useCheckinStore();
   const { teamMembers, tasks, clients, projects } = useRayonerStore();
-  const {
-    invitations,
-    createInvitations,
-    revokeInvitation,
-    resendInvitation,
-    deleteInvitation,
-  } = useInvitationStore();
-  const { teams, fetchTeams, createTeam } = useTeamStore();
+  const { fetchTeams } = useTeamStore();
 
   useEffect(() => {
-    fetchTeams();
+    void fetchTeams();
     void syncUsersDirectoryFromFirestore();
   }, [fetchTeams]);
-
-  // Carga global de todos los equipos activos (TI no pertenece a un equipo operativo)
-  const activeTeams = useMemo(() => teams.filter((t) => t.status !== 'inactive'), [teams]);
 
   const isStrictTI =
     normalizeRole(user?.role) === 'TI' ||
     String(user?.role || '').trim().toLowerCase() === 'ti';
 
-  const [activeTab, setActiveTab] = useState<'account_requests' | 'password_resets' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics' | 'docs_versions'>(initialTab);
+  const [activeTab, setActiveTab] = useState<
+    NonNullable<TIDashboardProps['initialTab']>
+  >(initialTab);
+
+  // Menú desplegable "Acciones TI"
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+  const actionsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isActionsMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        actionsMenuRef.current &&
+        !actionsMenuRef.current.contains(e.target as Node)
+      ) {
+        setIsActionsMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isActionsMenuOpen]);
+
+  // Modales administrativos
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isCreateDirectUserOpen, setIsCreateDirectUserOpen] = useState(false);
-  const [accountRequests, setAccountRequests] = useState<AccountRequest[]>([]);
-  const [passwordResetRequests, setPasswordResetRequests] = useState<SolicitudRestablecimientoContrasena[]>([]);
+  const [isCreateTeamModalOpen, setIsCreateTeamModalOpen] = useState(false);
+  const [editingTeam, setEditingTeam] = useState<Team | null>(null);
 
-  // Suscripción en tiempo real a solicitudes de cuenta y restablecimientos para contadores pill
+  // Contadores en tiempo real de bandejas
+  const [accountRequests, setAccountRequests] = useState<AccountRequest[]>([]);
+  const [passwordResetRequests, setPasswordResetRequests] = useState<
+    SolicitudRestablecimientoContrasena[]
+  >([]);
+
   useEffect(() => {
     const unsubAccounts = subscribePendingAccountRequests((list) => {
       setAccountRequests(list);
@@ -90,79 +127,17 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
     [passwordResetRequests]
   );
 
-  // Formulario para invitar a nuevos usuarios (filtrado dinámicamente según rol)
-  const allowedRoles = useMemo(() => {
-    return getAllowedRolesToInvite(user?.role);
-  }, [user?.role]);
-
-  const [emailsInput, setEmailsInput] = useState('');
-  const [selectedRole, setSelectedRole] = useState<'colaborador' | 'supervisor' | 'gerente' | 'socio'>('supervisor');
-  const [selectedTeamId, setSelectedTeamId] = useState('');
-  const [expiresInHours, setExpiresInHours] = useState(48);
-
-  // Estados para el Modal Rápido de "+ Crear Equipo"
-  const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
-  const [quickTeamName, setQuickTeamName] = useState('');
-  const [quickLeaderId, setQuickLeaderId] = useState('');
-  const [isQuickSubmitting, setIsQuickSubmitting] = useState(false);
-
-  // Líderes disponibles para el modal rápido
-  const eligibleLeaders = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; role: string }>();
-    teamMembers.forEach((m) => {
-      const r = normalizeRole(m.role);
-      if (r === 'Supervisor' || r === 'Gerente' || r === 'Socio') {
-        map.set(m.id, { id: m.id, name: m.name, role: r });
-      }
-    });
-    return Array.from(map.values());
-  }, [teamMembers]);
-
-  // Manejador del Modal Rápido de "+ Crear Equipo"
-  const handleQuickCreateTeam = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickTeamName.trim()) {
-      addToast('Ingresa un nombre para el nuevo equipo.', 'error');
-      return;
-    }
-
-    setIsQuickSubmitting(true);
-    try {
-      const leaderObj = eligibleLeaders.find((l) => l.id === quickLeaderId);
-      const newTeam = await createTeam({
-        name: quickTeamName.trim(),
-        code: generateTeamCode(quickTeamName.trim(), teams.length + 1),
-        leaderId: quickLeaderId || 'admin-99',
-        leaderName: leaderObj ? leaderObj.name : 'Supervisor Asignado',
-        leaderRole: leaderObj ? leaderObj.role : 'Supervisor',
-        memberIds: [],
-        status: 'active',
-        description: `Equipo creado desde el acceso rápido de invitaciones TI`,
-      });
-
-      // Seleccionar automáticamente el equipo recién creado
-      setSelectedTeamId(newTeam.id);
-      setIsQuickCreateOpen(false);
-      setQuickTeamName('');
-      setQuickLeaderId('');
-      addToast(`Equipo "${newTeam.name}" creado y seleccionado correctamente.`, 'success');
-    } catch (err) {
-      console.error('Error al crear equipo rápido:', err);
-      addToast('Ocurrió un error al crear el equipo.', 'error');
-    } finally {
-      setIsQuickSubmitting(false);
-    }
-  };
-
+  // Sincronizar y Normalizar (resguardado en menú Acciones TI)
   const [isNormalizing, setIsNormalizing] = useState(false);
-
   const handleNormalizeDatabase = async () => {
+    setIsActionsMenuOpen(false);
     setIsNormalizing(true);
     try {
       const res = await normalizeCorporateDatabase();
       await fetchTeams();
+      await syncUsersDirectoryFromFirestore();
       addToast(
-        `Normalización completada: "Equipo Prueba" activo (${res.usersUpdated} usuarios sincronizados en Firestore).`,
+        `Normalización completada (${res.usersUpdated} usuarios sincronizados en Firestore).`,
         'success'
       );
     } catch (err) {
@@ -173,6 +148,7 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
     }
   };
 
+  // Reinicio Limpio (resguardado en menú Acciones TI con modal de confirmación)
   const [isCleanSlateModalOpen, setIsCleanSlateModalOpen] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
 
@@ -184,626 +160,415 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
       await syncUsersDirectoryFromFirestore();
       if (res.success) {
         addToast(
-          `Reinicio Limpio exitoso: ${res.usersDeleted} duplicados/extras purgados. 6 cuentas base determinísticas y "Equipo Prueba" listos.`,
+          `Reinicio Limpio exitoso: ${res.usersDeleted} registros residuales purgados. Cuentas oficiales y "Equipo Prueba" listos.`,
           'success'
         );
         setIsCleanSlateModalOpen(false);
       } else {
-        addToast(`Error en el reinicio administrativo: ${res.error || 'Fallo general'}`, 'error');
+        addToast(
+          `Error en el reinicio administrativo: ${res.error || 'Fallo general'}`,
+          'error'
+        );
       }
     } catch (err: any) {
       console.error('Error al ejecutar Clean Slate:', err);
-      addToast(`Error al ejecutar el reinicio: ${err?.message || 'Error desconocido'}`, 'error');
+      addToast(
+        `Error al ejecutar el reinicio: ${err?.message || 'Error desconocido'}`,
+        'error'
+      );
     } finally {
       setIsResetting(false);
     }
   };
 
-  // Preselección por defecto: si existe "Equipo Prueba", se selecciona prioritariamente
-  useEffect(() => {
-    if (activeTeams.length > 0) {
-      const pruebaTeam = activeTeams.find(
-        (t) => t.id === 'team-prueba-01' || t.name.trim().toLowerCase() === 'equipo prueba'
-      );
-      if (pruebaTeam) {
-        setSelectedTeamId(pruebaTeam.id);
-      } else if (!selectedTeamId || !activeTeams.some((t) => t.id === selectedTeamId)) {
-        setSelectedTeamId(activeTeams[0].id);
-      }
-    }
-  }, [activeTeams, selectedTeamId]);
-
-  const tiSupervisorInvitations = useMemo(() => {
-    return invitations.filter((inv) => inv.issuerRole === 'TI' && inv.targetRole === 'Supervisor');
-  }, [invitations]);
-
+  // Métricas KPI calculadas sobre directorio unificado
   const hierarchyAudit = useMemo(() => {
-    const supervisors = teamMembers.filter((m) => m.role === 'Supervisor');
-    const employees = teamMembers.filter((m) => m.role === 'Empleado' || !m.role);
-    const rhUsers = teamMembers.filter((m) => m.role === 'RH');
+    const byEmail = new Map<string, { role: string }>();
 
-    const totalTasks = tasks.length;
-    const completedTasks = tasks.filter((t) => t.status === 'completed').length;
+    Object.values(userPermissionsDirectory).forEach((u) => {
+      const em = (u.email || '').trim().toLowerCase();
+      if (!em) return;
+      const fixedId = resolveFixedDemoId(em);
+      if (byEmail.has(em) && fixedId && u.id !== fixedId) return;
+      byEmail.set(em, { role: normalizeRole(u.role) });
+    });
+
+    teamMembers.forEach((m) => {
+      const em = (m.email || '').trim().toLowerCase();
+      if (!em || byEmail.has(em)) return;
+      byEmail.set(em, { role: normalizeRole(m.role) });
+    });
+
+    const unified = Array.from(byEmail.values());
+    const supervisorsCount = unified.filter((u) => u.role === 'Supervisor').length;
+    const employeesCount = unified.filter((u) => u.role === 'Colaborador').length;
+
+    const activeTasks = tasks.filter((t) => t.isApplicable !== false);
+    const totalTasks = activeTasks.length;
+    const completedTasks = activeTasks.filter((t) => t.status === 'completed').length;
 
     return {
-      supervisors,
-      employees,
-      rhUsers,
+      supervisorsCount,
+      employeesCount,
       totalTasks,
       completedTasks,
       totalClients: clients.length,
       totalProjects: projects.length,
     };
-  }, [teamMembers, tasks, clients, projects]);
+  }, [userPermissionsDirectory, teamMembers, tasks, clients.length, projects.length]);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSecondaryView =
+    activeTab === 'clients_directory' ||
+    activeTab === 'system_diagnostics' ||
+    activeTab === 'docs_versions';
 
-  const handleGenerateSupervisorInvite = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailsInput.trim()) {
-      addToast('Ingresa el correo electrónico a invitar.', 'error');
-      return;
-    }
-
-    const emailsList = emailsInput
-      .split(/[\n,; ]+/)
-      .map((em) => em.trim().toLowerCase())
-      .filter((em) => em.length > 3 && em.includes('@'));
-
-    if (emailsList.length === 0) {
-      addToast('Ingresa al menos un correo electrónico válido.', 'error');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const issuerName = `${user?.name || 'Administrador'} ${user?.lastName || 'TI'}`.trim();
-      const roleTitle = allowedRoles.find((r) => r.value === selectedRole)?.label || 'Supervisor';
-
-      // Resolver equipo seleccionado asegurando teamId y teamName no nulos
-      const chosenTeam = activeTeams.find((t) => t.id === selectedTeamId) || activeTeams[0];
-      const targetTeamId = chosenTeam?.id || selectedTeamId || 'team-default';
-      const targetTeamName = chosenTeam?.name || 'Equipo Corporativo';
-
-      const created = createInvitations({
-        emails: emailsList,
-        supervisorId: user?.id || 'ti-root-01',
-        supervisorName: issuerName,
-        supervisorEmail: user?.email || 'ti.root@russellbedford.mx',
-        created_by_ti_id: user?.id || 'ti-root-01',
-        issuerRole: 'TI',
-        targetRole: selectedRole,
-        team: targetTeamName,
-        teamId: targetTeamId,
-        teamName: targetTeamName,
-        roleTitle,
-        expiresInHours,
-        notes: `Alta de ${roleTitle} autorizada por TI (Root)`,
-      });
-
-      if (created.length === 0) {
-        addToast('No se pudieron generar las invitaciones.', 'error');
-        return;
-      }
-
-      setEmailsInput('');
-
-      // Despachar cada invitación a Firestore, Auditoría y Webhook n8n
-      for (const inv of created) {
-        // 1. Guardar en Firestore en segundo plano con timeout protegido
-        saveInvitationToFirestore(inv).catch(console.warn);
-
-        // 2. Registrar en Bitácora de Auditoría
-        useAuditStore.getState().logAuditEvent({
-          eventType: 'INVITATION_CREATED',
-          actorId: user?.id || 'ti-root-01',
-          actorName: issuerName,
-          actorEmail: user?.email || 'ti.root@russellbedford.mx',
-          actorRole: 'TI',
-          targetResource: `Invitación: ${inv.email}`,
-          details: `Emisión de invitación con rol ${roleTitle} en equipo ${inv.teamName || inv.team}`,
-        });
-
-        // 3. Generar activationUrl exacta (/activar-cuenta?token=XYZ&email=...)
-        const activationUrl = buildActivationUrl(inv.token, inv.email);
-
-        // 4. Despachar al servicio Webhook n8n con teamId y teamName garantizados
-        const webhookRes = await sendInviteWebhook({
-          event: 'invite_created',
-          recipientEmail: inv.email,
-          supervisorName: inv.supervisorName,
-          teamId: inv.teamId || targetTeamId,
-          teamName: inv.teamName || targetTeamName,
-          roleName: inv.roleTitle,
-          activationUrl,
-          expiresAt: new Date(inv.expiresAt).toISOString(),
-        });
-
-        if (webhookRes.success) {
-          addToast(`Invitación enviada por correo correctamente vía n8n a ${inv.email}`, 'success');
-        } else {
-          addToast(
-            `Fallo en el envío por n8n a ${inv.email}: ${webhookRes.error || 'Error de conexión'}.`,
-            'error'
-          );
-        }
-      }
-    } catch (err: unknown) {
-      console.error('[TIDashboard] Error al procesar invitaciones:', err);
-      addToast('Ocurrió un error al procesar la emisión de invitaciones.', 'error');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleResendInvite = async (invId: string) => {
-    const res = resendInvitation(invId);
-    if (res.success && res.invitation) {
-      const inv = res.invitation;
-      const activationUrl = buildActivationUrl(inv.token, inv.email);
-      addToast(`Reenviando invitación por correo a ${inv.email}...`, 'info');
-      const webhookRes = await sendInviteWebhook({
-        event: 'invite_created',
-        recipientEmail: inv.email,
-        supervisorName: inv.supervisorName,
-        teamName: inv.team,
-        roleName: inv.roleTitle,
-        activationUrl,
-        expiresAt: new Date(inv.expiresAt).toISOString(),
-      });
-      if (webhookRes.success) {
-        addToast(`Invitación reenviada correctamente vía n8n a ${inv.email}`, 'success');
-      } else {
-        addToast(`Fallo al reenviar por n8n a ${inv.email}: ${webhookRes.error || 'Error'}`, 'error');
-      }
-    }
-  };
+  const secondaryViewLabel =
+    activeTab === 'clients_directory'
+      ? 'Clientes y Empresas'
+      : activeTab === 'system_diagnostics'
+        ? 'Diagnóstico de Sistema'
+        : 'Documentación y Versiones';
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-6 py-6 space-y-6 animate-fade-in text-slate-900 dark:text-slate-100">
-      {/* 1. Encabezado y Tabs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="bg-[#F4F6FA] dark:bg-[#0B0F17] min-h-screen w-full px-4 sm:px-6 lg:px-8 py-5 max-w-none font-sans antialiased text-slate-900 dark:text-slate-100 space-y-5 animate-fade-in">
+      {/* 1. Cabecera Limpia + Menú Compacto "Acciones TI" */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Consola de Administración TI y Accesos
-            </h1>
-            {isStrictTI && (
-              <button
-                type="button"
-                onClick={() => setIsCreateDirectUserOpen(true)}
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Crear Usuario Directo</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleNormalizeDatabase}
-              disabled={isNormalizing || isResetting}
-              className="px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
-              title="Normaliza la colección 'teams' dejando únicamente 'Equipo Prueba' y sincroniza a todos los usuarios"
-            >
-              <RefreshCw className={`w-3 h-3 ${isNormalizing ? 'animate-spin' : ''}`} />
-              <span>{isNormalizing ? 'Normalizando...' : 'Sincronizar y Normalizar'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsCleanSlateModalOpen(true)}
-              disabled={isResetting || isNormalizing}
-              className="px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs"
-              title="Reinicio Limpio (Clean Slate): Vacía colecciones operativas y deja solo 5 cuentas oficiales y Equipo Prueba"
-            >
-              <Trash2 className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-              <span>Reinicio Limpio (Clean Slate)</span>
-            </button>
-          </div>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Control jerárquico, matriz RBAC y asignación granular de permisos a nivel organizacional.
+          <h1 className="text-xl font-semibold tracking-tight text-slate-800 dark:text-slate-100">
+            Consola de Administración TI y Accesos
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Control jerárquico, administración multi-equipo y políticas de permisos RBAC.
           </p>
         </div>
 
-        {/* Pestañas Pills */}
-        <div className="flex items-center gap-1 bg-slate-100/80 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 overflow-x-auto no-scrollbar max-w-full">
+        {/* Menú desplegable compacto "Acciones TI" */}
+        <div className="relative" ref={actionsMenuRef}>
           <button
             type="button"
-            data-tour="nav-account-requests-tab"
-            onClick={() => setActiveTab('account_requests')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'account_requests'
-                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+            onClick={() => setIsActionsMenuOpen((prev) => !prev)}
+            className="bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-slate-700 hover:border-blue-300 text-slate-700 dark:text-slate-200 text-xs font-medium px-3.5 py-2 rounded-lg inline-flex items-center gap-2 shadow-2xs transition-colors cursor-pointer"
           >
-            <span>Solicitudes de Alta</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
-              pendingRequestsCount > 0
-                ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-200'
-                : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
-            }`}>
-              {pendingRequestsCount}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('password_resets')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'password_resets'
-                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            <Settings2
+              className={`w-3.5 h-3.5 text-slate-500 ${isNormalizing ? 'animate-spin' : ''}`}
+            />
+            <span>{isNormalizing ? 'Normalizando...' : 'Acciones TI'}</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                isActionsMenuOpen ? 'rotate-180' : ''
               }`}
-          >
-            <span>Restablecer Contraseñas</span>
-            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
-              pendingPasswordResetsCount > 0
-                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
-                : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
-            }`}>
-              {pendingPasswordResetsCount}
-            </span>
+            />
           </button>
-          <button
-            type="button"
-            data-tour="nav-users-tab"
-            onClick={() => setActiveTab('users_permissions')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${activeTab === 'users_permissions'
-                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            Permisos y Equipos
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('audit_logs')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${activeTab === 'audit_logs'
-                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            Bitácora de Movimientos
-          </button>
-          <button
-            type="button"
-            data-tour="nav-rbac-matrix"
-            onClick={() => setActiveTab('rbac_matrix')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${activeTab === 'rbac_matrix'
-                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            Matriz RBAC
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('supervisor_view')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${activeTab === 'supervisor_view'
-                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            Proyectos y Tareas
-          </button>
-          <button
-            type="button"
-            data-tour="nav-clients-tab"
-            onClick={() => setActiveTab('clients_directory')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${activeTab === 'clients_directory'
-                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            Clientes y Empresas
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('system_diagnostics')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${activeTab === 'system_diagnostics'
-                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            Diagnóstico de Sistema
-          </button>
-          {isStrictTI && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('docs_versions')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${activeTab === 'docs_versions'
-                  ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-            >
-              Documentación y Versiones
-            </button>
+
+          {isActionsMenuOpen && (
+            <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-slate-700 rounded-xl shadow-xl py-1.5 z-50">
+              <button
+                type="button"
+                disabled={isNormalizing || isResetting}
+                onClick={handleNormalizeDatabase}
+                className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05] flex items-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-blue-600 dark:text-blue-400 ${
+                    isNormalizing ? 'animate-spin' : ''
+                  }`}
+                />
+                <span>Sincronizar y Normalizar</span>
+              </button>
+
+              {isStrictTI && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    setEditingTeam(null);
+                    setIsCreateTeamModalOpen(true);
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05] flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                  <span>Crear Nuevo Equipo</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsActionsMenuOpen(false);
+                  setIsInviteModalOpen(true);
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05] flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5 text-slate-500" />
+                <span>Invitar Usuario</span>
+              </button>
+
+              <div className="border-t border-slate-100 dark:border-slate-800 my-1.5" />
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsActionsMenuOpen(false);
+                  setActiveTab('clients_directory');
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05] flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                <span>Clientes y Empresas</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsActionsMenuOpen(false);
+                  setActiveTab('system_diagnostics');
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05] flex items-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <Activity className="w-3.5 h-3.5 text-slate-400" />
+                <span>Diagnóstico de Sistema</span>
+              </button>
+
+              {isStrictTI && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    setActiveTab('docs_versions');
+                  }}
+                  className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.05] flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Documentación y Versiones</span>
+                </button>
+              )}
+
+              <div className="border-t border-slate-100 dark:border-slate-800 my-1.5" />
+
+              <button
+                type="button"
+                disabled={isResetting || isNormalizing}
+                onClick={() => {
+                  setIsActionsMenuOpen(false);
+                  setIsCleanSlateModalOpen(true);
+                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Reinicio Limpio (Clean Slate)</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
 
-      {/* 2. Tarjetas de Métricas (KPIs) */}
-      {activeTab !== 'system_diagnostics' && activeTab !== 'clients_directory' && activeTab !== 'docs_versions' && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white dark:bg-[#0B111E] p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-xs">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Supervisores
-            </span>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
-              {hierarchyAudit.supervisors.length}
+      {/* 2. Barra de Sub-pestañas Planas (Sin scroll horizontal ni saltos desordenados) */}
+      <div className="flex flex-wrap items-center gap-6 border-b border-slate-200/80 dark:border-slate-800 mb-5">
+        <button
+          type="button"
+          data-tour="nav-account-requests-tab"
+          onClick={() => setActiveTab('account_requests')}
+          className={`pb-2.5 text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            activeTab === 'account_requests'
+              ? 'text-slate-800 dark:text-slate-100 font-semibold border-b-2 border-blue-500'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-b-2 border-transparent'
+          }`}
+        >
+          <span>Solicitudes de Alta</span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums ${
+              pendingRequestsCount > 0
+                ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300'
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+            }`}
+          >
+            {pendingRequestsCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('password_resets')}
+          className={`pb-2.5 text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            activeTab === 'password_resets'
+              ? 'text-slate-800 dark:text-slate-100 font-semibold border-b-2 border-blue-500'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-b-2 border-transparent'
+          }`}
+        >
+          <span>Restablecer Contraseñas</span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums ${
+              pendingPasswordResetsCount > 0
+                ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+            }`}
+          >
+            {pendingPasswordResetsCount}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-tour="nav-users-tab"
+          onClick={() => setActiveTab('users_permissions')}
+          className={`pb-2.5 text-xs transition-colors cursor-pointer whitespace-nowrap ${
+            activeTab === 'users_permissions'
+              ? 'text-slate-800 dark:text-slate-100 font-semibold border-b-2 border-blue-500'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-b-2 border-transparent'
+          }`}
+        >
+          Permisos y Equipos
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('audit_logs')}
+          className={`pb-2.5 text-xs transition-colors cursor-pointer whitespace-nowrap ${
+            activeTab === 'audit_logs'
+              ? 'text-slate-800 dark:text-slate-100 font-semibold border-b-2 border-blue-500'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-b-2 border-transparent'
+          }`}
+        >
+          Bitácora de Movimientos
+        </button>
+
+        <button
+          type="button"
+          data-tour="nav-rbac-matrix"
+          onClick={() => setActiveTab('rbac_matrix')}
+          className={`pb-2.5 text-xs transition-colors cursor-pointer whitespace-nowrap ${
+            activeTab === 'rbac_matrix'
+              ? 'text-slate-800 dark:text-slate-100 font-semibold border-b-2 border-blue-500'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-b-2 border-transparent'
+          }`}
+        >
+          Matriz RBAC
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('supervisor_view')}
+          className={`pb-2.5 text-xs transition-colors cursor-pointer whitespace-nowrap ${
+            activeTab === 'supervisor_view'
+              ? 'text-slate-800 dark:text-slate-100 font-semibold border-b-2 border-blue-500'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium border-b-2 border-transparent'
+          }`}
+        >
+          Proyectos y Tareas
+        </button>
+
+        {isSecondaryView && (
+          <span className="pb-2.5 text-xs text-slate-800 dark:text-slate-100 font-semibold border-b-2 border-blue-500 inline-flex items-center gap-2 whitespace-nowrap">
+            <span>{secondaryViewLabel}</span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('users_permissions')}
+              title="Volver a Permisos y Equipos"
+              className="text-[11px] font-medium text-blue-600 hover:underline inline-flex items-center gap-0.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span>Volver</span>
+            </button>
+          </span>
+        )}
+      </div>
+
+      {/* 3. 4 Tarjetas KPI Superiores (Estilo Studio Board con acento superior de 3px) */}
+      {!isSecondaryView && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white dark:bg-[#121826] rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+            <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+            <div className="p-4">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Supervisores
+              </span>
+              <div className="text-2xl font-semibold text-slate-800 dark:text-slate-100 tabular-nums mt-1">
+                {hierarchyAudit.supervisorsCount}
+              </div>
+              <span className="text-[11px] text-slate-400">Dados de alta en la firma</span>
             </div>
-            <span className="text-[11px] text-slate-500">Dados de alta por TI</span>
           </div>
 
-          <div className="bg-white dark:bg-[#0B111E] p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-xs">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Colaboradores Operativos
-            </span>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
-              {hierarchyAudit.employees.length}
+          <div className="bg-white dark:bg-[#121826] rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+            <div className="h-[3px] w-full bg-gradient-to-r from-emerald-400 to-teal-400" />
+            <div className="p-4">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Colaboradores Operativos
+              </span>
+              <div className="text-2xl font-semibold text-slate-800 dark:text-slate-100 tabular-nums mt-1">
+                {hierarchyAudit.employeesCount}
+              </div>
+              <span className="text-[11px] text-slate-400">Vinculados por equipo</span>
             </div>
-            <span className="text-[11px] text-slate-500">Vinculados por equipo</span>
           </div>
 
-          <div className="bg-white dark:bg-[#0B111E] p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-xs">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Tareas Asignadas
-            </span>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
-              {hierarchyAudit.completedTasks} / {hierarchyAudit.totalTasks}
+          <div className="bg-white dark:bg-[#121826] rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+            <div className="h-[3px] w-full bg-gradient-to-r from-orange-400 to-amber-400" />
+            <div className="p-4">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Tareas Asignadas
+              </span>
+              <div className="text-2xl font-semibold text-slate-800 dark:text-slate-100 tabular-nums mt-1">
+                {hierarchyAudit.completedTasks} / {hierarchyAudit.totalTasks}
+              </div>
+              <span className="text-[11px] text-slate-400">Completadas / Totales</span>
             </div>
-            <span className="text-[11px] text-slate-500">Completadas / Totales</span>
           </div>
 
-          <div className="bg-white dark:bg-[#0B111E] p-4 rounded-xl border border-slate-100 dark:border-slate-800 shadow-xs">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Proyectos y Clientes
-            </span>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
-              {hierarchyAudit.totalClients} / {hierarchyAudit.totalProjects}
+          <div className="bg-white dark:bg-[#121826] rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden">
+            <div className="h-[3px] w-full bg-gradient-to-r from-pink-500 to-rose-400" />
+            <div className="p-4">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Proyectos y Clientes
+              </span>
+              <div className="text-2xl font-semibold text-slate-800 dark:text-slate-100 tabular-nums mt-1">
+                {hierarchyAudit.totalClients} / {hierarchyAudit.totalProjects}
+              </div>
+              <span className="text-[11px] text-slate-400">Gestión de carteras</span>
             </div>
-            <span className="text-[11px] text-slate-500">Gestión de carteras</span>
           </div>
         </div>
       )}
 
-      {/* PESTAÑA SOLICITUDES DE ALTA Y APROVISIONAMIENTO CON N8N */}
+      {/* 4. Contenido de la Pestaña Activa */}
       {activeTab === 'account_requests' && <ITAccountRequestsView />}
 
-      {/* PESTAÑA BANDEJA DE RESTABLECIMIENTO DE CONTRASEÑAS */}
       {activeTab === 'password_resets' && <ITPasswordResetRequestsView />}
 
-      {/* PESTAÑA 0: MATRIZ EJECUTIVA Y TABLA DE PERMISOS */}
       {activeTab === 'users_permissions' && (
         <UserPermissionsTable
-          onNewUser={() => setIsInviteModalOpen(true)}
-          onDirectCreateUser={isStrictTI ? () => setIsCreateDirectUserOpen(true) : undefined}
+          onDirectCreateUser={
+            isStrictTI ? () => setIsCreateDirectUserOpen(true) : undefined
+          }
+          onCreateTeam={
+            isStrictTI
+              ? () => {
+                  setEditingTeam(null);
+                  setIsCreateTeamModalOpen(true);
+                }
+              : undefined
+          }
+          onEditTeam={
+            isStrictTI
+              ? (team) => {
+                  setEditingTeam(team);
+                  setIsCreateTeamModalOpen(true);
+                }
+              : undefined
+          }
         />
       )}
 
-      {/* PESTAÑA 1: GENERACIÓN DE ENLACES DE INVITACIÓN PARA SUPERVISORES */}
-      {activeTab === 'invitations' && (
-        <div className="space-y-6 animate-fade-in">
-          {/* Formulario de Emisión Rápida de Supervisor */}
-          <div className="bg-white dark:bg-[#0B111E] rounded-2xl border border-slate-100 dark:border-slate-800 p-6 shadow-xs">
-            <div className="mb-4">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Emitir Enlace de Invitación Corporativa (TI Root)
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                TI puede autorizar invitaciones directas para cualquier nivel jerárquico de la organización.
-              </p>
-            </div>
-
-            <form data-tour="ti-invite-form" onSubmit={handleGenerateSupervisorInvite} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:col-span-3">
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Correo(s) Electrónico(s) a Invitar
-                  </label>
-                  <textarea
-                    required
-                    rows={2}
-                    value={emailsInput}
-                    onChange={(e) => setEmailsInput(e.target.value)}
-                    placeholder="usuario@russellbedford.mx, colega@russellbedford.mx"
-                    className="w-full px-3.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/30"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Perfil / Rol
-                  </label>
-                  <select
-                    data-tour="ti-invite-role-select"
-                    value={selectedRole}
-                    onChange={(e) => setSelectedRole(e.target.value as 'colaborador' | 'supervisor' | 'gerente' | 'socio')}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-blue-600 font-semibold cursor-pointer"
-                  >
-                    {allowedRoles.map((role) => (
-                      <option key={role.value} value={role.value}>
-                        {role.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Equipo o Práctica
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setIsQuickCreateOpen(true)}
-                      className="text-[11px] font-semibold text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline cursor-pointer flex items-center gap-1"
-                    >
-                      + Crear Equipo
-                    </button>
-                  </div>
-
-                  {activeTeams.length === 1 ? (
-                    <div className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-medium flex items-center justify-between">
-                      <span className="truncate">{activeTeams[0].name} ({activeTeams[0].code})</span>
-                      <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded text-slate-600 dark:text-slate-400 shrink-0">
-                        Único Equipo
-                      </span>
-                    </div>
-                  ) : (
-                    <select
-                      value={selectedTeamId}
-                      onChange={(e) => setSelectedTeamId(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-blue-600 cursor-pointer"
-                    >
-                      {activeTeams.length === 0 ? (
-                        <option value="" disabled>
-                          Sin equipos disponibles
-                        </option>
-                      ) : (
-                        activeTeams.map((t) => (
-                          <option key={t.id} value={t.id}>
-                            {t.name} ({t.code})
-                          </option>
-                        ))
-                      )}
-                    </select>
-                  )}
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Vigencia del Token
-                  </label>
-                  <select
-                    value={expiresInHours}
-                    onChange={(e) => setExpiresInHours(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:border-blue-600 cursor-pointer"
-                  >
-                    <option value={24}>24 Horas</option>
-                    <option value={48}>48 Horas (Recomendado)</option>
-                    <option value={72}>72 Horas</option>
-                    <option value={168}>7 Días</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-[11px] text-slate-400">
-                  El colaborador recibirá un correo de activación para establecer su contraseña.
-                </span>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Enviando vía n8n...
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-3.5 h-3.5" />
-                      Emitir Invitación
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-
-          {/* Tabla Ejecutiva de Invitaciones Emitidas */}
-          <div className="bg-white dark:bg-[#0B111E] rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Historial de Invitaciones Emitidas por TI ({tiSupervisorInvitations.length})
-              </h3>
-            </div>
-            <div className="w-full overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="py-3 px-4">Correo del Invitado</th>
-                    <th className="py-3 px-4">Área y Cargo</th>
-                    <th className="py-3 px-4">Estado</th>
-                    <th className="py-3 px-4 text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {tiSupervisorInvitations.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-8 text-center text-slate-400">
-                        No hay invitaciones emitidas aún.
-                      </td>
-                    </tr>
-                  ) : (
-                    tiSupervisorInvitations.map((inv) => (
-                      <tr key={inv.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                        <td className="py-3 px-4">
-                          <span className="font-semibold text-slate-900 dark:text-white block">{inv.email}</span>
-                          <span className="text-[10px] font-mono text-slate-400 block">Canal: Correo n8n</span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="font-medium text-slate-800 dark:text-slate-200 block">{inv.team}</span>
-                          <span className="text-[11px] text-slate-400">{inv.roleTitle} ({inv.role})</span>
-                        </td>
-                        <td className="py-3 px-4">
-                          {inv.status === 'confirmed' || inv.status === 'accepted' ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Aceptada / Confirmada
-                            </span>
-                          ) : inv.status === 'pending' ? (
-                            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Pendiente
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">{inv.status}</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleResendInvite(inv.id)}
-                              className="text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-                            >
-                              Reenviar Correo
-                            </button>
-                            {inv.status === 'pending' && (
-                              <button
-                                type="button"
-                                onClick={() => revokeInvitation(inv.id)}
-                                className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
-                              >
-                                Revocar
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => deleteInvitation(inv.id)}
-                              className="text-xs text-rose-500 hover:text-rose-700 cursor-pointer"
-                            >
-                              Eliminar
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PESTAÑA: BITÁCORA DE AUDITORÍA EJECUTIVA */}
       {activeTab === 'audit_logs' && <ExecutiveAuditLogView />}
 
-      {/* PESTAÑA 3: MATRIZ DE ACCESO RBAC */}
       {activeTab === 'rbac_matrix' && (
-        <div data-tour="rbac-save-btn" className="bg-white dark:bg-[#0B111E] rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xs overflow-hidden animate-fade-in">
-          <div className="p-4 border-b border-slate-100 dark:border-slate-800">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+        <div
+          data-tour="rbac-save-btn"
+          className="bg-white dark:bg-[#121826] rounded-xl shadow-[0_2px_8px_rgba(15,23,42,0.04)] overflow-hidden animate-fade-in"
+        >
+          <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+          <div className="p-5 border-b border-slate-100 dark:border-slate-800">
+            <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
               Política de Control de Acceso Basada en Roles (RBAC)
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -813,7 +578,7 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
           <div className="w-full overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   <th className="py-3 px-4">Recurso / Entidad</th>
                   <th className="py-3 px-4">TI (Root)</th>
                   <th className="py-3 px-4">Socio</th>
@@ -824,198 +589,133 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {(Object.keys(RBAC_MATRIX) as Array<keyof typeof RBAC_MATRIX>).map((resource) => (
-                  <tr key={resource} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3 px-4 font-mono font-semibold text-slate-900 dark:text-white">
-                      {resource}
-                    </td>
-                    <td className="py-3 px-4 text-slate-900 dark:text-slate-100 font-medium">
-                      {RBAC_MATRIX[resource].TI.description}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
-                      {RBAC_MATRIX[resource].Socio.description}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
-                      {RBAC_MATRIX[resource].Gerente.description}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
-                      {RBAC_MATRIX[resource].Supervisor.description}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
-                      {RBAC_MATRIX[resource].RH.description}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
-                      {RBAC_MATRIX[resource].Colaborador.description}
-                    </td>
-                  </tr>
-                ))}
+                {(Object.keys(RBAC_MATRIX) as Array<keyof typeof RBAC_MATRIX>).map(
+                  (resource) => (
+                    <tr
+                      key={resource}
+                      className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                    >
+                      <td className="py-3 px-4 font-mono font-semibold text-slate-800 dark:text-slate-100">
+                        {resource}
+                      </td>
+                      <td className="py-3 px-4 text-slate-800 dark:text-slate-100 font-medium">
+                        {RBAC_MATRIX[resource].TI.description}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
+                        {RBAC_MATRIX[resource].Socio.description}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
+                        {RBAC_MATRIX[resource].Gerente.description}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
+                        {RBAC_MATRIX[resource].Supervisor.description}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
+                        {RBAC_MATRIX[resource].RH.description}
+                      </td>
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400">
+                        {RBAC_MATRIX[resource].Colaborador.description}
+                      </td>
+                    </tr>
+                  )
+                )}
               </tbody>
             </table>
           </div>
         </div>
       )}
 
-      {/* PESTAÑA 4: PROYECTOS Y TAREAS (SUPERVISOR DASHBOARD AUDITABLE) */}
       {activeTab === 'supervisor_view' && <SupervisorDashboard />}
 
-      {/* PESTAÑA 4B: DIRECTORIO DE CLIENTES Y EMPRESAS */}
       {activeTab === 'clients_directory' && <ClientsDirectoryView />}
 
-      {/* PESTAÑA 5: DIAGNÓSTICO DE INFRAESTRUCTURA Y BASE DE DATOS (EXCLUSIVO TI) */}
       {activeTab === 'system_diagnostics' && <SystemDiagnostics />}
 
-      {/* PESTAÑA 6: DOCUMENTACIÓN DEL SISTEMA Y CONTROL DE VERSIONES (EXCLUSIVO TI ROOT) */}
-      {activeTab === 'docs_versions' && isStrictTI && <ITDocumentationVersionsView />}
+      {activeTab === 'docs_versions' && isStrictTI && (
+        <ITDocumentationVersionsView />
+      )}
 
-      {/* MODAL RÁPIDO: CREAR NUEVO EQUIPO */}
-      {isQuickCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full p-5 space-y-4 animate-scale-in">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                + Nuevo Equipo de Práctica
-              </h4>
-              <button
-                type="button"
-                onClick={() => setIsQuickCreateOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleQuickCreateTeam} className="space-y-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  Nombre del Equipo *
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoFocus
-                  value={quickTeamName}
-                  onChange={(e) => setQuickTeamName(e.target.value)}
-                  placeholder="Ej. Auditoría Fiscal Norte"
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-blue-700"
-                />
+      {/* Modal de Confirmación para Reinicio Limpio (Clean Slate) */}
+      {isCleanSlateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[1px] animate-fade-in">
+          <div className="bg-white dark:bg-[#121826] rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div className="h-[3px] w-full bg-gradient-to-r from-rose-500 to-orange-400" />
+            <div className="p-6 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 bg-rose-50 dark:bg-rose-950/60 rounded-xl text-rose-600 dark:text-rose-400">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
+                    Reinicio Limpio de Base de Datos (Clean Slate)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Esta acción purga todos los datos operativos y reinicia el sistema a su estado inicial.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !isResetting && setIsCleanSlateModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  Líder / Responsable (Opcional)
-                </label>
-                <select
-                  value={quickLeaderId}
-                  onChange={(e) => setQuickLeaderId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white outline-none focus:border-blue-700 cursor-pointer"
-                >
-                  <option value="">-- Sin líder asignado (Asignar después) --</option>
-                  {eligibleLeaders.map((leader) => (
-                    <option key={leader.id} value={leader.id}>
-                      {leader.name} ({leader.role})
-                    </option>
-                  ))}
-                </select>
+              <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/70 dark:border-slate-800">
+                <p className="font-semibold text-slate-800 dark:text-slate-200">
+                  Operaciones que se ejecutarán:
+                </p>
+                <ul className="list-disc list-inside space-y-1 text-slate-500 dark:text-slate-400">
+                  <li>
+                    <strong>Vaciar colecciones operativas:</strong> tasks, companies, clients, projects, attendance, checkins, time_logs, active_timers, invitations, audit_logs y notifications.
+                  </li>
+                  <li>
+                    <strong>Colección teams:</strong> Preservar exclusivamente el documento <code>team-prueba-01</code> ("Equipo Prueba").
+                  </li>
+                  <li>
+                    <strong>Colección users:</strong> Configurar únicamente las 6 cuentas oficiales, eliminando cualquier usuario residual.
+                  </li>
+                  <li>
+                    <strong>Almacenamiento local:</strong> Limpiar cachés y cronómetros locales.
+                  </li>
+                </ul>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => setIsQuickCreateOpen(false)}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+                  onClick={() => setIsCleanSlateModalOpen(false)}
+                  disabled={isResetting}
+                  className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
-                  type="submit"
-                  disabled={isQuickSubmitting}
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg shadow-sm cursor-pointer disabled:opacity-50"
+                  type="button"
+                  onClick={handleExecuteCleanSlate}
+                  disabled={isResetting}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm cursor-pointer disabled:opacity-50 transition-colors flex items-center gap-2"
                 >
-                  {isQuickSubmitting ? 'Guardando...' : 'Crear y Seleccionar'}
+                  {isResetting ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Purgando Base de Datos...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Confirmar Reinicio Limpio</span>
+                    </>
+                  )}
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Confirmación para Reinicio Limpio (Clean Slate) */}
-      {isCleanSlateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="p-2.5 bg-rose-100 dark:bg-rose-950/60 rounded-xl text-rose-600 dark:text-rose-400">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Reinicio Limpio de Base de Datos (Clean Slate)
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Esta acción purga todos los datos ficticios y reinicia el sistema a su estado puro inicial.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => !isResetting && setIsCleanSlateModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/40 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
-              <p className="font-semibold text-slate-800 dark:text-slate-200">
-                Operaciones que se ejecutarán:
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-slate-500 dark:text-slate-400">
-                <li>
-                  <strong>Vaciar colecciones operativas:</strong> tasks, companies, clients, projects, attendance, checkins, time_logs, active_timers, invitations, audit_logs y notifications.
-                </li>
-                <li>
-                  <strong>Colección teams:</strong> Preservar exclusivamente el documento <code>team-prueba-01</code> ("Equipo Prueba").
-                </li>
-                <li>
-                  <strong>Colección users:</strong> Configurar únicamente las 6 cuentas oficiales enlazadas jerárquicamente (TI → Socio → Gerente || RH → Supervisor → Colaborador), eliminando cualquier usuario residual.
-                </li>
-                <li>
-                  <strong>Almacenamiento local:</strong> Limpiar cachés (localStorage / sessionStorage) y cronómetros en el navegador.
-                </li>
-              </ul>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setIsCleanSlateModalOpen(false)}
-                disabled={isResetting}
-                className="px-3.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteCleanSlate}
-                disabled={isResetting}
-                className="px-4 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm cursor-pointer disabled:opacity-50 transition-colors flex items-center gap-2"
-              >
-                {isResetting ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Purgando Base de Datos...</span>
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Confirmar Reinicio Limpio</span>
-                  </>
-                )}
-              </button>
             </div>
           </div>
         </div>
       )}
-      {/* Modal de Invitación Unificado */}
+
+      {/* Modal de Invitación (desde menú Acciones TI) */}
       <InviteMemberModal
         isOpen={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
@@ -1026,6 +726,18 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
         <CrearUsuarioModal
           isOpen={isCreateDirectUserOpen}
           onClose={() => setIsCreateDirectUserOpen(false)}
+        />
+      )}
+
+      {/* Modal de Creación / Edición de Equipo (Exclusivo TI) */}
+      {isStrictTI && (
+        <CrearEquipoModal
+          isOpen={isCreateTeamModalOpen}
+          onClose={() => {
+            setIsCreateTeamModalOpen(false);
+            setEditingTeam(null);
+          }}
+          editingTeam={editingTeam}
         />
       )}
     </div>
