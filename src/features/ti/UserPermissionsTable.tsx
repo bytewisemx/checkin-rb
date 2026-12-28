@@ -94,79 +94,79 @@ export const GRANULAR_PERMISSION_DEFINITIONS: Array<{
   category: 'operativo' | 'gestion' | 'ejecutivo';
   description: string;
 }> = [
-  {
-    key: 'canCheckIn',
-    label: 'Check-in y Cronómetro',
-    category: 'operativo',
-    description: 'Permite registrar entradas, salidas y cronometrar jornadas.',
-  },
-  {
-    key: 'canAccessMyTasks',
-    label: 'Tablero Mis Tareas',
-    category: 'operativo',
-    description: 'Permite acceder al módulo personal Mis Tareas para ejecutar y supervisar actividades asignadas.',
-  },
-  {
-    key: 'canCreateTasks',
-    label: 'Crear Tareas en Proyecto',
-    category: 'operativo',
-    description: 'Crear nuevas tareas dentro de proyectos asignados.',
-  },
-  {
-    key: 'canAdjustTeamTimes',
-    label: 'Supervisar y Ajustar Tiempos',
-    category: 'gestion',
-    description: 'Supervisar cronómetros y ajustar registros de su equipo.',
-  },
-  {
-    key: 'canManageClientsAndProjects',
-    label: 'Alta de Clientes y Proyectos',
-    category: 'gestion',
-    description: 'Creación y configuración de clientes y proyectos.',
-  },
-  {
-    key: 'canAssignProjectMembers',
-    label: 'Asignar Personal a Proyectos',
-    category: 'gestion',
-    description: 'Vincular y desvincular colaboradores de los proyectos.',
-  },
-  {
-    key: 'canViewFinancials',
-    label: 'Costos y Presupuestos',
-    category: 'gestion',
-    description: 'Visualizar finanzas, tarifas por hora y costos acumulados.',
-  },
-  {
-    key: 'canExportReports',
-    label: 'Descargar Informes (Excel/PDF)',
-    category: 'gestion',
-    description: 'Exportar Kardex laboral, sábana y reportes ejecutivos.',
-  },
-  {
-    key: 'canInviteUsers',
-    label: 'Emitir Invitaciones',
-    category: 'gestion',
-    description: 'Generar enlaces y correos de invitación a nuevos usuarios.',
-  },
-  {
-    key: 'canAdjustAttendanceRH',
-    label: 'Ajuste de Asistencias e Incidencias',
-    category: 'ejecutivo',
-    description: 'Modificar retardos, justificar faltas y ajustar checadas RH.',
-  },
-  {
-    key: 'canViewExecutiveAuditLogs',
-    label: 'Bitácora de Auditoría Ejecutiva',
-    category: 'ejecutivo',
-    description: 'Ver historial de movimientos, descargas de reportes y presupuestos.',
-  },
-  {
-    key: 'canManageSystemRBAC',
-    label: 'Consola Central TI (Root)',
-    category: 'ejecutivo',
-    description: 'Administración total de roles, switches y políticas de acceso.',
-  },
-];
+    {
+      key: 'canCheckIn',
+      label: 'Check-in y Cronómetro',
+      category: 'operativo',
+      description: 'Permite registrar entradas, salidas y cronometrar jornadas.',
+    },
+    {
+      key: 'canAccessMyTasks',
+      label: 'Tablero Mis Tareas',
+      category: 'operativo',
+      description: 'Permite acceder al módulo personal Mis Tareas para ejecutar y supervisar actividades asignadas.',
+    },
+    {
+      key: 'canCreateTasks',
+      label: 'Crear Tareas en Proyecto',
+      category: 'operativo',
+      description: 'Crear nuevas tareas dentro de proyectos asignados.',
+    },
+    {
+      key: 'canAdjustTeamTimes',
+      label: 'Supervisar y Ajustar Tiempos',
+      category: 'gestion',
+      description: 'Supervisar cronómetros y ajustar registros de su equipo.',
+    },
+    {
+      key: 'canManageClientsAndProjects',
+      label: 'Alta de Clientes y Proyectos',
+      category: 'gestion',
+      description: 'Creación y configuración de clientes y proyectos.',
+    },
+    {
+      key: 'canAssignProjectMembers',
+      label: 'Asignar Personal a Proyectos',
+      category: 'gestion',
+      description: 'Vincular y desvincular colaboradores de los proyectos.',
+    },
+    {
+      key: 'canViewFinancials',
+      label: 'Costos y Presupuestos',
+      category: 'gestion',
+      description: 'Visualizar finanzas, tarifas por hora y costos acumulados.',
+    },
+    {
+      key: 'canExportReports',
+      label: 'Descargar Informes (Excel/PDF)',
+      category: 'gestion',
+      description: 'Exportar Kardex laboral, sábana y reportes ejecutivos.',
+    },
+    {
+      key: 'canInviteUsers',
+      label: 'Emitir Invitaciones',
+      category: 'gestion',
+      description: 'Generar enlaces y correos de invitación a nuevos usuarios.',
+    },
+    {
+      key: 'canAdjustAttendanceRH',
+      label: 'Ajuste de Asistencias e Incidencias',
+      category: 'ejecutivo',
+      description: 'Modificar retardos, justificar faltas y ajustar checadas RH.',
+    },
+    {
+      key: 'canViewExecutiveAuditLogs',
+      label: 'Bitácora de Auditoría Ejecutiva',
+      category: 'ejecutivo',
+      description: 'Ver historial de movimientos, descargas de reportes y presupuestos.',
+    },
+    {
+      key: 'canManageSystemRBAC',
+      label: 'Consola Central TI (Root)',
+      category: 'ejecutivo',
+      description: 'Administración total de roles, switches y políticas de acceso.',
+    },
+  ];
 
 export function UserPermissionsTable({
   onNewUser,
@@ -408,8 +408,8 @@ export function UserPermissionsTable({
         draftRole === 'RH'
           ? draftAssignedTeams.join(', ') || 'Sin equipos'
           : draftRole === 'TI'
-          ? 'Acceso Global'
-          : draftTeam || prevTeam;
+            ? 'Acceso Global'
+            : draftTeam || prevTeam;
 
       await logSystemMovement({
         eventType: 'RBAC_UPDATE',
@@ -510,11 +510,10 @@ export function UserPermissionsTable({
                 key={val}
                 type="button"
                 onClick={() => setRoleFilter(val as 'ALL' | CanonicalRole)}
-                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  roleFilter === val
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${roleFilter === val
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                  }`}
               >
                 {label}
               </button>
@@ -577,9 +576,8 @@ export function UserPermissionsTable({
                   return (
                     <tr
                       key={u.id}
-                      className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors ${
-                        isRevoked ? 'opacity-60 bg-slate-50/30 dark:bg-slate-900/20' : ''
-                      }`}
+                      className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors ${isRevoked ? 'opacity-60 bg-slate-50/30 dark:bg-slate-900/20' : ''
+                        }`}
                     >
                       {/* Usuario */}
                       <td className="py-3.5 px-4">
@@ -592,9 +590,8 @@ export function UserPermissionsTable({
                           />
                           <div className="flex flex-col min-w-0">
                             <span
-                              className={`font-semibold text-slate-900 dark:text-slate-100 text-sm truncate ${
-                                isRevoked ? 'line-through text-slate-400' : ''
-                              }`}
+                              className={`font-semibold text-slate-900 dark:text-slate-100 text-sm truncate ${isRevoked ? 'line-through text-slate-400' : ''
+                                }`}
                             >
                               {u.name}
                             </span>
@@ -608,19 +605,18 @@ export function UserPermissionsTable({
                       {/* Rol */}
                       <td className="py-3.5 px-4">
                         <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${
-                            normRole === 'TI'
-                              ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
-                              : normRole === 'Socio'
+                          className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold ${normRole === 'TI'
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                            : normRole === 'Socio'
                               ? 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
                               : normRole === 'Gerente'
-                              ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                              : normRole === 'Supervisor'
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                              : normRole === 'RH'
-                              ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                              : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
+                                ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                                : normRole === 'Supervisor'
+                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                  : normRole === 'RH'
+                                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                                    : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                            }`}
                         >
                           {getRoleDisplayName(normRole)}
                         </span>
@@ -633,8 +629,8 @@ export function UserPermissionsTable({
                             const rhTeams =
                               Array.isArray(u.assignedTeams) && u.assignedTeams.length > 0
                                 ? u.assignedTeams.map(
-                                    (id) => teams.find((t) => t.id === id || t.name === id)?.name || id
-                                  )
+                                  (id) => teams.find((t) => t.id === id || t.name === id)?.name || id
+                                )
                                 : [];
                             return (
                               <div className="space-y-1">
@@ -700,11 +696,10 @@ export function UserPermissionsTable({
                             type="button"
                             onClick={() => handleQuickTogglePermission(u, 'canCreateTasks')}
                             title={`Crear Tareas: ${perms.canCreateTasks ? 'Habilitado' : 'Deshabilitado'}`}
-                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${
-                              perms.canCreateTasks
-                                ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800'
-                                : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
-                            }`}
+                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${perms.canCreateTasks
+                              ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800'
+                              : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
+                              }`}
                           >
                             Tareas
                           </button>
@@ -714,11 +709,10 @@ export function UserPermissionsTable({
                             type="button"
                             onClick={() => handleQuickTogglePermission(u, 'canAdjustTeamTimes')}
                             title={`Ajustar Tiempos: ${perms.canAdjustTeamTimes ? 'Habilitado' : 'Deshabilitado'}`}
-                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${
-                              perms.canAdjustTeamTimes
-                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800'
-                                : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
-                            }`}
+                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${perms.canAdjustTeamTimes
+                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800'
+                              : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
+                              }`}
                           >
                             Ajustar Horas
                           </button>
@@ -728,11 +722,10 @@ export function UserPermissionsTable({
                             type="button"
                             onClick={() => handleQuickTogglePermission(u, 'canManageClientsAndProjects')}
                             title={`Clientes/Proyectos: ${perms.canManageClientsAndProjects ? 'Habilitado' : 'Deshabilitado'}`}
-                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${
-                              perms.canManageClientsAndProjects
-                                ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
-                                : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
-                            }`}
+                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${perms.canManageClientsAndProjects
+                              ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
+                              : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
+                              }`}
                           >
                             Proyectos
                           </button>
@@ -742,11 +735,10 @@ export function UserPermissionsTable({
                             type="button"
                             onClick={() => handleQuickTogglePermission(u, 'canExportReports')}
                             title={`Descargar Informes: ${perms.canExportReports ? 'Habilitado' : 'Deshabilitado'}`}
-                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${
-                              perms.canExportReports
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
-                                : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
-                            }`}
+                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${perms.canExportReports
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800'
+                              : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
+                              }`}
                           >
                             Informes
                           </button>
@@ -756,11 +748,10 @@ export function UserPermissionsTable({
                             type="button"
                             onClick={() => handleQuickTogglePermission(u, 'canInviteUsers')}
                             title={`Invitar Usuarios: ${perms.canInviteUsers ? 'Habilitado' : 'Deshabilitado'}`}
-                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${
-                              perms.canInviteUsers
-                                ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800'
-                                : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
-                            }`}
+                            className={`px-2 py-1 rounded text-[10px] font-semibold border transition cursor-pointer ${perms.canInviteUsers
+                              ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800'
+                              : 'bg-slate-100 text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700'
+                              }`}
                           >
                             Invitar
                           </button>
@@ -800,16 +791,14 @@ export function UserPermissionsTable({
                             <button
                               type="button"
                               onClick={() => handleToggleRevoke(u)}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${
-                                isRevoked
-                                  ? 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-800'
-                                  : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                              }`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${isRevoked
+                                ? 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 border border-red-200 dark:border-red-800'
+                                : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                                }`}
                             >
                               <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  isRevoked ? 'bg-red-500' : 'bg-emerald-500'
-                                }`}
+                                className={`w-1.5 h-1.5 rounded-full ${isRevoked ? 'bg-red-500' : 'bg-emerald-500'
+                                  }`}
                               />
                               {isRevoked ? 'Suspendido' : 'Activo'}
                             </button>
@@ -950,11 +939,10 @@ export function UserPermissionsTable({
                             key={team}
                             type="button"
                             onClick={() => handleToggleAssignedTeam(team)}
-                            className={`flex items-center justify-between p-2 rounded-lg text-xs font-medium border transition cursor-pointer text-left ${
-                              isSelected
-                                ? 'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-900/40 dark:text-rose-200 dark:border-rose-700'
-                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800'
-                            }`}
+                            className={`flex items-center justify-between p-2 rounded-lg text-xs font-medium border transition cursor-pointer text-left ${isSelected
+                              ? 'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-900/40 dark:text-rose-200 dark:border-rose-700'
+                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800'
+                              }`}
                           >
                             <span>{team}</span>
                             {isSelected && <Check className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />}

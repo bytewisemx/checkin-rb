@@ -323,13 +323,13 @@ export function CheckinPanel() {
         useCheckinStore.setState((prev) =>
           prev.user
             ? {
-                user: {
-                  ...prev.user,
-                  faceDescriptor: descriptorDb,
-                  biometrics: buildBiometricVectorRecord(descriptorDb),
-                  isBiometricsEnrolled: true,
-                },
-              }
+              user: {
+                ...prev.user,
+                faceDescriptor: descriptorDb,
+                biometrics: buildBiometricVectorRecord(descriptorDb),
+                isBiometricsEnrolled: true,
+              },
+            }
             : prev
         );
       }
