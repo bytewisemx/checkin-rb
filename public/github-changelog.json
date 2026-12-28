@@ -1,9 +1,33 @@
 {
-  "generatedAt": "2026-12-28T19:34:15.839Z",
+  "generatedAt": "2026-12-28T23:33:20.923Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 249,
+  "total": 250,
   "commits": [
+    {
+      "hash": "e6b6d49",
+      "fullHash": "e6b6d4942cd0a133098dd6ddb2c4c2c78f08b9a1",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-28T17:32:26-06:00",
+      "message": "feat(ti): refactorizar Consola TI al estilo Studio Board y soporte multi-equipo",
+      "body": "- Reorganizar botones en menu Acciones TI y pestanas planas limpias\n- Eliminar columna de switches directos y moverlos dentro del drawer Permisos RBAC con confirmacion\n- Agregar CrearEquipoModal y gestion multi-equipo en UserPermissionsTable, teamService y RHDashboard",
+      "filesChanged": [
+        "public/github-changelog.json             |  422 ++++++++-",
+        "public/system-evolution-history.json     |  489 +++++++++-",
+        "src/features/rh/RHDashboard.tsx          |   47 +-",
+        "src/features/ti/CrearEquipoModal.tsx     |  408 ++++++++",
+        "src/features/ti/TIDashboard.tsx          | 1320 +++++++++++---------------",
+        "src/features/ti/UserPermissionsTable.tsx | 1493 ++++++++++++++++--------------",
+        "src/services/teamService.ts              |    3 +",
+        "src/services/userService.ts              |   10 +-",
+        "src/store/useCheckinStore.ts             |    4 +",
+        "src/store/useTeamStore.ts                |   10 +-"
+      ],
+      "statSummary": "10 files changed, 2689 insertions(+), 1517 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/e6b6d4942cd0a133098dd6ddb2c4c2c78f08b9a1"
+    },
     {
       "hash": "4c2cd52",
       "fullHash": "4c2cd528081c4ba5218ea29406566bcdff21859b",
