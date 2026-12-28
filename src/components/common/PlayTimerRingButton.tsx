@@ -1,9 +1,17 @@
 import React from 'react';
 
 export interface PlayTimerRingButtonProps {
-  elapsedSeconds: number;
-  isRunning: boolean;
-  onToggle: (e?: React.MouseEvent<HTMLButtonElement>) => void;
+  tiempoTranscurridoSegundos?: number;
+  estaCorriendo?: boolean;
+  alAlternar?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
+  horasMaximas?: number;
+  tamano?: number;
+  deshabilitado?: boolean;
+  etiquetaAccesible?: string;
+  // Compatibilidad con llamadas existentes
+  elapsedSeconds?: number;
+  isRunning?: boolean;
+  onToggle?: (e?: React.MouseEvent<HTMLButtonElement>) => void;
   maxHours?: number;
   size?: number;
   disabled?: boolean;
@@ -11,14 +19,21 @@ export interface PlayTimerRingButtonProps {
   ariaLabel?: string;
 }
 
-function formatSecondsHHMM(totalSec: number): string {
-  const safe = Math.max(0, Math.floor(totalSec || 0));
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m`;
+function formatearSegundosHHMM(totalSegundos: number): string {
+  const seguro = Math.max(0, Math.floor(totalSegundos || 0));
+  const horas = Math.floor(seguro / 3600);
+  const minutos = Math.floor((seguro % 3600) / 60);
+  return `${String(horas).padStart(2, '0')}h ${String(minutos).padStart(2, '0')}m`;
 }
 
 export function PlayTimerRingButton({
+  tiempoTranscurridoSegundos,
+  estaCorriendo,
+  alAlternar,
+  horasMaximas,
+  tamano,
+  deshabilitado,
+  etiquetaAccesible,
   elapsedSeconds,
   isRunning,
   onToggle,
@@ -28,33 +43,49 @@ export function PlayTimerRingButton({
   className = '',
   ariaLabel,
 }: PlayTimerRingButtonProps) {
-  const MAX_SECONDS = Math.max(1, maxHours * 3600);
-  const safeElapsed = Math.max(0, elapsedSeconds || 0);
-  const progress = Math.min(1, Math.max(0, safeElapsed / MAX_SECONDS));
-  const pct = Math.round(progress * 100);
+  const segundosEfectivos = tiempoTranscurridoSegundos ?? elapsedSeconds ?? 0;
+  const corriendoEfectivo = estaCorriendo ?? isRunning ?? false;
+  const manejarAlternar = alAlternar ?? onToggle;
+  const horasMeta = horasMaximas ?? maxHours;
+  const tamanoPx = tamano ?? size;
+  const estaDeshabilitado = deshabilitado ?? disabled;
+  const etiqueta = etiquetaAccesible ?? ariaLabel;
 
-  const radius = 20;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - progress);
+  const MAX_SEGUNDOS = Math.max(1, horasMeta * 3600);
+  const seguroTranscurrido = Math.max(0, segundosEfectivos || 0);
+  const progreso = Math.min(1, Math.max(0, seguroTranscurrido / MAX_SEGUNDOS));
+  const porcentaje = Math.round(progreso * 100);
+
+  const radio = 20;
+  const circunferencia = 2 * Math.PI * radio;
+  const desplazamientoTrazo = circunferencia * (1 - progreso);
 
   // Color del anillo de progreso: 0-79% azul, 80-99% ámbar, 100% verde esmeralda
-  const ringColor =
-    pct >= 100 ? '#10b981' : pct >= 80 ? '#f59e0b' : '#3b82f6';
+  const colorAnillo =
+    porcentaje >= 100 ? '#10b981' : porcentaje >= 80 ? '#f59e0b' : '#3b82f6';
 
-  const currentFormatted = formatSecondsHHMM(safeElapsed);
-  const maxFormatted = `${String(maxHours).padStart(2, '0')}h 00m`;
-  const tooltipText = `${currentFormatted} / ${maxFormatted} (${pct}%) — ${
-    isRunning ? 'Clic para pausar' : 'Clic para iniciar'
+  const tiempoActualFormateado = formatearSegundosHHMM(seguroTranscurrido);
+  const metaFormateada = `${String(horasMeta).padStart(2, '0')}h 00m`;
+  const textoTooltip = `${tiempoActualFormateado} / ${metaFormateada} (${porcentaje}%) — ${
+    corriendoEfectivo ? 'Clic para pausar' : 'Clic para iniciar'
   }`;
+
+  // Mantener alias locales claros para el JSX SVG
+  const radius = radio;
+  const circumference = circunferencia;
+  const strokeDashoffset = desplazamientoTrazo;
+  const ringColor = colorAnillo;
+  const progress = progreso;
+  const isRunningResolved = corriendoEfectivo;
 
   return (
     <button
       type="button"
-      disabled={disabled}
-      onClick={(e) => onToggle(e)}
-      title={tooltipText}
-      aria-label={ariaLabel || tooltipText}
-      style={{ width: size, height: size }}
+      disabled={estaDeshabilitado}
+      onClick={(e) => manejarAlternar?.(e)}
+      title={textoTooltip}
+      aria-label={etiqueta || textoTooltip}
+      style={{ width: tamanoPx, height: tamanoPx }}
       className={`group relative inline-flex items-center justify-center shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-transform active:scale-95 ${className}`}
     >
       <svg
@@ -73,7 +104,7 @@ export function PlayTimerRingButton({
             strokeWidth="2.5"
             className="dark:stroke-slate-700"
           />
-          {isRunning ? (
+          {isRunningResolved ? (
             <g stroke="#cbd5e1" strokeWidth="2.5" strokeLinecap="round" className="dark:stroke-slate-700">
               <line x1="20" y1="16.5" x2="20" y2="31.5" />
               <line x1="28" y1="16.5" x2="28" y2="31.5" />
@@ -91,7 +122,7 @@ export function PlayTimerRingButton({
         </g>
 
         {/* Anillo exterior punteado con rotación continua lenta mientras corre */}
-        {isRunning && (
+        {isRunningResolved && (
           <circle
             cx="24"
             cy="24"
@@ -112,10 +143,10 @@ export function PlayTimerRingButton({
           cy="24"
           r={radius}
           fill="none"
-          stroke={isRunning ? '#1d4ed8' : '#1e293b'}
+          stroke={isRunningResolved ? '#1d4ed8' : '#1e293b'}
           strokeWidth="2.5"
           className={
-            isRunning
+            isRunningResolved
               ? 'transition-colors duration-300'
               : 'dark:stroke-slate-300 transition-colors duration-300'
           }
@@ -141,12 +172,12 @@ export function PlayTimerRingButton({
         {/* Icono central con transición de giro suave al activar/pausar */}
         <g
           style={{
-            transform: isRunning ? 'rotate(180deg)' : 'rotate(0deg)',
+            transform: isRunningResolved ? 'rotate(180deg)' : 'rotate(0deg)',
             transformOrigin: '24px 24px',
           }}
           className="transition-transform duration-300 ease-out"
         >
-          {isRunning ? (
+          {isRunningResolved ? (
             <g
               stroke="#1d4ed8"
               strokeWidth="2.5"

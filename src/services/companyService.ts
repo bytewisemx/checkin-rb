@@ -27,6 +27,10 @@ import {
   trackFirestoreWrite,
   unregisterActiveListener,
 } from './firestoreTelemetry';
+import {
+  normalizarEmpresa,
+  normalizarTarea,
+} from '../utils/normalizadorModelos';
 import type { TaskNode } from '../types/rayoner';
 
 export interface CompanyDocument {
@@ -382,28 +386,29 @@ export async function saveCompanyToFirestore(company: {
 }
 
 function mapDocToCompany(docId: string, d: Record<string, any>): CompanyDocument {
+  const emp = normalizarEmpresa({ id: docId, ...d });
   return {
-    id: d.id || docId,
-    name: String(d.name || 'Sin nombre'),
-    commercialName: String(d.commercialName || ''),
-    code: String(d.code || docId),
-    logoUrl: String(d.logoUrl || ''),
-    taxId: String(d.taxId || ''),
-    taxRegime: String(d.taxRegime || ''),
-    industry: String(d.industry || ''),
-    fiscalAddress: String(d.fiscalAddress || ''),
-    contactName: String(d.contactName || ''),
-    contactRole: String(d.contactRole || ''),
-    contactEmail: String(d.contactEmail || ''),
-    contactPhone: String(d.contactPhone || ''),
-    startDate: String(d.startDate || ''),
-    renewalDate: String(d.renewalDate || ''),
-    notes: String(d.notes || ''),
-    status: d.status === 'inactive' ? 'inactive' : 'active',
-    createdBy: String(d.createdBy || ''),
+    id: emp.id || docId,
+    name: emp.nombre || 'Sin nombre',
+    commercialName: emp.nombreComercial,
+    code: emp.clave || docId,
+    logoUrl: emp.logoUrl,
+    taxId: emp.rfc,
+    taxRegime: emp.regimenFiscal,
+    industry: emp.sector,
+    fiscalAddress: emp.domicilioFiscal,
+    contactName: emp.nombreContacto,
+    contactRole: emp.cargoContacto,
+    contactEmail: emp.correoContacto,
+    contactPhone: emp.telefonoContacto,
+    startDate: emp.fechaInicio,
+    renewalDate: emp.fechaVigencia,
+    notes: emp.notas,
+    status: emp.estatus === 'inactivo' ? 'inactive' : 'active',
+    createdBy: String(emp.creadoPor || ''),
     createdByRole: String(d.createdByRole || ''),
-    createdAt: d.createdAt,
-    updatedAt: d.updatedAt ? String(d.updatedAt) : undefined,
+    createdAt: d.createdAt ?? d.fechaCreacion,
+    updatedAt: emp.fechaActualizacion,
   };
 }
 
@@ -467,25 +472,26 @@ export function subscribeCompaniesFromFirestore(
 }
 
 function mapDocToTaskNode(docId: string, d: Record<string, any>): TaskNode {
+  const tarea = normalizarTarea({ id: docId, ...d });
   const plannedMin =
     typeof d.plannedMinutes === 'number'
       ? Math.round(d.plannedMinutes)
-      : Math.round((Number(d.plannedHours) || 0) * 60);
+      : tarea.minutosPlaneados;
   const loggedMin =
     typeof d.loggedMinutes === 'number'
       ? Math.max(0, Math.round(d.loggedMinutes))
-      : 0;
-  const title = String(d.title || d.name || 'Tarea');
+      : tarea.tiempoInvertidoMinutos;
+  const title = tarea.titulo || 'Tarea';
   const unifiedAssigneeId = String(
-    d.assignedToId ||
+    tarea.idResponsable ||
       d.assignedTo ||
-      d.assigned_to ||
       (Array.isArray(d.assignedToIds) ? d.assignedToIds[0] : '') ||
       ''
   );
   const assignedToIds = Array.from(
     new Set(
       [
+        ...tarea.idsParticipantes,
         ...(Array.isArray(d.assignedToIds) ? d.assignedToIds : []),
         unifiedAssigneeId,
       ]
@@ -496,48 +502,66 @@ function mapDocToTaskNode(docId: string, d: Record<string, any>): TaskNode {
   const teamIds = Array.from(
     new Set(
       [
-        ...(Array.isArray(d.teamIds) ? d.teamIds : []),
-        typeof d.teamId === 'string' ? d.teamId : '',
+        ...tarea.idsEquipos,
+        typeof tarea.idEquipo === 'string' ? tarea.idEquipo : '',
       ]
         .map((v) => String(v || '').trim())
         .filter(Boolean)
     )
   );
 
+  const estatusCompat: TaskNode['status'] =
+    tarea.estatus === 'finalizada'
+      ? 'completed'
+      : tarea.estatus === 'en_revision'
+        ? 'review'
+        : tarea.estatus === 'en_proceso'
+          ? (d.status === 'in_progress' ? 'in_progress' : 'progress')
+          : 'pending';
+
+  const prioridadCompat: TaskNode['priority'] =
+    tarea.prioridad === 'urgente'
+      ? 'urgent'
+      : tarea.prioridad === 'alta'
+        ? 'high'
+        : tarea.prioridad === 'media'
+          ? 'medium'
+          : 'low';
+
   return {
     id: d.id || docId,
     title,
     name: title,
-    projectId: String(d.projectId || ''),
-    projectName: d.projectName ? String(d.projectName) : undefined,
-    companyId: d.companyId ? String(d.companyId) : undefined,
-    companyName: d.companyName ? String(d.companyName) : undefined,
+    projectId: tarea.idProyecto,
+    projectName: tarea.nombreProyecto,
+    companyId: tarea.idEmpresa,
+    companyName: tarea.nombreEmpresa,
     teamId: teamIds[0] || undefined,
     teamIds,
-    gerenteId: d.gerenteId ? String(d.gerenteId) : undefined,
-    supervisorId: d.supervisorId ? String(d.supervisorId) : undefined,
+    gerenteId: d.gerenteId || d.idGerente ? String(d.gerenteId || d.idGerente) : undefined,
+    supervisorId: d.supervisorId || d.idSupervisor ? String(d.supervisorId || d.idSupervisor) : undefined,
     assigned_to: unifiedAssigneeId,
     assignedToId: unifiedAssigneeId,
     assignedToIds,
     assignedUserIds: assignedToIds,
-    leadUserId: d.leadUserId ? String(d.leadUserId) : undefined,
-    leadUserName: d.leadUserName ? String(d.leadUserName) : undefined,
-    assignedToEmail: d.assignedToEmail ? String(d.assignedToEmail).toLowerCase() : undefined,
-    assignedToName: d.assignedToName ? String(d.assignedToName) : undefined,
-    created_by: String(d.supervisorId || d.created_by || ''),
-    status: d.status || 'pending',
-    priority: d.priority || 'medium',
+    leadUserId: tarea.idEncargado,
+    leadUserName: tarea.nombreEncargado,
+    assignedToEmail: tarea.correoResponsable ? tarea.correoResponsable.toLowerCase() : undefined,
+    assignedToName: tarea.nombreResponsable,
+    created_by: String(d.supervisorId || d.idSupervisor || d.created_by || ''),
+    status: estatusCompat,
+    priority: prioridadCompat,
     plannedHours: Number((plannedMin / 60).toFixed(4)),
     plannedMinutes: plannedMin,
     loggedMinutes: loggedMin,
-    dueDate: d.dueDate ? String(d.dueDate) : undefined,
+    dueDate: tarea.fechaVencimiento,
     locationMode: d.locationMode === 'client_site' ? 'client_site' : 'office',
     locationAddress: d.locationAddress ? String(d.locationAddress) : undefined,
     locationRadiusMeters:
       typeof d.locationRadiusMeters === 'number' ? Math.round(d.locationRadiusMeters) : 150,
     isBillable: d.isBillable !== false,
     isActive: d.isActive !== false,
-    isApplicable: d.isApplicable !== false,
+    isApplicable: tarea.esAplicable,
     description: d.description ? String(d.description) : undefined,
     supervisorReviewNote: d.supervisorReviewNote ? String(d.supervisorReviewNote) : undefined,
     notes: Array.isArray(d.notes)
@@ -555,7 +579,7 @@ function mapDocToTaskNode(docId: string, d: Record<string, any>): TaskNode {
       : [],
     created_at: d.createdAt ? String(d.createdAt) : undefined,
     completed_at: d.completedAt ? String(d.completedAt) : null,
-    isExtraordinary: Boolean(d.isExtraordinary),
+    isExtraordinary: tarea.esExtraordinaria,
     extraordinaryCategory: d.extraordinaryCategory ? String(d.extraordinaryCategory) : undefined,
     activityNumber: typeof d.activityNumber === 'number' ? d.activityNumber : undefined,
     rubro: d.rubro ? String(d.rubro) : undefined,
@@ -573,10 +597,10 @@ function mapDocToTaskNode(docId: string, d: Record<string, any>): TaskNode {
     reviewNotes: d.reviewNotes ? String(d.reviewNotes) : undefined,
     progress: typeof d.progress === 'number' ? d.progress : undefined,
     actualHours: typeof d.actualHours === 'number' ? d.actualHours : undefined,
-    hoursByUser: typeof d.hoursByUser === 'object' && d.hoursByUser !== null ? d.hoursByUser : undefined,
-    totalActualHours: typeof d.totalActualHours === 'number' ? d.totalActualHours : undefined,
+    hoursByUser: Object.keys(tarea.horasPorUsuario).length > 0 ? tarea.horasPorUsuario : undefined,
+    totalActualHours: typeof d.totalActualHours === 'number' || typeof d.horasEjercidas === 'number' ? tarea.horasEjercidas : undefined,
     comments: d.comments ? String(d.comments) : undefined,
-    isManuallyModified: Boolean(d.isManuallyModified),
+    isManuallyModified: tarea.modificadoManualmente,
     manualAdjustment: typeof d.manualAdjustment === 'object' && d.manualAdjustment !== null ? d.manualAdjustment : undefined,
     handoverHistory: Array.isArray(d.handoverHistory) ? d.handoverHistory : undefined,
   };

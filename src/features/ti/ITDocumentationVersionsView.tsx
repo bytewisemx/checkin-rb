@@ -39,10 +39,11 @@ import {
 } from './itUserManualsContent';
 import {
   RichWikiText,
-  FirestoreDictionaryList,
+  DiccionarioEquivalenciasWiki,
   ArchitectureFlowSvg,
   FirestoreRelationsSvg,
 } from './WikiRenderers';
+import { DICCIONARIO_EQUIVALENCIAS } from '../../utils/diccionarioAtributos';
 
 type MainDocTab = 'full_history' | 'technical_manual' | 'role_manuals';
 type HistorySubMode = 'evolution' | 'audit_logs';
@@ -412,6 +413,14 @@ export function ITDocumentationVersionsView() {
 
   const filteredTechSections = useMemo(() => {
     const q = techWikiSearch.trim().toLowerCase();
+    const coincideDiccionario =
+      !q ||
+      DICCIONARIO_EQUIVALENCIAS.some((item) =>
+        `${item.modulo} ${item.coleccion} ${item.coleccionEspanol} ${item.atributoEspanol} ${item.llaveFirestore} ${item.etiquetaInterfaz} ${item.descripcion}`
+          .toLowerCase()
+          .includes(q)
+      );
+
     return IT_MANUAL_SECTIONS.filter(
       (sec) => activeManualSectionId === 'all' || sec.id === activeManualSectionId
     )
@@ -423,11 +432,30 @@ export function ITDocumentationVersionsView() {
         });
         return { ...sec, blocks: filteredBlocks };
       })
-      .filter((sec) => !q || sec.blocks.length > 0 || sec.title.toLowerCase().includes(q));
+      .filter(
+        (sec) =>
+          !q ||
+          sec.blocks.length > 0 ||
+          sec.title.toLowerCase().includes(q) ||
+          (sec.id === 'firestore_dictionary' && coincideDiccionario)
+      );
   }, [activeManualSectionId, techWikiSearch]);
 
   const handleExportTechnicalManualMarkdown = () => {
-    const md = generateTechnicalManualMarkdown();
+    const dictLines = [
+      '',
+      '### Tabla de Equivalencias (Español Natural <-> Firestore)',
+      '',
+      '| Módulo | Atributo en Código (Español) | Llave en Firestore | Tipo y Descripción |',
+      '| --- | --- | --- | --- |',
+      ...DICCIONARIO_EQUIVALENCIAS.map(
+        (d) =>
+          `| ${d.modulo} | \`${d.atributoEspanol}\` | \`${d.llaveFirestore}\` | ${d.tipoDato} — ${d.descripcion} |`
+      ),
+      '',
+    ].join('\n');
+
+    const md = `${generateTechnicalManualMarkdown()}\n${dictLines}`;
     downloadTextFile(
       md,
       `Manual_Tecnico_Integral_${new Date().toISOString().slice(0, 10)}.md`,
@@ -1305,7 +1333,16 @@ export function ITDocumentationVersionsView() {
                             </h5>
 
                             {sec.id === 'firestore_dictionary' ? (
-                              <FirestoreDictionaryList items={block.items} />
+                              <div className="space-y-4">
+                                <ul className="space-y-2 text-xs text-slate-600 leading-relaxed list-disc pl-4">
+                                  {block.items.map((item, idx) => (
+                                    <li key={idx}>
+                                      <RichWikiText text={item} />
+                                    </li>
+                                  ))}
+                                </ul>
+                                <DiccionarioEquivalenciasWiki filtro={techWikiSearch} />
+                              </div>
                             ) : (
                               <ul className="space-y-2 text-xs text-slate-600 leading-relaxed list-disc pl-4">
                                 {block.items.map((item, idx) => (
@@ -1316,9 +1353,9 @@ export function ITDocumentationVersionsView() {
                               </ul>
                             )}
 
-                            {/* Bloques de código (solo cuando no es diagrama ASCII ya reemplazado por SVG) */}
+                            {/* Bloques de código claros */}
                             {block.codeSnippet && sec.id !== 'architecture' && (
-                              <pre className="p-3.5 rounded-xl bg-slate-900 text-slate-100 text-[11px] font-mono overflow-x-auto leading-relaxed">
+                              <pre className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 text-[11px] font-mono overflow-x-auto leading-relaxed">
                                 {block.codeSnippet}
                               </pre>
                             )}

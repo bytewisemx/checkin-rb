@@ -1,9 +1,26 @@
 {
-  "generatedAt": "2026-12-24T17:03:21.746Z",
+  "generatedAt": "2026-12-28T18:10:57.664Z",
   "owner": "bytewisemx",
   "repo": "checkin-rb",
-  "total": 225,
+  "total": 226,
   "commits": [
+    {
+      "hash": "aebdcec",
+      "fullHash": "aebdcec4536d55265a8f9c2933d0b9f199405055",
+      "author": "OscarThomason",
+      "authorEmail": "83683164+OscarThomason@users.noreply.github.com",
+      "branch": "main",
+      "date": "2026-12-24T11:09:22-06:00",
+      "message": "fix(ti): mejorar contraste de detalle de archivos y evitar recorte de columna Autor",
+      "body": "",
+      "filesChanged": [
+        "public/github-changelog.json                    | 26 +++++++++-",
+        "public/system-evolution-history.json            | 33 +++++++++++--",
+        "src/features/ti/ITDocumentationVersionsView.tsx | 63 +++++++++++++++++++------"
+      ],
+      "statSummary": "3 files changed, 102 insertions(+), 20 deletions(-)",
+      "url": "https://github.com/bytewisemx/checkin-rb/commit/aebdcec4536d55265a8f9c2933d0b9f199405055"
+    },
     {
       "hash": "d3043b2",
       "fullHash": "d3043b28fd9b64310aba70b9cef48edd28ef3514",

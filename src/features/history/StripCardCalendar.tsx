@@ -142,7 +142,7 @@ export function StripCardCalendar() {
   const formattedMonthTitle = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
 
   return (
-    <div className="w-full max-w-2xl mx-auto bg-white dark:bg-[#121826] rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] p-4 animate-fade-in space-y-3.5 select-none">
+    <div className="w-full animate-fade-in space-y-3.5 select-none">
       {/* 1. Cabecera Minimalista y Sobria */}
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 tracking-tight">
@@ -153,17 +153,17 @@ export function StripCardCalendar() {
           <button
             type="button"
             onClick={handleGoToToday}
-            className="text-xs font-medium text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 px-2.5 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="text-xs font-medium text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 px-2.5 py-1 rounded-md hover:bg-white/80 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             title="Ir al día de hoy"
           >
             Hoy
           </button>
 
-          <div className="flex items-center gap-0.5 bg-slate-50 dark:bg-slate-800/60 rounded-lg p-0.5">
+          <div className="flex items-center gap-0.5 bg-white/70 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 rounded-lg p-0.5">
             <button
               type="button"
               onClick={handlePrevWeek}
-              className="p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               title="Semana anterior"
               aria-label="Semana anterior"
             >
@@ -173,7 +173,7 @@ export function StripCardCalendar() {
               type="button"
               onClick={handleNextWeek}
               disabled={weekOffset === 0}
-              className="p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
+              className="p-1 rounded-md text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition-colors cursor-pointer"
               title="Semana siguiente"
               aria-label="Semana siguiente"
             >
@@ -183,8 +183,8 @@ export function StripCardCalendar() {
         </div>
       </div>
 
-      {/* 2. Tira de 7 Días Completos Centrados (Sin Scroll Horizontal Grueso) */}
-      <div className="grid grid-cols-7 gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
+      {/* 2. Tira de 7 Días Completos Equilibrados sobre el Ancho Completo */}
+      <div className="grid grid-cols-7 gap-2 py-0.5">
         {daysToDisplay.map((dateObj, idx) => {
           const entry = getDayEntry(dateObj);
           const dayName = format(dateObj, 'E', { locale: es }).toUpperCase().slice(0, 3);
@@ -200,10 +200,10 @@ export function StripCardCalendar() {
                 setSelectedDateIso(isoKey);
                 setSelectedDayDetail(entry);
               }}
-              className={`flex flex-col items-center justify-between py-2 px-1 h-20 rounded-xl transition-all duration-150 cursor-pointer ${
+              className={`flex flex-col items-center justify-between py-2.5 px-1 h-20 rounded-xl transition-colors duration-150 cursor-pointer focus:outline-none ${
                 isSelected
-                  ? 'bg-blue-50/70 dark:bg-blue-950/30 border border-blue-500/80 text-blue-700 dark:text-blue-400'
-                  : 'border border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-600 dark:text-slate-300'
+                  ? 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-400/60'
+                  : 'border border-transparent hover:bg-white/70 dark:hover:bg-white/[0.05] text-slate-600 dark:text-slate-300'
               }`}
               title={`Ver detalle del ${dayName} ${dayNumber}`}
             >

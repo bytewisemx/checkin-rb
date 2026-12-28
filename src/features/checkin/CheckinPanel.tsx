@@ -4,6 +4,7 @@ import { useRayonerStore } from '../../store/useRayonerStore';
 import { getEffectiveModules } from '../../services/rbac';
 import {
   MapPin,
+  ScanFace,
   ShieldCheck,
   Lock,
   Clock,
@@ -26,6 +27,8 @@ import { DailyQuoteCard } from '../../components/common/DailyQuoteCard';
 import { useOperationalCatalogSync } from '../../hooks/useLiveTeamTimers';
 import { doesTaskBelongToUser } from '../../services/taskService';
 import { auth } from '../../services/firebase';
+import { findUserInUsersCollection } from '../../services/userService';
+import { buildBiometricVectorRecord } from '../../services/facialBiometrics';
 
 export function CheckinPanel() {
   useOperationalCatalogSync();
@@ -62,10 +65,12 @@ export function CheckinPanel() {
   const hasTasksModule = effectiveModules.tasks;
   const hasCheckInModule = effectiveModules.checkIn;
 
-  const hasEnrolledVector = Boolean(
-    (user?.biometrics?.faceDescriptor && user.biometrics.faceDescriptor.length > 0) ||
-    (user?.faceDescriptor && user.faceDescriptor.length > 0)
-  );
+  const storedVector =
+    (user as any)?.descriptorFacial ||
+    user?.biometrics?.faceDescriptor ||
+    user?.faceDescriptor ||
+    [];
+  const hasEnrolledVector = Array.isArray(storedVector) && storedVector.length === 128;
 
   const [isLocating, setIsLocating] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -77,9 +82,11 @@ export function CheckinPanel() {
 
   const [isEnrollmentModalOpen, setIsEnrollmentModalOpen] = useState(false);
   const [isFacialModalOpen, setIsFacialModalOpen] = useState(false);
+  const [pendingStartAfterEnroll, setPendingStartAfterEnroll] = useState(false);
   const [verifiedBiometrics, setVerifiedBiometrics] = useState<{
     matchScore?: number;
     distance?: number;
+    facialValidationStatus?: 'validada' | 'omitida' | 'pendiente';
   } | null>(null);
 
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
@@ -268,13 +275,15 @@ export function CheckinPanel() {
     );
   }, [tasks, assignments, user, currentMember]);
 
-  // Paso siguiente tras biometría (o directo si está exento de biometría)
-  const proceedAfterBiometrics = (bioData?: { matchScore?: number; distance?: number }) => {
+  // Paso siguiente tras biometría (o directo si está exento / omitido)
+  const proceedAfterBiometrics = (bioData?: {
+    matchScore?: number;
+    distance?: number;
+    facialValidationStatus?: 'validada' | 'omitida' | 'pendiente';
+  }) => {
     if (bioData) {
       setVerifiedBiometrics(bioData);
     }
-    // Si TI deshabilitó el módulo de tareas o si el usuario no tiene tareas asignadas:
-    // Permite iniciar la jornada laboral normalmente en modo Jornada General sin bloquear
     if (!hasTasksModule || userAssignedTasks.length === 0) {
       void handleConfirmStartWithTask(null, bioData);
     } else {
@@ -282,8 +291,8 @@ export function CheckinPanel() {
     }
   };
 
-  // 1. Al presionar el botón de Play: validar módulo Check-in y flag facialCheckIn
-  const handlePlayButtonClick = () => {
+  // 1. Al presionar el botón de Play: leer primero si el usuario ya tiene vector en sesión o Firestore (`users/{uid}`)
+  const handlePlayButtonClick = async () => {
     setErrorMsg('');
 
     if (!hasCheckInModule) {
@@ -292,46 +301,94 @@ export function CheckinPanel() {
     }
 
     if (!requiresFacialBiometrics) {
-      // Exento de biometría (ej. Supervisor por defecto, o exención otorgada por TI)
       proceedAfterBiometrics(undefined);
       return;
     }
 
-    if (!hasEnrolledVector) {
-      addToast(
-        'Captura inicial obligatoria: registra tu vector facial antes de marcar asistencia.',
-        'info'
-      );
-      setIsEnrollmentModalOpen(true);
-    } else {
+    let vectorDisponible = hasEnrolledVector;
+
+    // Respaldo: leer users/{uid} desde Firestore antes de abrir el registro inicial
+    if (!vectorDisponible && user?.id) {
+      const authUid = auth?.currentUser?.uid;
+      let firestoreRes = await findUserInUsersCollection(user.id, user.email);
+      let rawDoc = firestoreRes?.data as any;
+      let descriptorDb = rawDoc?.descriptorFacial || rawDoc?.faceDescriptor;
+      if ((!Array.isArray(descriptorDb) || descriptorDb.length !== 128) && authUid && authUid !== user.id) {
+        firestoreRes = await findUserInUsersCollection(authUid, user.email);
+        rawDoc = firestoreRes?.data as any;
+        descriptorDb = rawDoc?.descriptorFacial || rawDoc?.faceDescriptor;
+      }
+      if (Array.isArray(descriptorDb) && descriptorDb.length === 128) {
+        vectorDisponible = true;
+        useCheckinStore.setState((prev) =>
+          prev.user
+            ? {
+                user: {
+                  ...prev.user,
+                  faceDescriptor: descriptorDb,
+                  biometrics: buildBiometricVectorRecord(descriptorDb),
+                  isBiometricsEnrolled: true,
+                },
+              }
+            : prev
+        );
+      }
+    }
+
+    if (vectorDisponible) {
+      // Ya existen parámetros guardados: abrir directamente la verificación sin calibrar de nuevo
+      setPendingStartAfterEnroll(false);
       setIsFacialModalOpen(true);
+    } else {
+      // Primera vez sin vector en Firestore: registrar en 1 solo paso y disparar Check-in al guardar
+      setPendingStartAfterEnroll(true);
+      setIsEnrollmentModalOpen(true);
     }
   };
 
-  // 2. Al completar enrolamiento biométrico vectorial
+  // 2. Al completar el registro facial en 1 paso: NO volver a pedir segunda verificación
   const handleEnrollmentComplete = () => {
     setIsEnrollmentModalOpen(false);
-    addToast('Vector facial calibrado. Iniciando verificación de asistencia...', 'success');
-    setIsFacialModalOpen(true);
+    const shouldStartNow = pendingStartAfterEnroll;
+    setPendingStartAfterEnroll(false);
+    if (shouldStartNow) {
+      proceedAfterBiometrics({
+        matchScore: 100,
+        distance: 0,
+        facialValidationStatus: 'validada',
+      });
+    }
   };
 
-  // 3. Al completar verificación facial vectorial en vivo (sin fotos base64)
+  // 3. Al completar verificación facial en vivo
   const handleFacialVerificationSuccess = (matchScore: number, distance: number) => {
     setIsFacialModalOpen(false);
-    proceedAfterBiometrics({ matchScore, distance });
+    proceedAfterBiometrics({
+      matchScore,
+      distance,
+      facialValidationStatus: 'validada',
+    });
   };
 
-  // 4. Contingencia técnica autorizada
+  // 4. Omitir verificación biométrica de forma discreta sin bloquear Check-in
   const handleFacialBypassContingency = () => {
     setIsFacialModalOpen(false);
-    addToast('Contingencia técnica registrada para este check-in', 'info');
-    proceedAfterBiometrics({ matchScore: 100 });
+    setIsEnrollmentModalOpen(false);
+    setPendingStartAfterEnroll(false);
+    proceedAfterBiometrics({
+      matchScore: 0,
+      facialValidationStatus: 'omitida',
+    });
   };
 
   // 5. Confirmar inicio de jornada (matutino / primer arranque de check-in)
   const handleConfirmStartWithTask = async (
     selectedTaskId: string | null,
-    explicitBio?: { matchScore?: number; distance?: number }
+    explicitBio?: {
+      matchScore?: number;
+      distance?: number;
+      facialValidationStatus?: 'validada' | 'omitida' | 'pendiente';
+    }
   ) => {
     setIsStartTaskModalOpen(false);
     setIsLocating(true);
@@ -354,7 +411,15 @@ export function CheckinPanel() {
         }
       }
 
-      await startCheckin(lat, lng, address, bio?.matchScore, bio?.distance, initialTaskData);
+      await startCheckin(
+        lat,
+        lng,
+        address,
+        bio?.matchScore,
+        bio?.distance,
+        initialTaskData,
+        bio?.facialValidationStatus
+      );
       setVerifiedBiometrics(null);
       setIsLocating(false);
 
@@ -510,87 +575,78 @@ export function CheckinPanel() {
   }
 
   const isShiftActive = Boolean(activeCheckin && activeCheckin.status !== 'completed');
-
-  const statusPill = requiresFacialBiometrics
-    ? hasEnrolledVector
-      ? {
-          label: isShiftActive ? 'Turno activo · Biometría lista' : 'Biometría lista',
-          cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
-        }
-      : {
-          label: 'Biometría pendiente',
-          cls: 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400',
-        }
-    : isShiftActive
-      ? {
-          label: 'Turno activo',
-          cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
-        }
-      : {
-          label: isOffline ? 'Sin conexión' : 'En espera',
-          cls: isOffline
-            ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
-            : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
-        };
+  const biometriaPendiente = requiresFacialBiometrics && !hasEnrolledVector;
 
   return (
-    <div className="w-full flex flex-col font-sans antialiased pb-10 space-y-5">
-      {errorMsg && (
-        <div className="w-full max-w-2xl mx-auto text-rose-600 bg-rose-50 border border-rose-200/70 rounded-xl px-4 py-2.5 text-xs font-medium text-center">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* 1. Alerta Destacada: Jornada Anterior sin Cierre Detectada */}
-      {hasPendingRegularization && (
-        <div className="w-full max-w-2xl mx-auto p-5 rounded-2xl bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 shadow-xs space-y-3 animate-fade-in">
-          <div className="space-y-1">
-            <h3 className="text-sm font-semibold text-blue-950 dark:text-blue-100">
-              Jornada anterior sin cierre detectada ({formattedPendingDate})
-            </h3>
-            <p className="text-xs text-blue-900/80 dark:text-blue-200/80 leading-relaxed">
-              Tu cronómetro se detuvo automáticamente a las 23:59 hrs.{' '}
-              <strong className="text-blue-950 dark:text-white font-semibold">
-                Define tu hora de salida real
-              </strong>{' '}
-              para contabilizar correctamente tu jornada y el tiempo de tus tareas antes de iniciar hoy.
-            </p>
-          </div>
-
-          <div className="flex items-center justify-end">
+    <div className="w-full max-w-5xl mx-auto px-6 py-8 flex flex-col justify-between min-h-[calc(100vh-140px)] font-sans antialiased">
+      {/* Área superior fluida sobre el lienzo #F4F6FA */}
+      <div className="flex-1 flex flex-col items-center justify-center relative">
+        {/* Esquina superior derecha: Biometría como solo icono circular minimalista */}
+        <div className="w-full flex items-center justify-end mb-2">
+          {biometriaPendiente ? (
             <button
               type="button"
-              onClick={() => setIsRegularizationModalOpen(true)}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+              onClick={() => {
+                setPendingStartAfterEnroll(false);
+                setIsEnrollmentModalOpen(true);
+              }}
+              title="Biometría facial pendiente — Clic para registrar"
+              aria-label="Biometría facial pendiente — Clic para registrar"
+              className="p-2 rounded-full hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors cursor-pointer"
             >
-              Regularizar Hora de Salida
+              <ScanFace className="w-5 h-5 text-amber-500" />
             </button>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Bloque Central del Centro de Asistencia (Tarjeta Blanca Flotante con Barra de 3px) */}
-      <div className="w-full max-w-2xl mx-auto bg-white dark:bg-[#121826] rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden">
-        {/* Acento superior de 3px */}
-        <div
-          className={`h-[3px] w-full bg-gradient-to-r ${
-            isShiftActive ? 'from-emerald-400 to-teal-400' : 'from-blue-500 to-indigo-400'
-          }`}
-        />
-
-        <div className="p-8 flex flex-col items-center relative">
-          {/* Pill de estado integrado en esquina superior derecha */}
-          <div className="w-full flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Centro de Asistencia
-            </span>
+          ) : (
             <span
-              className={`text-[11px] font-medium px-2.5 py-1 rounded-full ${statusPill.cls}`}
+              title={
+                isOffline
+                  ? 'Biometría facial validada · Sin conexión'
+                  : 'Biometría facial validada'
+              }
+              aria-label="Biometría facial validada"
+              className="p-2 rounded-full inline-flex items-center justify-center"
             >
-              {statusPill.label}
+              <ScanFace className="w-5 h-5 text-emerald-500" />
             </span>
-          </div>
+          )}
+        </div>
 
+        {errorMsg && (
+          <div className="w-full max-w-2xl mx-auto mb-4 text-rose-600 bg-rose-50 border border-rose-200/70 rounded-xl px-4 py-2.5 text-xs font-medium text-center">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* Alerta Destacada: Jornada Anterior sin Cierre Detectada */}
+        {hasPendingRegularization && (
+          <div className="w-full max-w-2xl mx-auto mb-6 p-5 rounded-xl bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-3 animate-fade-in">
+            <div className="space-y-1">
+              <h3 className="text-sm font-semibold text-blue-950 dark:text-blue-100">
+                Jornada anterior sin cierre detectada ({formattedPendingDate})
+              </h3>
+              <p className="text-xs text-blue-900/80 dark:text-blue-200/80 leading-relaxed">
+                Tu cronómetro se detuvo automáticamente a las 23:59 hrs.{' '}
+                <strong className="text-blue-950 dark:text-white font-semibold">
+                  Define tu hora de salida real
+                </strong>{' '}
+                para contabilizar correctamente tu jornada y el tiempo de tus tareas antes de iniciar hoy.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setIsRegularizationModalOpen(true)}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs rounded-lg shadow-xs transition-colors cursor-pointer"
+              >
+                Regularizar Hora de Salida
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Centro de Asistencia libre sobre el lienzo */}
+        <div className="w-full flex flex-col items-center justify-center py-4">
           <TactileShiftTimer
             isActive={isShiftActive}
             isPaused={isCurrentlyPaused}
@@ -632,28 +688,29 @@ export function CheckinPanel() {
                 <span>{activeCheckin?.address ? activeCheckin.address : 'Ubicación Registrada'}</span>
               </div>
 
-              {activeCheckin?.biometricMatchScore != null && (
+              {activeCheckin?.biometricMatchScore != null && activeCheckin.biometricMatchScore > 0 ? (
                 <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 tabular-nums">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>
-                    Vector Validado ({activeCheckin.biometricMatchScore}%
-                    {activeCheckin.biometricDistance != null
-                      ? ` · d=${activeCheckin.biometricDistance}`
-                      : ''}
-                    )
+                    Validación facial ({activeCheckin.biometricMatchScore}%)
                   </span>
                 </div>
-              )}
+              ) : activeCheckin?.biometricMatchScore === 0 ? (
+                <span className="text-slate-400">Validación facial omitida</span>
+              ) : null}
             </div>
           )}
 
-          {/* Cita inspiracional discreta y centrada al pie de la tarjeta */}
+          {/* Cita inspiracional discreta y centrada justo debajo del botón de Play */}
           <DailyQuoteCard variant="minimal" />
         </div>
       </div>
 
-      {/* 3. Historial Reciente en Tira Semanal Minimalista */}
-      <div data-tour="attendance-history-card" className="w-full max-w-2xl mx-auto">
+      {/* Calendario Integrado y Ancho separado únicamente por línea ultrafina */}
+      <div
+        data-tour="attendance-history-card"
+        className="border-t border-slate-200/80 dark:border-slate-800 pt-6 w-full mt-8"
+      >
         <StripCardCalendar />
       </div>
 
@@ -684,8 +741,12 @@ export function CheckinPanel() {
 
       <FacialEnrollmentModal
         isOpen={isEnrollmentModalOpen}
-        onClose={() => setIsEnrollmentModalOpen(false)}
+        onClose={() => {
+          setPendingStartAfterEnroll(false);
+          setIsEnrollmentModalOpen(false);
+        }}
         onEnrollmentComplete={handleEnrollmentComplete}
+        onSkip={handleFacialBypassContingency}
         mode={hasEnrolledVector ? 'recalibrate' : 'initial'}
         endpointTarget="me"
       />
@@ -696,6 +757,7 @@ export function CheckinPanel() {
         onVerificationSuccess={handleFacialVerificationSuccess}
         onOpenReEnrollment={() => {
           setIsFacialModalOpen(false);
+          setPendingStartAfterEnroll(true);
           setIsEnrollmentModalOpen(true);
         }}
         onBypassContingency={handleFacialBypassContingency}

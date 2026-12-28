@@ -981,7 +981,9 @@ export async function finalizeTaskReviewInFirestore(
     reviewStatus: 'lead_reviewed',
     progress: 100,
     reviewedBy: reviewedByObj,
+    revisadoPor: reviewedByObj,
     reviewedAt: nowIso,
+    fechaRevision: nowIso,
     reviewNotes: params.reviewNotes ? params.reviewNotes.trim() : '',
     updatedAt: nowIso,
   };
@@ -993,7 +995,9 @@ export async function finalizeTaskReviewInFirestore(
       progress: 100,
       reviewStatus: 'lead_reviewed',
       reviewedBy: reviewedByObj,
+      revisadoPor: reviewedByObj,
       reviewedAt: nowIso,
+      fechaRevision: nowIso,
       reviewNotes: params.reviewNotes ? params.reviewNotes.trim() : '',
     } as any);
   } catch (stErr) {
@@ -1008,6 +1012,7 @@ export async function finalizeTaskReviewInFirestore(
         {
           ...patch,
           reviewedAt: serverTimestamp(),
+          fechaRevision: serverTimestamp(),
         },
         { merge: true }
       );

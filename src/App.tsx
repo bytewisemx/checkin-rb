@@ -48,7 +48,7 @@ function EmployeeDashboard({ initialTab = 'checkin' }: EmployeeDashboardProps) {
 
   return (
     <main
-      className={`w-full pb-12 animate-fade-in bg-[#F8FAFC] dark:bg-[#090E17] text-slate-900 dark:text-slate-200 ${
+      className={`w-full min-h-screen font-sans antialiased pb-12 animate-fade-in bg-[#F4F6FA] dark:bg-[#0B0F17] text-slate-900 dark:text-slate-200 ${
         resolvedTab === 'projects' ? 'px-0' : 'px-4 lg:px-8'
       }`}
     >
@@ -89,51 +89,45 @@ function EmployeeDashboard({ initialTab = 'checkin' }: EmployeeDashboardProps) {
         </div>
       )}
 
-      {/* Navegación de Pestañas Editorial (Sin Recuadros ni Iconos Decorativos) */}
-      <div className="max-w-7xl mx-auto flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pt-6 mb-6">
+      {/* Navegación de Pestañas Limpia (Sin contorno de foco nativo) */}
+      <div className="max-w-5xl mx-auto flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pt-5 mb-2">
         <div className="flex items-center space-x-8">
           {canAccessCheckIn && (
             <button
               onClick={() => setActiveTab('checkin')}
-              className={`pb-3 text-xs font-heading font-semibold uppercase tracking-wider transition-colors relative cursor-pointer ${
+              className={`pb-2.5 text-xs uppercase tracking-wider transition-colors cursor-pointer focus:outline-none focus-visible:ring-0 ${
                 resolvedTab === 'checkin'
-                  ? 'text-[#0F172A] dark:text-[#F8FAFC]'
-                  : 'text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]'
+                  ? 'text-slate-900 dark:text-slate-100 font-semibold border-b-2 border-blue-500'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-medium border-b-2 border-transparent'
               }`}
             >
               Asistencia Global
-              {resolvedTab === 'checkin' && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1E40AF] dark:bg-[#38BDF8]" />
-              )}
             </button>
           )}
 
           {canAccessTasks && (
             <button
               onClick={() => setActiveTab('projects')}
-              className={`pb-3 text-xs font-heading font-semibold uppercase tracking-wider transition-colors relative cursor-pointer ${
+              className={`pb-2.5 text-xs uppercase tracking-wider transition-colors cursor-pointer focus:outline-none focus-visible:ring-0 ${
                 resolvedTab === 'projects'
-                  ? 'text-[#0F172A] dark:text-[#F8FAFC]'
-                  : 'text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]'
+                  ? 'text-slate-900 dark:text-slate-100 font-semibold border-b-2 border-blue-500'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-medium border-b-2 border-transparent'
               }`}
             >
               Mis Tareas Asignadas
-              {resolvedTab === 'projects' && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#1E40AF] dark:bg-[#38BDF8]" />
-              )}
             </button>
           )}
         </div>
 
         {!canAccessTasks && (
-          <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] pb-3">
+          <span className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8] pb-2.5">
             Modo de Entrada / Salida (Módulo de tareas inactivo)
           </span>
         )}
       </div>
 
       {resolvedTab === 'checkin' ? (
-        <div className="animate-fade-in w-full max-w-7xl mx-auto">
+        <div className="animate-fade-in w-full">
           <CheckinPanel />
         </div>
       ) : canAccessTasks ? (
@@ -449,6 +443,14 @@ export default function App() {
             element={
               <PublicOnlyRoute>
                 <AuthPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/forgot-password"
+            element={
+              <PublicOnlyRoute>
+                <AuthPage initialForgotPasswordOpen />
               </PublicOnlyRoute>
             }
           />

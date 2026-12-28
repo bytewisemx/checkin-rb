@@ -13,6 +13,8 @@ import { SupervisorDashboard } from '../manager/SupervisorDashboard';
 import { ClientsDirectoryView } from '../manager/rayoner/ClientsDirectoryView';
 import { UserPermissionsTable } from './UserPermissionsTable';
 import { ITAccountRequestsView } from './ITAccountRequestsView';
+import { ITPasswordResetRequestsView } from './ITPasswordResetRequestsView';
+import { CrearUsuarioModal } from './CrearUsuarioModal';
 import { SystemDiagnostics } from './SystemDiagnostics';
 import { ITDocumentationVersionsView } from './ITDocumentationVersionsView';
 import { ExecutiveAuditLogView } from '../audit/ExecutiveAuditLogView';
@@ -21,10 +23,14 @@ import { normalizeCorporateDatabase } from '../../services/dataNormalizationServ
 import { resetCleanEnvironment } from '../../services/adminResetService';
 import { syncUsersDirectoryFromFirestore } from '../../services/userService';
 import { subscribePendingAccountRequests, type AccountRequest } from '../../services/accountRequestService';
-import { Send, Loader2, X, RefreshCw, Trash2, AlertTriangle } from 'lucide-react';
+import {
+  suscribirSolicitudesRestablecimiento,
+  type SolicitudRestablecimientoContrasena,
+} from '../../services/passwordResetService';
+import { Send, Loader2, X, RefreshCw, Trash2, AlertTriangle, Plus } from 'lucide-react';
 
 export interface TIDashboardProps {
-  initialTab?: 'account_requests' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics' | 'docs_versions';
+  initialTab?: 'account_requests' | 'password_resets' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics' | 'docs_versions';
 }
 
 export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardProps) {
@@ -54,21 +60,34 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
     normalizeRole(user?.role) === 'TI' ||
     String(user?.role || '').trim().toLowerCase() === 'ti';
 
-  const [activeTab, setActiveTab] = useState<'account_requests' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics' | 'docs_versions'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'account_requests' | 'password_resets' | 'invitations' | 'users_permissions' | 'rbac_matrix' | 'supervisor_view' | 'clients_directory' | 'audit_logs' | 'system_diagnostics' | 'docs_versions'>(initialTab);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [isCreateDirectUserOpen, setIsCreateDirectUserOpen] = useState(false);
   const [accountRequests, setAccountRequests] = useState<AccountRequest[]>([]);
+  const [passwordResetRequests, setPasswordResetRequests] = useState<SolicitudRestablecimientoContrasena[]>([]);
 
-  // Suscripción en tiempo real a solicitudes de cuenta para el contador pill
+  // Suscripción en tiempo real a solicitudes de cuenta y restablecimientos para contadores pill
   useEffect(() => {
-    const unsub = subscribePendingAccountRequests((list) => {
+    const unsubAccounts = subscribePendingAccountRequests((list) => {
       setAccountRequests(list);
     });
-    return () => unsub();
+    const unsubResets = suscribirSolicitudesRestablecimiento((list) => {
+      setPasswordResetRequests(list);
+    });
+    return () => {
+      unsubAccounts();
+      unsubResets();
+    };
   }, []);
 
   const pendingRequestsCount = useMemo(
     () => accountRequests.filter((r) => r.status === 'pending_it').length,
     [accountRequests]
+  );
+
+  const pendingPasswordResetsCount = useMemo(
+    () => passwordResetRequests.filter((r) => r.estatus === 'pendiente_ti').length,
+    [passwordResetRequests]
   );
 
   // Formulario para invitar a nuevos usuarios (filtrado dinámicamente según rol)
@@ -345,10 +364,20 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
       {/* 1. Encabezado y Tabs */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               Consola de Administración TI y Accesos
             </h1>
+            {isStrictTI && (
+              <button
+                type="button"
+                onClick={() => setIsCreateDirectUserOpen(true)}
+                className="px-3 py-1.5 text-xs font-semibold text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Crear Usuario Directo</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleNormalizeDatabase}
@@ -393,6 +422,23 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
                 : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
             }`}>
               {pendingRequestsCount}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('password_resets')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'password_resets'
+                ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-sky-400 font-semibold shadow-xs border border-slate-200/80 dark:border-slate-700/80'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+          >
+            <span>Restablecer Contraseñas</span>
+            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
+              pendingPasswordResetsCount > 0
+                ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+            }`}>
+              {pendingPasswordResetsCount}
             </span>
           </button>
           <button
@@ -521,9 +567,15 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
       {/* PESTAÑA SOLICITUDES DE ALTA Y APROVISIONAMIENTO CON N8N */}
       {activeTab === 'account_requests' && <ITAccountRequestsView />}
 
+      {/* PESTAÑA BANDEJA DE RESTABLECIMIENTO DE CONTRASEÑAS */}
+      {activeTab === 'password_resets' && <ITPasswordResetRequestsView />}
+
       {/* PESTAÑA 0: MATRIZ EJECUTIVA Y TABLA DE PERMISOS */}
       {activeTab === 'users_permissions' && (
-        <UserPermissionsTable onNewUser={() => setIsInviteModalOpen(true)} />
+        <UserPermissionsTable
+          onNewUser={() => setIsInviteModalOpen(true)}
+          onDirectCreateUser={isStrictTI ? () => setIsCreateDirectUserOpen(true) : undefined}
+        />
       )}
 
       {/* PESTAÑA 1: GENERACIÓN DE ENLACES DE INVITACIÓN PARA SUPERVISORES */}
@@ -968,6 +1020,14 @@ export function TIDashboard({ initialTab = 'users_permissions' }: TIDashboardPro
         isOpen={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
       />
+
+      {/* Modal de Creación Directa de Usuario (Exclusivo TI) */}
+      {isStrictTI && (
+        <CrearUsuarioModal
+          isOpen={isCreateDirectUserOpen}
+          onClose={() => setIsCreateDirectUserOpen(false)}
+        />
+      )}
     </div>
   );
 }

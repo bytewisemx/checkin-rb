@@ -594,6 +594,7 @@ export async function findUserInUsersCollection(
             teamName: d.teamName || resolvedTeam,
             teamId: resolvedTeamId,
             assignedTeams: d.assignedTeams || (resolvedTeamId ? [resolvedTeamId] : []),
+            mustChangePassword: Boolean((d as any).debeCambiarContrasena ?? d.mustChangePassword),
             isProfileComplete: d.isProfileComplete !== undefined ? Boolean(d.isProfileComplete) : true,
           },
         };
@@ -638,24 +639,28 @@ export async function findUserInUsersCollection(
 
       // 2.3 Si se encontró por correo, enriquecer y SINCRONIZAR/COPIAR bajo users/{cleanUid}
       if (foundDoc) {
-        const raw = foundDoc.data;
-        const resolvedRole = normalizeRole(raw.role || baseConfig?.role || (cleanEmail.includes('socio') ? 'Socio' : 'Empleado'));
+        const raw = foundDoc.data as any;
+        const resolvedRole = normalizeRole(raw.rol || raw.role || baseConfig?.role || (cleanEmail.includes('socio') ? 'Socio' : 'Empleado'));
         const resolvedTeam = raw.team || raw.teamName || baseConfig?.team || (resolvedRole === 'Socio' ? 'Equipo Prueba' : undefined);
-        const resolvedTeamId = raw.teamId || baseConfig?.teamId || (resolvedRole === 'Socio' ? 'team-prueba-01' : undefined);
-        const cleanName = buildCleanDisplayName(raw.name || baseConfig?.name, raw.lastName || baseConfig?.lastName);
+        const resolvedTeamId = raw.idEquipo || raw.teamId || baseConfig?.teamId || (resolvedRole === 'Socio' ? 'team-prueba-01' : undefined);
+        const cleanName = buildCleanDisplayName(raw.nombre || raw.firstName || raw.name || baseConfig?.name, raw.apellido || raw.lastName || baseConfig?.lastName);
 
         const enrichedProfile: UserProfileDocument = {
           ...raw,
           uid: cleanUid || foundDoc.id,
           email: cleanEmail,
           name: cleanName || raw.name,
+          firstName: raw.firstName || raw.nombre,
+          lastName: raw.lastName || raw.apellido,
           role: resolvedRole,
           team: resolvedTeam,
           teamName: raw.teamName || resolvedTeam,
           teamId: resolvedTeamId,
-          assignedTeams: raw.assignedTeams || (resolvedTeamId ? [resolvedTeamId] : []),
-          status: raw.status || 'active',
-          isActive: raw.isActive !== undefined ? raw.isActive : true,
+          assignedTeams: raw.equiposAsignados || raw.assignedTeams || (resolvedTeamId ? [resolvedTeamId] : []),
+          hourlyCost: typeof raw.costoPorHora === 'number' ? raw.costoPorHora : raw.hourlyCost,
+          mustChangePassword: raw.debeCambiarContrasena ?? raw.mustChangePassword,
+          status: (raw.estatus === 'inactivo' || raw.status === 'inactive') ? 'inactive' : 'active',
+          isActive: raw.isActive !== undefined ? raw.isActive : (raw.estatus !== 'inactivo'),
           isProfileComplete: true,
           updatedAt: new Date().toISOString(),
         };
@@ -968,7 +973,7 @@ export async function processLoginAccess(
       teamName: existingDoc.teamName || existingDoc.team || (resolvedRole === 'Socio' ? 'Equipo Prueba' : 'Sin equipo asignado'),
       teamId: existingDoc.teamId || (resolvedRole === 'Socio' ? 'team-prueba-01' : undefined),
       assignedTeams: existingDoc.assignedTeams || (resolvedRole === 'Socio' ? ['team-prueba-01'] : undefined),
-      mustChangePassword: Boolean(existingDoc.mustChangePassword),
+      mustChangePassword: Boolean((existingDoc as any).debeCambiarContrasena ?? existingDoc.mustChangePassword),
       createdByItUid: existingDoc.createdByItUid,
       isProfileComplete: true,
     };

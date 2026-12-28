@@ -20,7 +20,8 @@ import {
 } from '../services/facialBiometrics';
 import { useRayonerStore } from './useRayonerStore';
 import { doc, setDoc } from 'firebase/firestore';
-import { db, isFirebaseConfigured } from '../services/firebase';
+import { db, auth, isFirebaseConfigured } from '../services/firebase';
+import { updateUserFaceDescriptorInFirestore } from '../services/userService';
 import {
   saveAttendanceCheckInToFirestore,
   saveAttendanceCheckOutToFirestore,
@@ -325,7 +326,8 @@ interface CheckinState {
     address: string,
     matchScore?: number,
     biometricDistance?: number,
-    initialTaskData?: { taskId: string; taskName: string; company?: string } | null
+    initialTaskData?: { taskId: string; taskName: string; company?: string } | null,
+    facialValidationStatus?: 'validada' | 'omitida' | 'pendiente'
   ) => Promise<void>;
   switchActiveTask: (taskData: { taskId: string; taskName: string; company?: string } | null) => void;
   pauseCheckin: () => Promise<void>;
@@ -1971,6 +1973,13 @@ export const useCheckinStore = create<CheckinState>()(
             ? Math.min(0.65, Math.max(0.42, threshold))
             : user.biometricThreshold || DEFAULT_BIOMETRIC_THRESHOLD;
 
+        // Persistir vector de 128 floats directamente en Firestore (`users/{uid}`)
+        await updateUserFaceDescriptorInFirestore(user.id, savedBiometrics.faceDescriptor);
+        const authUid = auth?.currentUser?.uid;
+        if (authUid && authUid !== user.id) {
+          await updateUserFaceDescriptorInFirestore(authUid, savedBiometrics.faceDescriptor);
+        }
+
         const updatedUser: User = {
           ...user,
           faceDescriptor: savedBiometrics.faceDescriptor,
@@ -2006,15 +2015,20 @@ export const useCheckinStore = create<CheckinState>()(
         });
 
         broadcastPermissionsUpdate({ userId: user.id, biometricsUpdated: true });
-        addToast(
-          'Vector biométrico facial guardado (128 floats, 0 imágenes almacenadas).',
-          'success'
-        );
+        addToast('Registro facial guardado correctamente.', 'success');
 
         return savedBiometrics;
       },
 
-      startCheckin: async (lat, lng, address, matchScore, biometricDistance, initialTaskData) => {
+      startCheckin: async (
+        lat,
+        lng,
+        address,
+        matchScore,
+        biometricDistance,
+        initialTaskData,
+        facialValidationStatus
+      ) => {
         const { activeCheckin, user, history, mockEmployeesData, addToast } = get();
         if (!user) return;
 
@@ -2110,16 +2124,20 @@ export const useCheckinStore = create<CheckinState>()(
         });
 
         // Persistir registro limpio en colección `attendance` de Firestore (sin imágenes faciales)
+        const resolvedValidationStatus =
+          facialValidationStatus || (matchScore && matchScore > 0 ? 'validada' : 'pendiente');
+
         void saveAttendanceCheckInToFirestore({
           id: newRecord.id,
           userId: user.id,
           userName: `${user.name} ${user.lastName || ''}`.trim() || user.email,
           teamId: user.teamId || null,
           date: dateIsoStr,
+          validacionFacial: resolvedValidationStatus,
           checkIn: {
             timestamp: new Date(secureTimeMs).toISOString(),
             timestampMs: secureTimeMs,
-            facialMatch: Boolean(matchScore && matchScore > 0),
+            facialMatch: resolvedValidationStatus === 'validada',
             confidenceScore: matchScore ?? 0,
             lat,
             lng,

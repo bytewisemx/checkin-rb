@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useCheckinStore } from '../../store/useCheckinStore';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { 
   loginWithEmail, 
   loginWithGoogle, 
@@ -9,7 +9,8 @@ import {
   isFirebaseConfigured 
 } from '../../services/firebase';
 import { processLoginAccess } from '../../services/userService';
-import { ArrowDown, ChevronUp } from 'lucide-react';
+import { crearSolicitudRestablecimiento } from '../../services/passwordResetService';
+import { ArrowDown, ChevronUp, X, Mail, CheckCircle2, RefreshCw } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './AuthPage.css';
@@ -54,7 +55,11 @@ export const DEMO_PROFILES = [
   },
 ];
 
-export function AuthPage() {
+interface AuthPageProps {
+  initialForgotPasswordOpen?: boolean;
+}
+
+export function AuthPage({ initialForgotPasswordOpen = false }: AuthPageProps = {}) {
   const { login, addToast, isAuthenticated, user } = useCheckinStore();
   const navigate = useNavigate();
 
@@ -73,6 +78,13 @@ export function AuthPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [showDemoProfiles, setShowDemoProfiles] = useState(false);
+
+  // Modal de Recuperar acceso ("¿Olvidaste tu contraseña?")
+  const [isForgotModalOpen, setIsForgotModalOpen] = useState(initialForgotPasswordOpen);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetErrorMsg, setResetErrorMsg] = useState('');
+  const [isSubmittingReset, setIsSubmittingReset] = useState(false);
+  const [resetSubmitted, setResetSubmitted] = useState(false);
 
   const triggerRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
@@ -175,8 +187,8 @@ export function AuthPage() {
     setIsLoading(true);
 
     try {
-      // 1. Cuentas de prueba preconfiguradas o clave de demo (admin123)
-      if (password === 'admin123' || email.toLowerCase().includes('russellbedford.mx')) {
+      // 1. Cuentas de prueba preconfiguradas con clave demo ('admin123')
+      if (password === 'admin123' && email.toLowerCase().includes('russellbedford.mx')) {
         const success = login(email, password);
         if (success) {
           const lower = email.toLowerCase();
@@ -487,9 +499,18 @@ export function AuthPage() {
               </div>
 
               <div className="flex items-center justify-between mb-4">
-                <Link to="/forgot-password" className="text-xs text-[#1E40AF] hover:underline font-medium">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetEmail(email.trim().toLowerCase());
+                    setResetErrorMsg('');
+                    setResetSubmitted(false);
+                    setIsForgotModalOpen(true);
+                  }}
+                  className="text-xs text-[#1E40AF] hover:underline font-medium cursor-pointer"
+                >
                   ¿Olvidaste tu contraseña?
-                </Link>
+                </button>
                 <button type="submit" className="auth-submit-btn !w-auto !py-2 !px-5" disabled={isLoading}>
                   {isLoading ? 'Iniciando...' : 'Iniciar Sesión'}
                 </button>
@@ -585,6 +606,129 @@ export function AuthPage() {
         </div>
 
       </section>
+
+      {/* Modal minimalista Studio Board: Recuperar acceso ("¿Olvidaste tu contraseña?") */}
+      {isForgotModalOpen && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 backdrop-blur-[1px] p-4 font-sans antialiased animate-fade-in">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col">
+            <div className="h-[3px] w-full bg-gradient-to-r from-blue-500 to-indigo-400" />
+
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-[15px] font-semibold text-slate-800">
+                  Recuperar acceso
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Ingresa tu correo corporativo asignado para enviar una solicitud de restablecimiento al área de TI.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsForgotModalOpen(false)}
+                aria-label="Cerrar"
+                className="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 inline-flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {resetSubmitted ? (
+              <div className="p-6 space-y-5">
+                <div className="bg-emerald-50/70 rounded-xl p-4 flex items-start gap-3 text-emerald-900">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <p className="text-xs leading-relaxed font-medium">
+                    Si el correo está registrado, se ha enviado la solicitud al área de TI para restablecer tu contraseña.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsForgotModalOpen(false);
+                    setResetSubmitted(false);
+                  }}
+                  className="w-full py-2.5 px-4 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Volver al inicio de sesión
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setResetErrorMsg('');
+                  setIsSubmittingReset(true);
+                  try {
+                    const res = await crearSolicitudRestablecimiento(resetEmail);
+                    if (!res.success) {
+                      setResetErrorMsg(res.error || 'Ingresa un correo electrónico válido.');
+                      return;
+                    }
+                    setResetSubmitted(true);
+                  } finally {
+                    setIsSubmittingReset(false);
+                  }
+                }}
+                className="p-6 space-y-4"
+              >
+                {resetErrorMsg && (
+                  <div className="bg-rose-50 text-rose-700 border border-rose-200/80 rounded-lg px-3.5 py-2 text-xs font-medium">
+                    {resetErrorMsg}
+                  </div>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="reset-email-input"
+                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  >
+                    Correo corporativo *
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                    <input
+                      id="reset-email-input"
+                      type="email"
+                      required
+                      autoFocus
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      placeholder="usuario@empresa.com"
+                      className="w-full h-9.5 pl-9 pr-3 bg-slate-50/80 border border-slate-200/80 focus:bg-white focus:border-blue-400 focus:outline-none rounded-lg text-xs text-slate-800 placeholder-slate-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row-reverse items-stretch sm:items-center gap-2 pt-2">
+                  <button
+                    type="submit"
+                    disabled={isSubmittingReset}
+                    className="bg-blue-500 hover:bg-blue-600 disabled:opacity-50 text-white rounded-lg text-xs font-semibold px-4 py-2 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    {isSubmittingReset ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>Enviando...</span>
+                      </>
+                    ) : (
+                      <span>Enviar solicitud a TI</span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={isSubmittingReset}
+                    onClick={() => setIsForgotModalOpen(false)}
+                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Volver al inicio de sesión
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

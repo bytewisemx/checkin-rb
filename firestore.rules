@@ -405,5 +405,24 @@ service cloud.firestore {
       allow create: if isAuthenticated() && isGerente();
       allow update, delete: if isAuthenticated() && isTI();
     }
+
+    // =========================================================
+    // 14. password_reset_requests/{requestId} (Solicitudes de Restablecimiento hacia TI)
+    // =========================================================
+    function isValidPasswordResetCreate(data) {
+      return data.keys().hasAll(['correo', 'tipo', 'estatus'])
+        && data.correo is string
+        && data.correo.size() >= 5
+        && data.correo.size() <= 160
+        && data.correo.matches('.*@.*\\..*')
+        && data.tipo == 'restablecimiento_contrasena'
+        && data.estatus == 'pendiente_ti'
+        && (!('atendidoPor' in data) || data.atendidoPor == null);
+    }
+
+    match /password_reset_requests/{requestId} {
+      allow create: if isValidPasswordResetCreate(request.resource.data);
+      allow read, update, delete: if isTI();
+    }
   }
 }

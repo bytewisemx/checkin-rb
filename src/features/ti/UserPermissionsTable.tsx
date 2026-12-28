@@ -27,6 +27,7 @@ import {
 
 export interface UserPermissionsTableProps {
   onNewUser?: () => void;
+  onDirectCreateUser?: () => void;
 }
 
 /**
@@ -167,7 +168,10 @@ export const GRANULAR_PERMISSION_DEFINITIONS: Array<{
   },
 ];
 
-export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
+export function UserPermissionsTable({
+  onNewUser,
+  onDirectCreateUser,
+}: UserPermissionsTableProps) {
   const {
     user: currentAuthUser,
     userPermissionsDirectory,
@@ -517,16 +521,29 @@ export function UserPermissionsTable({ onNewUser }: UserPermissionsTableProps) {
             ))}
           </div>
 
-          {onNewUser && (
-            <button
-              type="button"
-              onClick={onNewUser}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl shadow-xs transition cursor-pointer shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Alta / Invitar Usuario
-            </button>
-          )}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {onDirectCreateUser && (
+              <button
+                type="button"
+                onClick={onDirectCreateUser}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-blue-500 hover:bg-blue-600 rounded-lg shadow-sm transition cursor-pointer shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Crear Usuario Directo</span>
+              </button>
+            )}
+
+            {onNewUser && (
+              <button
+                type="button"
+                onClick={onNewUser}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 rounded-lg transition cursor-pointer shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Invitar Usuario</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

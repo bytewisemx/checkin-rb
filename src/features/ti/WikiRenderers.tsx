@@ -1,4 +1,9 @@
 import React from 'react';
+import {
+  DICCIONARIO_EQUIVALENCIAS,
+  type EntradaDiccionarioAtributo,
+  type TipoDatoNatural,
+} from '../../utils/diccionarioAtributos';
 
 /**
  * Renderiza texto con sintaxis inline (`código` y **negrita**) sin mostrar backticks literales.
@@ -6,7 +11,6 @@ import React from 'react';
 export function RichWikiText({ text }: { text: string }) {
   if (!text) return null;
 
-  // Dividir primero por código inline `...` y luego por negritas **...**
   const segments = text.split(/(`[^`]+`)/g);
 
   return (
@@ -44,164 +48,134 @@ export function RichWikiText({ text }: { text: string }) {
   );
 }
 
-interface ParsedFieldRow {
-  field: string;
-  type: string;
-  description: string;
-}
-
-function inferFieldType(fieldName: string, hint?: string): string {
-  const h = (hint || '').toLowerCase();
-  if (h.includes('boolean')) return 'boolean';
-  if (h.includes('number') || h.includes('cost') || h.includes('minutes') || h.includes('hours') || h.includes('points')) return 'number';
-  if (h.includes('[]') || h.includes('array')) return 'array';
-  if (h.includes('record<') || h.includes('{')) return 'object';
-  if (h.includes('timestamp')) return 'timestamp';
-
-  const f = fieldName.toLowerCase();
-  if (f.endsWith('[]') || f.endsWith('ids') || f === 'pauses' || f === 'notes' || f === 'rubros' || f === 'activities' || f === 'handoverhistory' || f === 'assignedteams') {
-    return 'array';
-  }
-  if (f.startsWith('is') || f.startsWith('has') || f.startsWith('must') || f.startsWith('requires')) {
-    return 'boolean';
-  }
-  if (f.includes('hours') || f.includes('minutes') || f.includes('seconds') || f.includes('cost') || f.includes('score') || f.includes('points') || f.endsWith('ms')) {
-    return 'number';
-  }
-  if (f.endsWith('at') || f === 'date') {
-    return 'timestamp';
-  }
-  if (f === 'modules' || f === 'granularpermissions' || f === 'requestedby' || f === 'checkin' || f === 'checkout' || f === 'hoursbyuser' || f === 'supervisedbymap' || f === 'manualadjustment' || f === 'performedby') {
-    return 'object';
-  }
-  return 'string';
-}
-
-function getTypePillClass(type: string): string {
-  switch (type) {
-    case 'number':
+function obtenerEstiloTipoDato(tipo: TipoDatoNatural): string {
+  switch (tipo) {
+    case 'numero':
       return 'bg-blue-50 text-blue-700';
-    case 'boolean':
+    case 'booleano':
       return 'bg-amber-50 text-amber-700';
-    case 'array':
+    case 'lista':
       return 'bg-indigo-50 text-indigo-700';
-    case 'object':
+    case 'objeto':
       return 'bg-emerald-50 text-emerald-700';
-    case 'timestamp':
+    case 'marcaTiempo':
       return 'bg-rose-50 text-rose-700';
+    case 'texto':
     default:
       return 'bg-slate-100 text-slate-600';
   }
 }
 
 /**
- * Parsea una línea de diccionario tipo "`users/{uid}`: Campos `uid`, `name` (string)..."
- * en una ficha estructurada con tabla Wiki limpia.
+ * Renderiza el Diccionario de Equivalencias y Esquema de Base de Datos (Capítulo 02)
+ * con las 3 columnas solicitadas:
+ * 1. Atributo en Código (Español)
+ * 2. Llave en Firestore (Compatibilidad)
+ * 3. Tipo y Descripción en Lenguaje Natural
  */
-function parseCollectionItem(rawItem: string): {
-  collectionLabel: string;
-  fields: ParsedFieldRow[];
-  rawFallback: string;
-} {
-  const colonIdx = rawItem.indexOf(':');
-  if (colonIdx === -1) {
-    return { collectionLabel: 'Colección', fields: [], rawFallback: rawItem };
-  }
+export function DiccionarioEquivalenciasWiki({ filtro = '' }: { filtro?: string }) {
+  const consulta = filtro.trim().toLowerCase();
 
-  const head = rawItem.slice(0, colonIdx).replace(/`/g, '').trim();
-  const body = rawItem.slice(colonIdx + 1).trim();
-
-  // Extraer tokens entre backticks seguidos opcionalmente por "(...)"
-  const fieldMatches = Array.from(body.matchAll(/`([^`]+)`(?:\s*\(([^)]+)\))?/g));
-  const fields: ParsedFieldRow[] = [];
-  const seen = new Set<string>();
-
-  fieldMatches.forEach((m) => {
-    const token = m[1].trim();
-    const paren = (m[2] || '').trim();
-    // Ignorar valores enum largos o tipos compuestos que no son nombres de campo
-    if (token.includes('|') && !token.includes('{')) return;
-    if (token.startsWith('Record<') || token.startsWith('{')) return;
-    if (seen.has(token)) return;
-    seen.add(token);
-
-    const cleanField = token.replace(/\[\]$/, '');
-    const inferredType = inferFieldType(token, paren);
-    fields.push({
-      field: cleanField,
-      type: inferredType,
-      description: paren || (token.endsWith('[]') ? 'Lista de elementos vinculados' : 'Campo persistido en Firestore'),
-    });
+  const entradasFiltradas = DICCIONARIO_EQUIVALENCIAS.filter((entrada) => {
+    if (!consulta) return true;
+    const texto = `${entrada.modulo} ${entrada.coleccion} ${entrada.coleccionEspanol} ${entrada.atributoEspanol} ${entrada.llaveFirestore} ${entrada.etiquetaInterfaz} ${entrada.descripcion}`.toLowerCase();
+    return texto.includes(consulta);
   });
 
-  return {
-    collectionLabel: head,
-    fields,
-    rawFallback: body,
-  };
-}
+  const grupos = entradasFiltradas.reduce<Record<string, EntradaDiccionarioAtributo[]>>(
+    (acc, item) => {
+      if (!acc[item.modulo]) acc[item.modulo] = [];
+      acc[item.modulo].push(item);
+      return acc;
+    },
+    {}
+  );
 
-export function FirestoreDictionaryList({ items }: { items: string[] }) {
+  const nombresModulos = Object.keys(grupos);
+
+  if (nombresModulos.length === 0) {
+    return (
+      <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 text-center text-xs text-slate-400">
+        No se encontraron atributos en el diccionario para "{filtro}".
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {items.map((item, idx) => {
-        const parsed = parseCollectionItem(item);
+      {nombresModulos.map((modulo) => {
+        const filas = grupos[modulo];
         return (
           <div
-            key={idx}
+            key={modulo}
             className="bg-slate-50/70 border border-slate-200/80 rounded-xl overflow-hidden"
           >
             <div className="px-4 py-2.5 bg-white border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
-              <code className="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                {parsed.collectionLabel}
-              </code>
-              {parsed.fields.length > 0 && (
-                <span className="text-[11px] font-medium text-slate-400 tabular-nums">
-                  {parsed.fields.length} campos documentados
-                </span>
-              )}
+              <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                {modulo}
+              </span>
+              <span className="text-[11px] font-medium text-slate-400 tabular-nums">
+                {filas.length} atributos estandarizados
+              </span>
             </div>
 
-            {parsed.fields.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200/70 text-[10px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50/80">
-                      <th className="py-2 px-4 w-48">Campo</th>
-                      <th className="py-2 px-3 w-28">Tipo de Dato</th>
-                      <th className="py-2 px-4">Descripción / Reglas</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200/60 bg-white">
-                    {parsed.fields.map((f) => (
-                      <tr key={f.field} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="py-2 px-4">
-                          <code className="font-mono text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">
-                            {f.field}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200/70 text-[10px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-50/80">
+                    <th className="py-2.5 px-4 w-56">Atributo en Código (Español)</th>
+                    <th className="py-2.5 px-4 w-52">Llave en Firestore (Compatibilidad)</th>
+                    <th className="py-2.5 px-4">Tipo y Descripción en Lenguaje Natural</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/60 bg-white">
+                  {filas.map((fila) => {
+                    const difiere = fila.atributoEspanol !== fila.llaveFirestore;
+                    return (
+                      <tr
+                        key={`${fila.coleccion}_${fila.atributoEspanol}`}
+                        className="hover:bg-slate-50/60 transition-colors align-top"
+                      >
+                        <td className="py-2.5 px-4">
+                          <code className="font-mono text-[11px] bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-medium">
+                            {fila.atributoEspanol}
                           </code>
+                          <div className="text-[10px] text-slate-400 mt-1">
+                            {fila.etiquetaInterfaz} · {fila.coleccionEspanol}
+                          </div>
                         </td>
-                        <td className="py-2 px-3">
+
+                        <td className="py-2.5 px-4">
+                          {difiere ? (
+                            <div className="space-y-1">
+                              <code className="font-mono text-[11px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">
+                                {fila.llaveFirestore}
+                              </code>
+                              <div className="font-mono text-[10px] text-slate-400">
+                                {fila.coleccion}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">Idéntica</span>
+                          )}
+                        </td>
+
+                        <td className="py-2.5 px-4 text-slate-600 leading-relaxed">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${getTypePillClass(
-                              f.type
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold mr-2 ${obtenerEstiloTipoDato(
+                              fila.tipoDato
                             )}`}
                           >
-                            {f.type}
+                            {fila.tipoDato}
                           </span>
-                        </td>
-                        <td className="py-2 px-4 text-slate-600">
-                          <RichWikiText text={f.description} />
+                          <span>{fila.descripcion}</span>
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="p-4 text-xs text-slate-600 leading-relaxed bg-white">
-                <RichWikiText text={parsed.rawFallback} />
-              </div>
-            )}
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         );
       })}
@@ -210,25 +184,25 @@ export function FirestoreDictionaryList({ items }: { items: string[] }) {
 }
 
 /**
- * Diagrama SVG responsivo de Arquitectura y Flujo de Datos.
+ * Diagrama SVG responsivo de Arquitectura y Flujo de Datos en español natural.
  */
 export function ArchitectureFlowSvg() {
   return (
     <div className="bg-slate-50/70 border border-slate-200/70 rounded-xl p-5 overflow-x-auto space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-700">
-          Diagrama de Arquitectura y Flujo de Datos
+          Diagrama de Arquitectura, Normalización y Flujo de Datos
         </span>
         <span className="text-[11px] text-slate-400">
-          Cliente React 19 ↔ Servicios Cloud
+          Interfaz en Español Natural ↔ Capa de Compatibilidad ↔ Nube
         </span>
       </div>
 
       <svg
-        viewBox="0 0 820 340"
-        className="w-full h-auto min-w-[640px]"
+        viewBox="0 0 840 350"
+        className="w-full h-auto min-w-[660px]"
         role="img"
-        aria-label="Diagrama de Arquitectura y Flujo de Datos"
+        aria-label="Diagrama de Arquitectura, Normalización y Flujo de Datos"
       >
         <defs>
           <marker
@@ -244,141 +218,145 @@ export function ArchitectureFlowSvg() {
           </marker>
         </defs>
 
-        {/* Nodo Central: Frontend SPA */}
-        <g transform="translate(20, 110)">
-          <rect width="210" height="118" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 204 0 Q 210 0 210 6 L 210 6 L 0 6 Z" fill="#3b82f6" />
+        {/* Nodo Central: Cliente SPA */}
+        <g transform="translate(20, 105)">
+          <rect width="225" height="134" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 219 0 Q 225 0 225 6 L 225 6 L 0 6 Z" fill="#3b82f6" />
           <text x="16" y="28" fontSize="12" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
-            Cliente SPA (React 19)
+            Aplicación Web (React 19)
           </text>
-          <text x="16" y="48" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            Vite 8 + TypeScript + Tailwind v4
+          <text x="16" y="47" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            Diseño Studio Board · Tipografía Inter
           </text>
-          <rect x="16" y="62" width="178" height="20" rx="5" fill="#f8fafc" stroke="#e2e8f0" />
-          <text x="24" y="76" fontSize="10" fill="#334155" fontFamily="Inter, sans-serif">
-            Zustand + BroadcastChannel
+          <rect x="14" y="60" width="197" height="20" rx="5" fill="#eff6ff" stroke="#bfdbfe" />
+          <text x="22" y="74" fontSize="10" fill="#1d4ed8" fontFamily="Inter, sans-serif">
+            normalizadorModelos (Español)
           </text>
-          <rect x="16" y="88" width="178" height="20" rx="5" fill="#f8fafc" stroke="#e2e8f0" />
-          <text x="24" y="102" fontSize="10" fill="#334155" fontFamily="Inter, sans-serif">
-            useImmutableTimer (23:59 / 12h)
+          <rect x="14" y="85" width="197" height="20" rx="5" fill="#f8fafc" stroke="#e2e8f0" />
+          <text x="22" y="99" fontSize="10" fill="#334155" fontFamily="Inter, sans-serif">
+            Cronómetro Inmutable (23:59 / 12h)
+          </text>
+          <rect x="14" y="110" width="197" height="18" rx="5" fill="#f8fafc" stroke="#e2e8f0" />
+          <text x="22" y="123" fontSize="9.5" fill="#475569" fontFamily="Inter, sans-serif">
+            Sincronización entre pestañas locales
           </text>
         </g>
 
         {/* Flechas desde Frontend hacia capas */}
-        <line x1="230" y1="130" x2="315" y2="48" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
-        <line x1="230" y1="155" x2="315" y2="128" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
-        <line x1="230" y1="180" x2="315" y2="210" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
-        <line x1="230" y1="205" x2="315" y2="290" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
+        <line x1="245" y1="130" x2="325" y2="48" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
+        <line x1="245" y1="158" x2="325" y2="130" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
+        <line x1="245" y1="184" x2="325" y2="212" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
+        <line x1="245" y1="210" x2="325" y2="294" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
 
         {/* Nodo 1: Biometría */}
-        <g transform="translate(320, 14)">
-          <rect width="230" height="66" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 224 0 Q 230 0 230 6 L 230 6 L 0 6 Z" fill="#10b981" />
+        <g transform="translate(330, 14)">
+          <rect width="235" height="68" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 229 0 Q 235 0 235 6 L 235 6 L 0 6 Z" fill="#10b981" />
           <text x="14" y="27" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
-            Biometría Facial en Cliente
+            Biometría Facial Local
           </text>
           <text x="14" y="45" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            @vladmandic/face-api · Vectores 128D
+            descriptorFacial (128 valores · sin fotos)
           </text>
         </g>
 
-        {/* Nodo 2: Firebase Auth */}
-        <g transform="translate(320, 96)">
-          <rect width="230" height="66" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 224 0 Q 230 0 230 6 L 230 6 L 0 6 Z" fill="#f59e0b" />
+        {/* Nodo 2: Autenticación */}
+        <g transform="translate(330, 96)">
+          <rect width="235" height="68" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 229 0 Q 235 0 235 6 L 235 6 L 0 6 Z" fill="#f59e0b" />
           <text x="14" y="27" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
-            Firebase Auth Multi-Instancia
+            Autenticación Multi-Instancia
           </text>
           <text x="14" y="45" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            Sesión Primaria + SecondaryAuth (TI)
+            Sesión Principal + Alta Aislada por TI
           </text>
         </g>
 
-        {/* Nodo 3: Cloud Firestore */}
-        <g transform="translate(320, 178)">
-          <rect width="230" height="66" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 224 0 Q 230 0 230 6 L 230 6 L 0 6 Z" fill="#3b82f6" />
+        {/* Nodo 3: Base de Datos */}
+        <g transform="translate(330, 178)">
+          <rect width="235" height="68" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 229 0 Q 235 0 235 6 L 235 6 L 0 6 Z" fill="#3b82f6" />
           <text x="14" y="27" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
-            Cloud Firestore Tiempo Real
+            Base de Datos en Tiempo Real
           </text>
           <text x="14" y="45" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            onSnapshot + writeBatch atómico
+            Cloud Firestore · Lectura Dual y Lotes
           </text>
         </g>
 
-        {/* Nodo 4: n8n Webhook */}
-        <g transform="translate(320, 260)">
-          <rect width="230" height="66" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 224 0 Q 230 0 230 6 L 230 6 L 0 6 Z" fill="#6366f1" />
+        {/* Nodo 4: Notificaciones n8n */}
+        <g transform="translate(330, 260)">
+          <rect width="235" height="68" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 229 0 Q 235 0 235 6 L 235 6 L 0 6 Z" fill="#6366f1" />
           <text x="14" y="27" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
-            Webhooks n8n (HTTP POST)
+            Flujos de Correo vía n8n
           </text>
           <text x="14" y="45" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            Credenciales de alta y notificaciones
+            Envío de clave temporal y avisos
           </text>
         </g>
 
         {/* Flechas hacia capa derecha */}
-        <line x1="550" y1="210" x2="610" y2="120" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
-        <line x1="550" y1="210" x2="610" y2="235" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
+        <line x1="565" y1="210" x2="625" y2="120" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
+        <line x1="565" y1="210" x2="625" y2="235" stroke="#94a3b8" strokeWidth="1.6" markerEnd="url(#wiki-arrow)" />
 
-        {/* Capa Derecha: Reglas + Auditoría */}
-        <g transform="translate(615, 76)">
-          <rect width="185" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 179 0 Q 185 0 185 6 L 185 6 L 0 6 Z" fill="#ec4899" />
+        {/* Capa Derecha: Seguridad + Bitácora */}
+        <g transform="translate(630, 76)">
+          <rect width="190" height="86" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 184 0 Q 190 0 190 6 L 190 6 L 0 6 Z" fill="#ec4899" />
           <text x="14" y="27" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
-            Seguridad RBAC
+            Seguridad por Roles
           </text>
           <text x="14" y="45" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            firestore.rules (6 roles)
+            6 Perfiles + Rol Encargado
           </text>
           <text x="14" y="61" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            Cero imágenes biométricas
+            Reglas en firestore.rules
           </text>
         </g>
 
-        <g transform="translate(615, 192)">
-          <rect width="185" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 179 0 Q 185 0 185 6 L 185 6 L 0 6 Z" fill="#10b981" />
+        <g transform="translate(630, 192)">
+          <rect width="190" height="86" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 184 0 Q 190 0 190 6 L 190 6 L 0 6 Z" fill="#10b981" />
           <text x="14" y="27" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
-            Trazabilidad Inmutable
+            Bitácora de Movimientos
           </text>
           <text x="14" y="45" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            audit_logs + time_logs
+            Auditoría inmutable y relevos
           </text>
           <text x="14" y="61" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            handovers + active_timers
+            Registros de tiempo y costos
           </text>
         </g>
       </svg>
 
       <p className="text-[11px] text-slate-500">
-        Leyenda: El cliente sincroniza estado en vivo con Cloud Firestore mediante listeners onSnapshot, ejecuta biometría 128D localmente y delega el aprovisionamiento de cuentas a SecondaryAuth y n8n.
+        Leyenda: La capa normalizadorModelos convierte las llaves históricas de Cloud Firestore al estándar en español natural sin modificar la persistencia existente ni las reglas de seguridad.
       </p>
     </div>
   );
 }
 
 /**
- * Diagrama SVG responsivo de Relaciones entre Colecciones Firestore.
+ * Diagrama SVG responsivo de Relaciones entre Colecciones en Español Natural.
  */
 export function FirestoreRelationsSvg() {
   return (
     <div className="bg-slate-50/70 border border-slate-200/70 rounded-xl p-5 overflow-x-auto space-y-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-700">
-          Diagrama de Relaciones de Colecciones en Firestore
+          Diagrama de Relaciones entre Entidades (Modelo Estandarizado)
         </span>
         <span className="text-[11px] text-slate-400">
-          Llaves de cruce: uid · teamId · companyId · projectId
+          Llaves de cruce: idUsuario · idEquipo · idEmpresa · idProyecto
         </span>
       </div>
 
       <svg
-        viewBox="0 0 820 260"
-        className="w-full h-auto min-w-[640px]"
+        viewBox="0 0 840 270"
+        className="w-full h-auto min-w-[660px]"
         role="img"
-        aria-label="Diagrama de Relaciones de Colecciones en Firestore"
+        aria-label="Diagrama de Relaciones entre Entidades"
       >
         <defs>
           <marker
@@ -394,130 +372,131 @@ export function FirestoreRelationsSvg() {
           </marker>
         </defs>
 
-        {/* teams */}
+        {/* Equipos */}
         <g transform="translate(20, 20)">
-          <rect width="165" height="82" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 159 0 Q 165 0 165 6 L 165 6 L 0 6 Z" fill="#10b981" />
-          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="monospace">
-            teams/{'{teamId}'}
+          <rect width="170" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 164 0 Q 170 0 170 6 L 170 6 L 0 6 Z" fill="#10b981" />
+          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
+            Equipos (teams)
           </text>
           <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            leaderId · memberIds[]
+            idLider · idsMiembros
           </text>
           <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            team-prueba-01
+            estatus · clave
           </text>
         </g>
 
-        {/* users */}
-        <g transform="translate(20, 145)">
-          <rect width="165" height="92" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 159 0 Q 165 0 165 6 L 165 6 L 0 6 Z" fill="#3b82f6" />
-          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="monospace">
-            users/{'{uid}'}
-          </text>
-          <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            role · teamId · hourlyCost
-          </text>
-          <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            faceDescriptor[128]
-          </text>
-          <text x="12" y="78" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            currentRank · monthlyPoints
-          </text>
-        </g>
-
-        {/* companies */}
-        <g transform="translate(235, 20)">
-          <rect width="175" height="82" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 169 0 Q 175 0 175 6 L 175 6 L 0 6 Z" fill="#10b981" />
-          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="monospace">
-            companies/{'{id}'}
-          </text>
-          <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            name · taxId · industry
-          </text>
-          <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            status: active | inactive
-          </text>
-        </g>
-
-        {/* projects */}
-        <g transform="translate(235, 145)">
-          <rect width="175" height="92" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 169 0 Q 175 0 175 6 L 175 6 L 0 6 Z" fill="#f59e0b" />
-          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="monospace">
-            projects/{'{projectId}'}
-          </text>
-          <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            companyId · teamId
-          </text>
-          <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            serviceLeadIds[] · handovers/
-          </text>
-          <text x="12" y="78" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            totalBudgetHours
-          </text>
-        </g>
-
-        {/* tasks */}
-        <g transform="translate(460, 145)">
-          <rect width="170" height="92" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+        {/* Usuarios */}
+        <g transform="translate(20, 148)">
+          <rect width="170" height="96" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
           <path d="M 0 6 Q 0 0 6 0 L 164 0 Q 170 0 170 6 L 170 6 L 0 6 Z" fill="#3b82f6" />
-          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="monospace">
-            tasks/{'{taskId}'}
+          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
+            Usuarios (users)
           </text>
           <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            projectId · assignedUserIds[]
+            rol · idEquipo · costoPorHora
           </text>
           <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            hoursByUser · isApplicable
+            descriptorFacial[128]
           </text>
           <text x="12" y="78" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            status · reviewStatus
+            rangoActual · puntosMensuales
           </text>
         </g>
 
-        {/* attendance + audit_logs */}
-        <g transform="translate(460, 20)">
-          <rect width="170" height="82" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-          <path d="M 0 6 Q 0 0 6 0 L 164 0 Q 170 0 170 6 L 170 6 L 0 6 Z" fill="#ec4899" />
-          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="monospace">
-            attendance/{'{id}'}
+        {/* Empresas */}
+        <g transform="translate(240, 20)">
+          <rect width="180" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 174 0 Q 180 0 180 6 L 180 6 L 0 6 Z" fill="#10b981" />
+          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
+            Empresas (companies)
           </text>
           <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            userId · date · totalMinutes
+            nombreComercial · rfc · sector
           </text>
           <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            checkIn · checkOut · cutoffType
+            domicilioFiscal · estatus
           </text>
         </g>
 
-        <g transform="translate(660, 82)">
+        {/* Proyectos */}
+        <g transform="translate(240, 148)">
+          <rect width="180" height="96" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 174 0 Q 180 0 180 6 L 180 6 L 0 6 Z" fill="#f59e0b" />
+          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
+            Proyectos (projects)
+          </text>
+          <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            idEmpresa · idEquipo
+          </text>
+          <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            idsEncargadosServicio · relevos
+          </text>
+          <text x="12" y="78" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            horasPresupuestadas
+          </text>
+        </g>
+
+        {/* Tareas */}
+        <g transform="translate(470, 148)">
+          <rect width="175" height="96" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 169 0 Q 175 0 175 6 L 175 6 L 0 6 Z" fill="#3b82f6" />
+          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
+            Tareas (tasks)
+          </text>
+          <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            idProyecto · estatus · prioridad
+          </text>
+          <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            horasPorUsuario · esAplicable
+          </text>
+          <text x="12" y="78" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            fechaVencimiento · ordenManual
+          </text>
+        </g>
+
+        {/* Asistencia */}
+        <g transform="translate(470, 20)">
+          <rect width="175" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
+          <path d="M 0 6 Q 0 0 6 0 L 169 0 Q 175 0 175 6 L 175 6 L 0 6 Z" fill="#ec4899" />
+          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
+            Asistencia (attendance)
+          </text>
+          <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            horaEntrada · horaSalida
+          </text>
+          <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
+            tiempoInvertidoMinutos
+          </text>
+        </g>
+
+        {/* Bitácora */}
+        <g transform="translate(675, 84)">
           <rect width="145" height="90" rx="10" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
           <path d="M 0 6 Q 0 0 6 0 L 139 0 Q 145 0 145 6 L 145 6 L 0 6 Z" fill="#6366f1" />
-          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="monospace">
-            audit_logs
+          <text x="12" y="26" fontSize="11.5" fontWeight="700" fill="#1e293b" fontFamily="Inter, sans-serif">
+            Bitácora (audit_logs)
           </text>
           <text x="12" y="46" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            actionType · module
+            tipoEvento · modulo
           </text>
           <text x="12" y="62" fontSize="10" fill="#64748b" fontFamily="Inter, sans-serif">
-            performedBy · createdAt
+            valorAnterior · valorNuevo
           </text>
         </g>
 
         {/* Conectores */}
-        <line x1="102" y1="145" x2="102" y2="106" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
-        <line x1="322" y1="102" x2="322" y2="141" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
-        <line x1="185" y1="191" x2="231" y2="191" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
-        <line x1="410" y1="191" x2="456" y2="191" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
-        <line x1="545" y1="102" x2="545" y2="141" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
-        <line x1="630" y1="182" x2="656" y2="140" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
+        <line x1="105" y1="148" x2="105" y2="108" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
+        <line x1="330" y1="104" x2="330" y2="144" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
+        <line x1="190" y1="196" x2="236" y2="196" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
+        <line x1="420" y1="196" x2="466" y2="196" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
+        <line x1="558" y1="104" x2="558" y2="144" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
+        <line x1="645" y1="184" x2="671" y2="142" stroke="#94a3b8" strokeWidth="1.5" markerEnd="url(#wiki-rel-arrow)" />
       </svg>
 
       <p className="text-[11px] text-slate-500">
-        Leyenda: Cada documento operativo cruza por llaves determinísticas (uid, teamId, companyId, projectId) y registra eventos de auditoría en audit_logs.
+        Leyenda: Las colecciones conservan compatibilidad en Firestore mientras el código de interfaz opera con atributos estandarizados en español natural.
       </p>
     </div>
   );

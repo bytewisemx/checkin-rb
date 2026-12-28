@@ -13,73 +13,88 @@ import {
  * y soporta congelamiento en maxEndMs (ej. corte a 12h o 23:59:00).
  */
 export function useImmutableTimer(
-  startTimeMs: number | null,
-  pauses: PauseBlock[] = [],
-  maxEndMs?: number | null
+  inicioTurnoMs: number | null,
+  pausas: PauseBlock[] = [],
+  limiteMaximoMs?: number | null
 ) {
-  const [durationStr, setDurationStr] = useState('00:00:00');
-  const [formattedShort, setFormattedShort] = useState('0h 00m');
-  const [isOverTime, setIsOverTime] = useState(false);
-  const [isTruncated12h, setIsTruncated12h] = useState(false);
-  const [secondsElapsed, setSecondsElapsed] = useState(0);
+  const [tiempoFormateado, setTiempoFormateado] = useState('00:00:00');
+  const [tiempoCorto, setTiempoCorto] = useState('0h 00m');
+  const [excedioLimite, setExcedioLimite] = useState(false);
+  const [truncado12h, setTruncado12h] = useState(false);
+  const [tiempoTranscurridoSegundos, setTiempoTranscurridoSegundos] = useState(0);
 
   useEffect(() => {
-    if (!startTimeMs) {
-      setDurationStr('00:00:00');
-      setFormattedShort('0h 00m');
-      setIsOverTime(false);
-      setIsTruncated12h(false);
-      setSecondsElapsed(0);
+    if (!inicioTurnoMs) {
+      setTiempoFormateado('00:00:00');
+      setTiempoCorto('0h 00m');
+      setExcedioLimite(false);
+      setTruncado12h(false);
+      setTiempoTranscurridoSegundos(0);
       return;
     }
 
-    const updateTick = () => {
-      const hardLimit12hMs = startTimeMs + MAX_CONTINUOUS_SHIFT_MS;
-      const effectiveCapMs = maxEndMs ? Math.min(maxEndMs, hardLimit12hMs) : hardLimit12hMs;
-      const rawNowMs = Date.now();
-      const rawElapsedMinutes = Math.floor((rawNowMs - startTimeMs) / 60000);
-      const hit12hCap = rawElapsedMinutes >= MAX_CONTINUOUS_SHIFT_MINUTES;
+    const actualizarConteo = () => {
+      const tope12hMs = inicioTurnoMs + MAX_CONTINUOUS_SHIFT_MS;
+      const topeEfectivoMs = limiteMaximoMs ? Math.min(limiteMaximoMs, tope12hMs) : tope12hMs;
+      const ahoraBrutoMs = Date.now();
+      const minutosBrutosTranscurridos = Math.floor((ahoraBrutoMs - inicioTurnoMs) / 60000);
+      const alcanzoTope12h = minutosBrutosTranscurridos >= MAX_CONTINUOUS_SHIFT_MINUTES;
 
-      const nowMs = Math.min(rawNowMs, effectiveCapMs);
-      let totalPauseMs = 0;
+      const ahoraMs = Math.min(ahoraBrutoMs, topeEfectivoMs);
+      let totalPausaMs = 0;
 
-      pauses.forEach((p) => {
+      pausas.forEach((p) => {
         if (p.endMs) {
-          totalPauseMs += Math.max(0, Math.min(p.endMs, nowMs) - p.startMs);
+          totalPausaMs += Math.max(0, Math.min(p.endMs, ahoraMs) - p.startMs);
         } else {
-          totalPauseMs += Math.max(0, nowMs - p.startMs);
+          totalPausaMs += Math.max(0, ahoraMs - p.startMs);
         }
       });
 
-      const effectiveElapsedMs = Math.min(
+      const tiempoEfectivoMs = Math.min(
         MAX_CONTINUOUS_SHIFT_MS,
-        Math.max(0, nowMs - startTimeMs - totalPauseMs)
+        Math.max(0, ahoraMs - inicioTurnoMs - totalPausaMs)
       );
 
-      const isOver = effectiveElapsedMs > 36000000; // 10 horas
-      setIsOverTime(isOver);
-      setIsTruncated12h(hit12hCap);
+      const excedeJornada = tiempoEfectivoMs > 36000000; // 10 horas
+      setExcedioLimite(excedeJornada);
+      setTruncado12h(alcanzoTope12h);
 
-      const totalSeconds = hit12hCap
+      const segundosTotales = alcanzoTope12h
         ? MAX_CONTINUOUS_SHIFT_MINUTES * 60
-        : Math.floor(effectiveElapsedMs / 1000);
-      setSecondsElapsed(totalSeconds);
+        : Math.floor(tiempoEfectivoMs / 1000);
+      setTiempoTranscurridoSegundos(segundosTotales);
 
-      const h = Math.floor(totalSeconds / 3600);
-      const m = Math.floor((totalSeconds % 3600) / 60);
-      const s = totalSeconds % 60;
+      const horas = Math.floor(segundosTotales / 3600);
+      const minutos = Math.floor((segundosTotales % 3600) / 60);
+      const segundos = segundosTotales % 60;
 
-      setDurationStr(
-        `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
+      setTiempoFormateado(
+        `${horas.toString().padStart(2, '0')}:${minutos.toString().padStart(2, '0')}:${segundos
+          .toString()
+          .padStart(2, '0')}`
       );
-      setFormattedShort(formatMinutesSexagesimal(Math.floor(totalSeconds / 60)));
+      setTiempoCorto(formatMinutesSexagesimal(Math.floor(segundosTotales / 60)));
     };
 
-    updateTick();
-    const interval = setInterval(updateTick, 1000);
+    actualizarConteo();
+    const intervalo = setInterval(actualizarConteo, 1000);
 
-    return () => clearInterval(interval);
-  }, [startTimeMs, pauses, maxEndMs]);
+    return () => clearInterval(intervalo);
+  }, [inicioTurnoMs, pausas, limiteMaximoMs]);
 
-  return { durationStr, formattedShort, isOverTime, isTruncated12h, secondsElapsed };
+  return {
+    // Atributos estándar en español natural
+    tiempoFormateado,
+    tiempoCorto,
+    excedioLimite,
+    truncado12h,
+    tiempoTranscurridoSegundos,
+    // Compatibilidad con llamadas existentes
+    durationStr: tiempoFormateado,
+    formattedShort: tiempoCorto,
+    isOverTime: excedioLimite,
+    isTruncated12h: truncado12h,
+    secondsElapsed: tiempoTranscurridoSegundos,
+  };
 }

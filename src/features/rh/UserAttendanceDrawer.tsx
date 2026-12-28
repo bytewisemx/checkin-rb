@@ -345,7 +345,7 @@ export function UserAttendanceDrawer({
                   Tasa Biométrica
                 </span>
                 <span className="text-lg font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums mt-1 block">
-                  {facialVerifiedRate !== null ? `${facialVerifiedRate}% OK` : '—'}
+                  {facialVerifiedRate !== null ? `${facialVerifiedRate}% Validado` : '—'}
                 </span>
               </div>
             </div>
@@ -506,7 +506,7 @@ export function UserAttendanceDrawer({
                           <span
                             className={`${bioPillClass} text-[10px] font-semibold px-2 py-0.5 rounded-full tabular-nums`}
                           >
-                            {scorePct}% OK
+                            {scorePct}% Validado
                           </span>
                         ) : (
                           <span className="bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 text-[10px] font-semibold px-2 py-0.5 rounded-full">

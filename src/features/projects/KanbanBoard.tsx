@@ -20,8 +20,13 @@ import {
 } from 'lucide-react';
 import { useCheckinStore } from '../../store/useCheckinStore';
 import { useRayonerStore } from '../../store/useRayonerStore';
+import { useTeamStore } from '../../store/useTeamStore';
 import { useOperationalCatalogSync } from '../../hooks/useLiveTeamTimers';
-import { doesTaskBelongToUser, returnTaskReviewInFirestore } from '../../services/taskService';
+import {
+  doesTaskBelongToUser,
+  finalizeTaskReviewInFirestore,
+  returnTaskReviewInFirestore,
+} from '../../services/taskService';
 import {
   canUserReviewTaskInProject,
   isTaskSupervisedByUser,
@@ -40,6 +45,10 @@ import { CreateExtraordinaryTaskModal } from './CreateExtraordinaryTaskModal';
 import { RayonerTaskModal } from '../manager/rayoner/RayonerTaskModal';
 import { ProjectTeamAssignmentModal } from '../manager/rayoner/ProjectTeamAssignmentModal';
 import { PlayTimerRingButton } from '../../components/common/PlayTimerRingButton';
+import {
+  PendingReviewsView,
+  filterPendingReviewsForReviewer,
+} from './PendingReviewsView';
 
 type TabType = 'board' | 'calendar';
 type SortOrder = 'none' | 'asc' | 'desc' | 'hours_desc' | 'hours_asc' | 'due_date';
@@ -149,12 +158,14 @@ function getPriorityBadgeMeta(priority?: string): {
 
 export function KanbanBoard() {
   useOperationalCatalogSync();
-  const { user, addToast } = useCheckinStore();
+  const { user, userPermissionsDirectory, addToast } = useCheckinStore();
+  const { teams, fetchTeams } = useTeamStore();
   const {
     tasks,
     projects,
     clients,
     assignments,
+    taskActualHours,
     userTaskActualHours,
     teamMembers,
     activeWorkers,
@@ -169,6 +180,8 @@ export function KanbanBoard() {
   } = useRayonerStore();
 
   const [activeTab, setActiveTab] = useState<TabType>('board');
+  const [boardSubView, setBoardSubView] = useState<'kanban' | 'reviews'>('kanban');
+  const [approvingTaskId, setApprovingTaskId] = useState<string | null>(null);
   const [activeBoardProjectId, setActiveBoardProjectId] = useState<string>('all');
   const [isProjectMenuOpen, setIsProjectMenuOpen] = useState(false);
   const [projectMenuSearch, setProjectMenuSearch] = useState('');
@@ -232,6 +245,70 @@ export function KanbanBoard() {
 
   const normRole = normalizeRole(user?.role);
   const canReview = normRole === 'Supervisor' || normRole === 'Gerente' || normRole === 'Socio';
+
+  useEffect(() => {
+    if (canReview && teams.length === 0) {
+      fetchTeams();
+    }
+  }, [canReview, teams.length, fetchTeams]);
+
+  useEffect(() => {
+    if (!canReview && boardSubView !== 'kanban') {
+      setBoardSubView('kanban');
+    }
+  }, [canReview, boardSubView]);
+
+  const pendingReviewTasks = useMemo(() => {
+    if (!canReview) return [];
+    return filterPendingReviewsForReviewer({
+      tasks,
+      projects,
+      teams,
+      teamMembers,
+      userPermissionsDirectory,
+      currentUser: user,
+      authUid: auth?.currentUser?.uid,
+    });
+  }, [
+    canReview,
+    tasks,
+    projects,
+    teams,
+    teamMembers,
+    userPermissionsDirectory,
+    user,
+  ]);
+
+  const handleApprovePendingReview = async (
+    task: TaskNode,
+    projectName?: string,
+    companyName?: string
+  ) => {
+    if (approvingTaskId) return;
+    setApprovingTaskId(task.id);
+    try {
+      const res = await finalizeTaskReviewInFirestore({
+        taskId: task.id,
+        projectId: task.projectId,
+        taskTitle: task.name,
+        projectName,
+        companyName,
+        reviewer: {
+          uid: currentUserId || currentMember?.id || 'uid_revisor',
+          name: currentMember?.name || user?.name || 'Supervisor',
+          role: user?.role || normRole.toLowerCase(),
+        },
+        reviewNotes: '',
+      });
+      if (res.success) {
+        addToast(`Revisión aprobada y finalizada para "${task.name}".`, 'success');
+      } else {
+        addToast(res.error || 'No se pudo aprobar la revisión.', 'error');
+      }
+    } finally {
+      setApprovingTaskId(null);
+    }
+  };
 
   // Contador de segundos en vivo para re-renderizado suave del cronómetro activo
   const [liveClockTick, setLiveClockTick] = useState<number>(0);
@@ -974,107 +1051,144 @@ export function KanbanBoard() {
       );
     });
 
+    const isReviewsSubView = canReview && boardSubView === 'reviews';
+
     return (
       <div className="w-full max-w-none flex-1 flex flex-col px-4 sm:px-6 lg:px-8 py-5 space-y-5 bg-[#F4F6FA] dark:bg-[#0B0F17]">
-        {/* Cabecera Dinámica: Botón Hamburguesa de Proyectos a la izq + Equipo del Proyecto a la der */}
+        {/* Cabecera Dinámica: Botón Hamburguesa + Switch Segmentado (Supervisor/Gerente/Socio) + Equipo */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
-          <div className="relative" ref={projectMenuRef}>
-            <button
-              type="button"
-              onClick={() => {
-                setProjectMenuSearch('');
-                setIsProjectMenuOpen((prev) => !prev);
-              }}
-              className="inline-flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold shadow-2xs transition-colors cursor-pointer"
-            >
-              <Menu className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-              <span className="truncate max-w-[260px] sm:max-w-[340px]">
-                {activeBoardProjectLabel}
-              </span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
-                  isProjectMenuOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative" ref={projectMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setProjectMenuSearch('');
+                  setIsProjectMenuOpen((prev) => !prev);
+                }}
+                className="inline-flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white dark:bg-[#121826] border border-slate-200/80 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold shadow-2xs transition-colors cursor-pointer"
+              >
+                <Menu className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+                <span className="truncate max-w-[260px] sm:max-w-[340px]">
+                  {activeBoardProjectLabel}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                    isProjectMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-            {isProjectMenuOpen && (
-              <div className="absolute left-0 mt-2 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl w-80 max-h-[65vh] flex flex-col overflow-hidden z-40">
-                {boardProjectTabs.length > 5 && (
-                  <div className="p-2.5 border-b border-slate-100 dark:border-white/[0.06]">
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        autoFocus
-                        value={projectMenuSearch}
-                        onChange={(e) => setProjectMenuSearch(e.target.value)}
-                        placeholder="Buscar proyecto o empresa..."
-                        className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
-                      />
+              {isProjectMenuOpen && (
+                <div className="absolute left-0 mt-2 bg-white dark:bg-[#121826] border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl w-80 max-h-[65vh] flex flex-col overflow-hidden z-40">
+                  {boardProjectTabs.length > 5 && (
+                    <div className="p-2.5 border-b border-slate-100 dark:border-white/[0.06]">
+                      <div className="relative">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          autoFocus
+                          value={projectMenuSearch}
+                          onChange={(e) => setProjectMenuSearch(e.target.value)}
+                          placeholder="Buscar proyecto o empresa..."
+                          className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500"
+                        />
+                      </div>
                     </div>
+                  )}
+
+                  <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
+                    {/* Primera opción fija: Todos (All) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveBoardProjectId('all');
+                        setSelectedRubro('all');
+                        setBoardSubView('kanban');
+                        setIsProjectMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                        activeBoardProjectId === 'all'
+                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-semibold'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05] font-medium'
+                      }`}
+                    >
+                      <span>Todos los proyectos</span>
+                      <span className="text-[11px] tabular-nums opacity-75">
+                        {baseTasksForBoard.length}
+                      </span>
+                    </button>
+
+                    {filteredProjectTabs.map((tab) => {
+                      const isSelected = tab.id === activeBoardProjectId;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveBoardProjectId(tab.id);
+                            setSelectedRubro('all');
+                            setBoardSubView('kanban');
+                            setIsProjectMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-semibold'
+                              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05]'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs truncate">{tab.name}</div>
+                            {tab.clientName && (
+                              <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 truncate">
+                                {tab.clientName}
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-[11px] tabular-nums opacity-75 shrink-0">
+                            {tab.taskCount}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
-                )}
-
-                <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
-                  {/* Primera opción fija: Todos (All) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveBoardProjectId('all');
-                      setSelectedRubro('all');
-                      setIsProjectMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
-                      activeBoardProjectId === 'all'
-                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-semibold'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05] font-medium'
-                    }`}
-                  >
-                    <span>Todos (All)</span>
-                    <span className="text-[11px] tabular-nums opacity-75">
-                      {baseTasksForBoard.length}
-                    </span>
-                  </button>
-
-                  {filteredProjectTabs.map((tab) => {
-                    const isSelected = tab.id === activeBoardProjectId;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveBoardProjectId(tab.id);
-                          setSelectedRubro('all');
-                          setIsProjectMenuOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-semibold'
-                            : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.05]'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs truncate">{tab.name}</div>
-                          {tab.clientName && (
-                            <div className="text-[11px] font-normal text-slate-400 dark:text-slate-500 truncate">
-                              {tab.clientName}
-                            </div>
-                          )}
-                        </div>
-                        <span className="text-[11px] tabular-nums opacity-75 shrink-0">
-                          {tab.taskCount}
-                        </span>
-                      </button>
-                    );
-                  })}
                 </div>
+              )}
+            </div>
+
+            {/* Switch segmentado limpio: visible solo para Supervisor, Gerente y Socio */}
+            {canReview && (
+              <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-white/[0.05] gap-1">
+                <button
+                  type="button"
+                  onClick={() => setBoardSubView('kanban')}
+                  className={`transition-all cursor-pointer ${
+                    !isReviewsSubView
+                      ? 'bg-white dark:bg-[#121826] text-slate-800 dark:text-slate-100 shadow-sm font-semibold rounded-lg px-3 py-1.5 text-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium px-3 py-1.5 text-xs rounded-lg'
+                  }`}
+                >
+                  Mi Tablero Kanban
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBoardSubView('reviews')}
+                  className={`inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                    isReviewsSubView
+                      ? 'bg-white dark:bg-[#121826] text-slate-800 dark:text-slate-100 shadow-sm font-semibold rounded-lg px-3 py-1.5 text-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium px-3 py-1.5 text-xs rounded-lg'
+                  }`}
+                >
+                  <span>Revisiones Pendientes</span>
+                  <span className="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 text-[10px] font-semibold px-2 py-0.5 rounded-full tabular-nums">
+                    {pendingReviewTasks.length}
+                  </span>
+                </button>
               </div>
             )}
           </div>
 
           {/* Avatares del equipo asignado al proyecto activo + botón circular + */}
-          {activeBoardProject && (
+          {!isReviewsSubView && activeBoardProject && (
             <div className="flex items-center gap-2 shrink-0">
               <div className="flex -space-x-2 items-center">
                 {activeProjectMembers.slice(0, 5).map((member) => {
@@ -1122,7 +1236,27 @@ export function KanbanBoard() {
           )}
         </div>
 
-        {/* Barra de Filtros Secundarios Compacta */}
+        {/* Contenido principal: Revisiones Pendientes o Tablero Kanban */}
+        {isReviewsSubView ? (
+          <PendingReviewsView
+            reviews={pendingReviewTasks}
+            projects={projects}
+            clients={clients}
+            teamMembers={teamMembers}
+            userPermissionsDirectory={userPermissionsDirectory}
+            taskActualHours={taskActualHours}
+            userTaskActualHours={userTaskActualHours}
+            onViewDetail={(task) => setSelectedTaskForDetail(task)}
+            onReturnWithNotes={(task) => {
+              setReturnModalTask(task);
+              setReturnModalReason('');
+            }}
+            onApproveAndFinalize={handleApprovePendingReview}
+            approvingTaskId={approvingTaskId}
+          />
+        ) : (
+          <>
+            {/* Barra de Filtros Secundarios Compacta */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="flex items-center flex-wrap gap-2">
             {/* Buscador */}
@@ -1432,11 +1566,11 @@ export function KanbanBoard() {
                       const isCurrentlyActive = myActiveWorker?.taskId === task.id;
                       const runningSeconds = isCurrentlyActive ? computeActiveLiveSeconds(task.id) : 0;
                       const liveMinutes = Math.floor(runningSeconds / 60);
-                      const totalActualMinutes = storedActualMinutes + liveMinutes;
+                      const tiempoInvertidoMinutos = storedActualMinutes + liveMinutes;
                       const isOverTime =
-                        stageId !== 'completed' && allocatedMinutes > 0 && totalActualMinutes > allocatedMinutes;
+                        stageId !== 'completed' && allocatedMinutes > 0 && tiempoInvertidoMinutos > allocatedMinutes;
 
-                      const canReviewThisTask = canUserReviewTaskInProject(
+                      const esRevisor = canUserReviewTaskInProject(
                         { id: currentUserId || currentMember?.id, role: user?.role },
                         project,
                         task
@@ -1553,7 +1687,7 @@ export function KanbanBoard() {
                                   </button>
                                 )}
 
-                                {(stageId === 'review' || stageId === 'completed') && canReviewThisTask && (
+                                {(stageId === 'review' || stageId === 'completed') && esRevisor && (
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -1570,7 +1704,7 @@ export function KanbanBoard() {
                                 )}
 
                                 {(stageId === 'review' || stageId === 'completed') &&
-                                  canReviewThisTask &&
+                                  esRevisor &&
                                   task.reviewStatus !== 'lead_reviewed' && (
                                     <button
                                       type="button"
@@ -1624,12 +1758,12 @@ export function KanbanBoard() {
                                   }`}
                                   title={
                                     dueInfo
-                                      ? `Tiempo: ${formatMinutesSexagesimal(totalActualMinutes)} · ${dueInfo.label}`
-                                      : `Tiempo registrado: ${formatMinutesSexagesimal(totalActualMinutes)}`
+                                      ? `Tiempo: ${formatMinutesSexagesimal(tiempoInvertidoMinutos)} · ${dueInfo.label}`
+                                      : `Tiempo registrado: ${formatMinutesSexagesimal(tiempoInvertidoMinutos)}`
                                   }
                                 >
                                   <Clock className="w-3.5 h-3.5 shrink-0" />
-                                  <span>{formatMinutesSexagesimal(totalActualMinutes)}</span>
+                                  <span>{formatMinutesSexagesimal(tiempoInvertidoMinutos)}</span>
                                 </span>
                               </div>
 
@@ -1871,6 +2005,8 @@ export function KanbanBoard() {
               </div>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
     );

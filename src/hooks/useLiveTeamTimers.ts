@@ -18,6 +18,7 @@ import {
   subscribeProjectsFromFirestore,
   subscribeTasksFromFirestore,
 } from '../services/companyService';
+import { extraerSegundosTranscurridos } from '../utils/normalizadorModelos';
 import type { ActiveWorker } from '../types/rayoner';
 
 /**
@@ -70,7 +71,7 @@ export function useLiveTeamTimers() {
               clientName: data.clientName || 'Empresa',
               startedAtMs,
               startedAt: startedAtVal,
-              accumulatedSeconds: typeof data.accumulatedSeconds === 'number' ? data.accumulatedSeconds : 0,
+              accumulatedSeconds: extraerSegundosTranscurridos(data),
               isRunning: true,
               currentDurationStr: '00:00:00',
             });

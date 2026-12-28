@@ -639,7 +639,7 @@ export function RHIndividualAudit({ allRecords, onOpenRecordDetail }: RHIndividu
                   <span className="font-semibold text-emerald-700">{metrics.punctualityRate}%</span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Biometría OK</span>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Biometría Validada</span>
                   <span className="font-semibold text-slate-900">{metrics.averageBiometricScore}%</span>
                 </div>
               </div>

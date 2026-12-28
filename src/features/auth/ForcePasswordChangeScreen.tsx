@@ -38,16 +38,22 @@ export function ForcePasswordChangeScreen() {
         await updatePassword(auth.currentUser, newPassword);
       }
 
-      // 2. Actualizar flag en Firestore users/{uid}
-      if (isFirebaseConfigured() && db && user?.id) {
-        try {
-          await updateDoc(doc(db, 'users', user.id), {
-            mustChangePassword: false,
-            passwordUpdatedAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-        } catch (dbErr) {
-          console.warn('[ForcePasswordChangeScreen] Error al actualizar flag en Firestore:', dbErr);
+      // 2. Actualizar flag en Firestore users/{uid} (ambos alias para compatibilidad)
+      if (isFirebaseConfigured() && db) {
+        const targetIds = Array.from(
+          new Set([user?.id, auth?.currentUser?.uid].filter((v): v is string => Boolean(v)))
+        );
+        for (const uidDoc of targetIds) {
+          try {
+            await updateDoc(doc(db, 'users', uidDoc), {
+              mustChangePassword: false,
+              debeCambiarContrasena: false,
+              passwordUpdatedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          } catch (dbErr) {
+            console.warn('[ForcePasswordChangeScreen] Error al actualizar flag en Firestore:', dbErr);
+          }
         }
       }
 

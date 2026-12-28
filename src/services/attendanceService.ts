@@ -6,6 +6,7 @@ import {
   trackFirestoreWrite,
   unregisterActiveListener,
 } from './firestoreTelemetry';
+import { normalizarAsistencia } from '../utils/normalizadorModelos';
 
 export const MAX_CONTINUOUS_SHIFT_MINUTES = 720; // 12h 00m exactas
 export const MAX_CONTINUOUS_SHIFT_MS = MAX_CONTINUOUS_SHIFT_MINUTES * 60 * 1000;
@@ -44,6 +45,7 @@ export interface AttendanceDocument {
   checkOut: AttendanceCheckOutNode | null;
   totalMinutes: number; // Entero estricto, sin decimales
   status: AttendanceStatus;
+  validacionFacial?: 'validada' | 'omitida' | 'pendiente';
   autoStoppedAt?: string | null;
   requiresRegularization?: boolean;
   regularized?: boolean;
@@ -107,6 +109,8 @@ export async function saveAttendanceCheckInToFirestore(
       : null,
     totalMinutes: Math.max(0, Math.round(record.totalMinutes || 0)),
     status: record.status || 'active',
+    validacionFacial:
+      record.validacionFacial || (record.checkIn.facialMatch ? 'validada' : 'pendiente'),
     requiresRegularization: Boolean(record.requiresRegularization),
     regularized: Boolean(record.regularized),
     updatedAt: new Date().toISOString(),
@@ -381,28 +385,32 @@ export async function fetchAttendanceRecordsFromFirestore(
     const results: AttendanceDocument[] = [];
     snap.forEach((docSnap) => {
       const d = docSnap.data() as any;
+      const norm = normalizarAsistencia({ id: docSnap.id, ...d });
       results.push({
-        id: d.id || docSnap.id,
-        userId: String(d.userId || ''),
-        userName: String(d.userName || 'Colaborador'),
-        teamId: d.teamId || null,
-        date: String(d.date || ''),
+        id: norm.id || docSnap.id,
+        userId: norm.idUsuario,
+        userName: norm.nombreUsuario,
+        teamId: norm.idEquipo,
+        date: norm.fecha,
         checkIn: d.checkIn || {
-          timestamp: '',
-          timestampMs: 0,
-          facialMatch: false,
-          confidenceScore: 0,
-          lat: null,
-          lng: null,
-          locationLabel: '',
+          timestamp: norm.horaEntrada || '',
+          timestampMs: norm.horaEntradaMs || 0,
+          facialMatch: norm.validacionFacial,
+          confidenceScore: norm.puntajeBiometrico,
+          lat: norm.latitud,
+          lng: norm.longitud,
+          locationLabel: norm.etiquetaUbicacion,
         },
-        checkOut: d.checkOut || null,
-        totalMinutes: Math.max(0, Math.round(d.totalMinutes || 0)),
-        status: d.status || 'completed',
+        checkOut: d.checkOut || (norm.horaSalida ? {
+          timestamp: norm.horaSalida,
+          timestampMs: norm.horaSalidaMs || 0,
+        } : null),
+        totalMinutes: norm.tiempoInvertidoMinutos,
+        status: (norm.estatus as AttendanceStatus) || 'completed',
         autoStoppedAt: d.autoStoppedAt || null,
-        requiresRegularization: Boolean(d.requiresRegularization),
-        regularized: Boolean(d.regularized),
-        updatedAt: String(d.updatedAt || ''),
+        requiresRegularization: norm.requiereRegularizacion,
+        regularized: norm.regularizada,
+        updatedAt: String(norm.fechaActualizacion || ''),
       });
     });
 
@@ -444,28 +452,32 @@ export function subscribeAttendanceFromFirestore(
       const results: AttendanceDocument[] = [];
       snap.forEach((docSnap: any) => {
         const d = docSnap.data() as any;
+        const norm = normalizarAsistencia({ id: docSnap.id, ...d });
         results.push({
-          id: d.id || docSnap.id,
-          userId: String(d.userId || ''),
-          userName: String(d.userName || 'Colaborador'),
-          teamId: d.teamId || null,
-          date: String(d.date || ''),
+          id: norm.id || docSnap.id,
+          userId: norm.idUsuario,
+          userName: norm.nombreUsuario,
+          teamId: norm.idEquipo,
+          date: norm.fecha,
           checkIn: d.checkIn || {
-            timestamp: '',
-            timestampMs: 0,
-            facialMatch: false,
-            confidenceScore: 0,
-            lat: null,
-            lng: null,
-            locationLabel: '',
+            timestamp: norm.horaEntrada || '',
+            timestampMs: norm.horaEntradaMs || 0,
+            facialMatch: norm.validacionFacial,
+            confidenceScore: norm.puntajeBiometrico,
+            lat: norm.latitud,
+            lng: norm.longitud,
+            locationLabel: norm.etiquetaUbicacion,
           },
-          checkOut: d.checkOut || null,
-          totalMinutes: Math.max(0, Math.round(d.totalMinutes || 0)),
-          status: d.status || 'completed',
+          checkOut: d.checkOut || (norm.horaSalida ? {
+            timestamp: norm.horaSalida,
+            timestampMs: norm.horaSalidaMs || 0,
+          } : null),
+          totalMinutes: norm.tiempoInvertidoMinutos,
+          status: (norm.estatus as AttendanceStatus) || 'completed',
           autoStoppedAt: d.autoStoppedAt || null,
-          requiresRegularization: Boolean(d.requiresRegularization),
-          regularized: Boolean(d.regularized),
-          updatedAt: String(d.updatedAt || ''),
+          requiresRegularization: norm.requiereRegularizacion,
+          regularized: norm.regularizada,
+          updatedAt: String(norm.fechaActualizacion || ''),
         });
       });
       onData(results);

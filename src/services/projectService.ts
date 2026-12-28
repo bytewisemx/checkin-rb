@@ -19,6 +19,7 @@ import {
   unregisterActiveListener,
 } from './firestoreTelemetry';
 import { resolveUserIdentityKeys, type UserIdentityMatcher } from './taskService';
+import { normalizarProyecto } from '../utils/normalizadorModelos';
 import type { Project, TaskNode } from '../types/rayoner';
 
 export interface ProjectScopeIdentity extends UserIdentityMatcher {
@@ -158,63 +159,61 @@ export function canUserReviewTaskInProject(
 }
 
 function mapDocToProject(docId: string, d: Record<string, any>): Project {
+  const proy = normalizarProyecto({ id: docId, ...d });
   const plannedMin =
     typeof d.plannedMinutes === 'number'
       ? Math.round(d.plannedMinutes)
-      : Math.round((Number(d.totalBudgetHours) || 0) * 60);
+      : proy.minutosPlaneados;
 
   const assignedToIds = normalizeStringArray([
+    ...proy.idsUsuariosAsignados,
     ...(Array.isArray(d.assignedToIds) ? d.assignedToIds : []),
     ...(Array.isArray(d.assignedUserIds) ? d.assignedUserIds : []),
   ]);
 
   const teamIds = normalizeStringArray([
-    ...(Array.isArray(d.teamIds) ? d.teamIds : []),
-    typeof d.teamId === 'string' ? d.teamId : '',
+    ...proy.idsEquipos,
+    typeof proy.idEquipo === 'string' ? proy.idEquipo : '',
   ]);
 
-  const supervisorId = String(d.supervisorId || d.leadUserId || '');
+  const supervisorId = String(proy.idSupervisor || proy.idEncargadoPrincipal || '');
   const serviceLeadIds = normalizeStringArray([
-    ...(Array.isArray(d.serviceLeadIds) ? d.serviceLeadIds : []),
-    ...(d.leadUserId ? [String(d.leadUserId)] : []),
+    ...proy.idsEncargadosServicio,
+    ...(proy.idEncargadoPrincipal ? [proy.idEncargadoPrincipal] : []),
   ]);
-  const supervisedByMap = normalizeSupervisedByMap(d.supervisedByMap);
+  const supervisedByMap = normalizeSupervisedByMap(proy.mapaSupervisionEncargados);
 
   return {
-    id: d.id || docId,
-    clientId: String(d.clientId || d.companyId || ''),
-    name: String(d.name || 'Proyecto'),
-    code: String(d.code || docId),
-    leadUserId: String(d.leadUserId || supervisorId || 'demo_supervisor'),
-    leadUserName: String(d.leadUserName || 'Supervisor'),
-    managerId: d.managerId ? String(d.managerId) : undefined,
+    id: proy.id || docId,
+    clientId: proy.idEmpresa,
+    name: proy.nombre || 'Proyecto',
+    code: proy.clave || docId,
+    leadUserId: proy.idEncargadoPrincipal || supervisorId || 'demo_supervisor',
+    leadUserName: proy.nombreEncargadoPrincipal || 'Supervisor',
+    managerId: proy.idGerente,
     managerName: d.managerName ? String(d.managerName) : undefined,
-    partnerId: d.partnerId ? String(d.partnerId) : undefined,
-    gerenteId: d.gerenteId ? String(d.gerenteId) : undefined,
+    partnerId: proy.idSocio,
+    gerenteId: proy.idGerente,
     supervisorId: supervisorId || undefined,
-    createdBy: d.createdBy ? String(d.createdBy) : undefined,
+    createdBy: proy.creadoPor,
     serviceLeadIds,
     supervisedByMap,
-    readonlyHistoricalUserIds: normalizeStringArray(
-      Array.isArray(d.readonlyHistoricalUserIds) ? d.readonlyHistoricalUserIds : []
-    ),
+    readonlyHistoricalUserIds: normalizeStringArray(proy.idsSoloLecturaHistorica),
     handoverHistory: Array.isArray(d.handoverHistory) ? d.handoverHistory : undefined,
     teamId: teamIds[0] || undefined,
     teamIds,
-    deadline: String(d.deadline || ''),
+    deadline: proy.fechaLimite,
     budgetType: d.budgetType || 'fixed_project',
     totalBudgetHours: Number((plannedMin / 60).toFixed(4)),
     plannedMinutes: plannedMin,
-    hourlyRate: Number(d.hourlyRate || 0),
+    hourlyRate: Number(d.hourlyRate || d.costoPorHora || 0),
     currency: String(d.currency || 'MXN'),
     notes: String(d.notes || ''),
-    isActive: d.isActive !== false,
+    isActive: proy.estatus !== 'inactivo',
     assignedToIds,
     assignedUserIds: assignedToIds,
     assignedUserEmails: normalizeStringArray(
-      Array.isArray(d.assignedUserEmails)
-        ? d.assignedUserEmails.map((e: string) => String(e || '').toLowerCase())
-        : []
+      proy.correosUsuariosAsignados.map((e: string) => String(e || '').toLowerCase())
     ),
     templateId: d.templateId ? String(d.templateId) : undefined,
     templateName: d.templateName ? String(d.templateName) : undefined,
